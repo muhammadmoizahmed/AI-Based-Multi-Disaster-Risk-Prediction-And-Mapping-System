@@ -22,7 +22,8 @@
     <script src="../js/location.js"></script>
     <script src="../js/api-config.js"></script>
     <link rel="stylesheet" href="../css/theme.css">
-    <meta name="theme-color" content="#F8FAFC">
+    <link rel="stylesheet" href="../css/responsive.css">
+    <meta name="theme-color" content="#0A4A9C">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -31,6 +32,18 @@
     <link rel="manifest" href="../manifest.webmanifest">
     <link rel="apple-touch-icon" href="../assets/icons/apple-touch-icon.png">
     <link rel="icon" type="image/png" sizes="32x32" href="../assets/icons/favicon-32.png">
+    <link rel="apple-touch-startup-image" href="/assets/splash/splash-320x568@2x.png" media="screen and (device-width: 320px) and (device-height: 568px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)">
+    <link rel="apple-touch-startup-image" href="/assets/splash/splash-375x667@2x.png" media="screen and (device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)">
+    <link rel="apple-touch-startup-image" href="/assets/splash/splash-414x736@3x.png" media="screen and (device-width: 414px) and (device-height: 736px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+    <link rel="apple-touch-startup-image" href="/assets/splash/splash-375x812@3x.png" media="screen and (device-width: 375px) and (device-height: 812px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+    <link rel="apple-touch-startup-image" href="/assets/splash/splash-414x896@2x.png" media="screen and (device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)">
+    <link rel="apple-touch-startup-image" href="/assets/splash/splash-390x844@3x.png" media="screen and (device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+    <link rel="apple-touch-startup-image" href="/assets/splash/splash-428x926@3x.png" media="screen and (device-width: 428px) and (device-height: 926px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+    <link rel="apple-touch-startup-image" href="/assets/splash/splash-393x852@3x.png" media="screen and (device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+    <link rel="apple-touch-startup-image" href="/assets/splash/splash-430x932@3x.png" media="screen and (device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+    <link rel="apple-touch-startup-image" href="/assets/splash/splash-768x1024@2x.png" media="screen and (device-width: 768px) and (device-height: 1024px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)">
+    <link rel="apple-touch-startup-image" href="/assets/splash/splash-834x1194@2x.png" media="screen and (device-width: 834px) and (device-height: 1194px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)">
+    <link rel="apple-touch-startup-image" href="/assets/splash/splash-1024x1366@2x.png" media="screen and (device-width: 1024px) and (device-height: 1366px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)">
 </head>
 
 <body>
@@ -41,8 +54,8 @@
     <nav class="navbar">
         <div class="navbar-content">
             <a href="../index.html" class="logo">
-                <i class="fas fa-shield-alt"></i>
-                DisasterGuard
+                <img src="../assets/logo-mark.png" alt="" class="logo-mark" aria-hidden="true">
+                <span class="logo-word">Disaster<span class="logo-word-accent">Guard</span></span>
                 <span
                     style="font-size: 0.6em; background: #72B995; padding: 0.25rem 0.5rem; border-radius: 4px; margin-left: 0.5rem;color: #fff !important;font-weight: 700;letter-spacing: 0.5px;-webkit-text-fill-color: #fff !important;">ADMIN</span>
             </a>
@@ -119,7 +132,7 @@
         <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.5rem; margin-bottom: 2rem;">
             <div class="card-3d stat-card">
                 <div
-                    style="display: flex; align-items: center; justify-content: center; width: 50px; height: 50px; background: rgba(102, 142, 154, 0.12); border-radius: var(--radius-md); margin: 0 auto 1rem;">
+                    style="display: flex; align-items: center; justify-content: center; width: 50px; height: 50px; background: rgba(15, 107, 192, 0.12); border-radius: var(--radius-md); margin: 0 auto 1rem;">
                     <i class="fas fa-users" style="color: var(--accent-primary); font-size: 1.5rem;"></i>
                 </div>
                 <div class="stat-value" id="totalUsers">1,247</div>
@@ -127,7 +140,7 @@
             </div>
             <div class="card-3d stat-card">
                 <div
-                    style="display: flex; align-items: center; justify-content: center; width: 50px; height: 50px; background: rgba(130, 170, 167, 0.12); border-radius: var(--radius-md); margin: 0 auto 1rem;">
+                    style="display: flex; align-items: center; justify-content: center; width: 50px; height: 50px; background: rgba(37, 178, 76, 0.12); border-radius: var(--radius-md); margin: 0 auto 1rem;">
                     <i class="fas fa-server" style="color: var(--accent-secondary); font-size: 1.5rem;"></i>
                 </div>
                 <div class="stat-value" id="apiCalls">8.5K</div>
@@ -155,7 +168,7 @@
         <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 1.5rem; margin-bottom: 2rem;">
             <!-- API Usage Chart -->
             <div class="card-3d">
-                <div style="padding: 1.5rem; border-bottom: 1px solid rgba(52, 73, 94, 0.07);">
+                <div style="padding: 1.5rem; border-bottom: 1px solid rgba(14, 59, 110, 0.07);">
                     <h3 style="font-weight: 700;"><i class="fas fa-chart-area"
                             style="margin-right: 0.5rem; color: var(--accent-primary);"></i>API Usage (Last 24 Hours)
                     </h3>
@@ -213,7 +226,7 @@
         <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 1.5rem; margin-bottom: 2rem;">
             <!-- Recent Users -->
             <div class="card-3d">
-                <div style="padding: 1.5rem; border-bottom: 1px solid rgba(52, 73, 94, 0.07);">
+                <div style="padding: 1.5rem; border-bottom: 1px solid rgba(14, 59, 110, 0.07);">
                     <div style="display: flex; justify-content: space-between; align-items: center;">
                         <h3 style="font-weight: 700;"><i class="fas fa-user-plus"
                                 style="margin-right: 0.5rem; color: var(--accent-primary);"></i>Recent Registrations
@@ -265,7 +278,7 @@
                                 <td>
                                     <div style="display: flex; align-items: center; gap: 0.75rem;">
                                         <div
-                                            style="width: 32px; height: 32px; background: linear-gradient(135deg, #E9A18D, #E9BD69); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 0.8rem; font-weight: 700;">
+                                            style="width: 32px; height: 32px; background: linear-gradient(135deg, #0F6BC0, #25B24C); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 0.8rem; font-weight: 700;">
                                             HR</div>
                                         <span>Hamid Raza</span>
                                     </div>
@@ -324,7 +337,7 @@
 
         <!-- System Logs Preview -->
         <div class="card-3d">
-            <div style="padding: 1.5rem; border-bottom: 1px solid rgba(52, 73, 94, 0.07);">
+            <div style="padding: 1.5rem; border-bottom: 1px solid rgba(14, 59, 110, 0.07);">
                 <div style="display: flex; justify-content: space-between; align-items: center;">
                     <h3 style="font-weight: 700;"><i class="fas fa-terminal"
                             style="margin-right: 0.5rem; color: var(--accent-primary);"></i>Recent System Logs</h3>
@@ -333,22 +346,22 @@
             </div>
             <div
                 style="padding: 1rem; max-height: 250px; overflow-y: auto; font-family: 'Courier New', monospace; font-size: 0.85rem;">
-                <div style="padding: 0.5rem; border-bottom: 1px solid rgba(52, 73, 94, 0.04);">
+                <div style="padding: 0.5rem; border-bottom: 1px solid rgba(14, 59, 110, 0.04);">
                     <span style="color: var(--text-muted);">[2025-04-16 14:32:15]</span>
                     <span style="color: var(--risk-low);">[INFO]</span>
                     <span style="color: var(--text-secondary);">NASA EONET API fetched 12 new events</span>
                 </div>
-                <div style="padding: 0.5rem; border-bottom: 1px solid rgba(52, 73, 94, 0.04);">
+                <div style="padding: 0.5rem; border-bottom: 1px solid rgba(14, 59, 110, 0.04);">
                     <span style="color: var(--text-muted);">[2025-04-16 14:30:42]</span>
                     <span style="color: var(--risk-low);">[INFO]</span>
                     <span style="color: var(--text-secondary);">Earthquake prediction model updated for Islamabad</span>
                 </div>
-                <div style="padding: 0.5rem; border-bottom: 1px solid rgba(52, 73, 94, 0.04);">
+                <div style="padding: 0.5rem; border-bottom: 1px solid rgba(14, 59, 110, 0.04);">
                     <span style="color: var(--text-muted);">[2025-04-16 14:28:10]</span>
                     <span style="color: var(--risk-moderate);">[WARN]</span>
                     <span style="color: var(--text-secondary);">USGS API response time > 500ms</span>
                 </div>
-                <div style="padding: 0.5rem; border-bottom: 1px solid rgba(52, 73, 94, 0.04);">
+                <div style="padding: 0.5rem; border-bottom: 1px solid rgba(14, 59, 110, 0.04);">
                     <span style="color: var(--text-muted);">[2025-04-16 14:25:33]</span>
                     <span style="color: var(--risk-low);">[INFO]</span>
                     <span style="color: var(--text-secondary);">User #1247 (Ahmed Shah) registered successfully</span>
@@ -386,8 +399,8 @@
                 datasets: [{
                     label: 'API Calls',
                     data: [120, 80, 450, 820, 680, 540, 320],
-                    borderColor: '#668E9A',
-                    backgroundColor: 'rgba(102, 142, 154, 0.12)',
+                    borderColor: '#0F6BC0',
+                    backgroundColor: 'rgba(15, 107, 192, 0.12)',
                     fill: true,
                     tension: 0.4
                 }, {
@@ -401,10 +414,10 @@
             },
             options: {
                 responsive: true,
-                plugins: { legend: { labels: { color: '#7B8794' } } },
+                plugins: { legend: { labels: { color: '#5E7691' } } },
                 scales: {
-                    x: { ticks: { color: '#7B8794' }, grid: { color: 'rgba(52, 73, 94, 0.07)' } },
-                    y: { ticks: { color: '#7B8794' }, grid: { color: 'rgba(52, 73, 94, 0.07)' } }
+                    x: { ticks: { color: '#5E7691' }, grid: { color: 'rgba(14, 59, 110, 0.07)' } },
+                    y: { ticks: { color: '#5E7691' }, grid: { color: 'rgba(14, 59, 110, 0.07)' } }
                 }
             }
         });

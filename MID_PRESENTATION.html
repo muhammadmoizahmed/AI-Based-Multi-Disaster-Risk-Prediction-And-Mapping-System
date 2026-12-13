@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>DisasterGuard - Mid Term Presentation</title>
+<style>
+body { font-family: Arial, sans-serif; background:#0f172a; color:#e2e8f0; margin:0; }
+.slide { display:none; min-height:100vh; padding:60px; box-sizing:border-box; }
+.slide.active { display:block; }
+h1 { color:#38bdf8; font-size:48px; }
+h2 { color:#7dd3fc; font-size:36px; }
+h3 { color:#94a3b8; font-size:24px; }
+ul { font-size:20px; line-height:1.8; }
+table { border-collapse:collapse; width:100%; margin-top:20px; }
+th,td { border:1px solid #334155; padding:10px; text-align:left; }
+th { background:#1e293b; }
+.nav { position:fixed; bottom:20px; left:50%; transform:translateX(-50%); }
+button { background:#38bdf8; border:none; padding:10px 20px; margin:0 5px; cursor:pointer; border-radius:5px; font-size:16px; }
+.counter { position:fixed; top:20px; right:20px; color:#94a3b8; }
+</style>
+</head>
+<body>
+<div class="counter" id="counter"></div>
+
+<div class="slide active">
+  <h1>DisasterGuard</h1>
+  <h2>AI-Based Multi-Disaster Risk Prediction & Mapping System</h2>
+  <h3>Mid Term Presentation</h3>
+  <p>Final Year Project - Pakistan Disaster Prediction System</p>
+  <p>Developed by: Muhammad Moiz Ahmed</p>
+</div>
+
+<div class="slide">
+  <h1>Project Overview</h1>
+  <ul>
+    <li>AI-powered disaster prediction & early warning system for Pakistan</li>
+    <li>Monitors floods, earthquakes, wildfires, heatwaves, landslides, cyclones, tsunamis</li>
+    <li>Real-time data from NASA, USGS, NOAA, GDACS, OpenWeatherMap</li>
+    <li>Full-stack: FastAPI backend + HTML/CSS/JS frontend</li>
+  </ul>
+</div>
+
+<div class="slide">
+  <h1>Tech Stack</h1>
+  <table>
+    <tr><th>Layer</th><th>Technologies</th></tr>
+    <tr><td>Frontend</td><td>HTML5, CSS3, JavaScript, Chart.js, Font Awesome</td></tr>
+    <tr><td>Backend</td><td>FastAPI, Python 3.8+, Pydantic, uvicorn</td></tr>
+    <tr><td>Database</td><td>SQLite / PostgreSQL</td></tr>
+    <tr><td>AI/ML</td><td>Google Gemini 2.5 Flash Lite, scikit-learn RandomForest</td></tr>
+    <tr><td>Auth</td><td>JWT, OAuth2 (Google/GitHub), SMTP Email</td></tr>
+  </table>
+</div>
+
+<div class="slide">
+  <h1>Completed Features</h1>
+  <ul>
+    <li>✅ Full Stack Architecture (FastAPI + Frontend)</li>
+    <li>✅ User Authentication (Email/Password + OAuth2 Google/GitHub)</li>
+    <li>✅ Email Verification & Password Reset</li>
+    <li>✅ AI Chat Assistant (Gemini-based)</li>
+    <li>✅ Weather Integration (OpenWeatherMap)</li>
+    <li>✅ Admin Dashboard (User mgmt, API monitoring)</li>
+    <li>✅ Database Layer (SQLite/PostgreSQL)</li>
+    <li>✅ Earthquake ML Model (RandomForest, integrated)</li>
+  </ul>
+</div>
+
+<div class="slide">
+  <h1>Earthquake ML Model</h1>
+  <ul>
+    <li>Dataset: 643 events (2020-2025), 30 damaging (4.67%)</li>
+    <li>Model: RandomForest, 26 features (context set)</li>
+    <li>Training: 557 model fits (tuning, CV, holdout)</li>
+    <li>Holdout: Precision 1.0, Recall 1.0, F1 1.0, PR-AUC 1.0</li>
+    <li>Deployment threshold: 0.22 (safety/F2)</li>
+    <li>Endpoints: predict, risk-by-city, events, model-info</li>
+  </ul>
+</div>
+
+<div class="slide">
+  <h1>Frontend Pages</h1>
+  <ul>
+    <li>Public: Landing, Login, Register, Verify Email, Forgot Password</li>
+    <li>User: Dashboard, Weather, Flood, Earthquake, Wildfire, Alerts, Forecast, Heatmap, History, Live Chat, Profile, Settings</li>
+    <li>Admin: Dashboard, Users, Models, API Monitor, Config, Logs, Settings</li>
+  </ul>
+</div>
+
+<div class="slide">
+  <h1>Backend API Modules</h1>
+  <ul>
+    <li>/api/auth - Login, Register, OAuth, Verify PIN</li>
+    <li>/api/weather - Current, Forecast, Pakistan cities, Search</li>
+    <li>/api/ai - Chat with DisasterGuard AI</li>
+    <li>/api/admin - User CRUD (admin only)</li>
+    <li>/api/earthquake - Predict, risk-by-city, events, model-info</li>
+  </ul>
+</div>
+
+<div class="slide">
+  <h1>Incomplete / Planned</h1>
+  <ul>
+    <li>❌ Other ML Models (Flood LSTM, Wildfire, Heatwave, etc.) - datasets ready, training planned</li>
+    <li>❌ Redis Caching (in-memory only)</li>
+    <li>❌ WebSocket real-time updates</li>
+    <li>❌ SMS Alerts</li>
+    <li>❌ NDMA Integration</li>
+    <li>❌ Mobile App</li>
+    <li>⚠️ Risk Heatmap (static, no Leaflet map)</li>
+  </ul>
+</div>
+
+<div class="slide">
+  <h1>Future Enhancements</h1>
+  <ul>
+    <li>Train & deploy remaining disaster ML models</li>
+    <li>WebSocket for live updates + push notifications</li>
+    <li>Redis caching + complete PostgreSQL integration</li>
+    <li>Mobile app (React Native)</li>
+    <li>NDMA official data + SMS alerts (Twilio)</li>
+    <li>Complete Leaflet map + Chart.js visualization</li>
+  </ul>
+</div>
+
+<div class="slide">
+  <h1>Conclusion</h1>
+  <ul>
+    <li>Core platform built: auth, weather, AI chat, admin, DB</li>
+    <li>Earthquake ML model trained & integrated successfully</li>
+    <li>Next phase: remaining ML models + real-time features</li>
+    <li>Thank you!</li>
+  </ul>
+</div>
+
+<div class="nav">
+  <button onclick="prev()">Prev</button>
+  <button onclick="next()">Next</button>
+</div>
+
+<script>
+let i=0; const slides=document.querySelectorAll('.slide');
+function show(n){ slides.forEach((s,idx)=>s.classList.toggle('active',idx===n)); document.getElementById('counter').textContent=(n+1)+'/'+slides.length; }
+function next(){ if(i<slides.length-1){i++;show(i);} }
+function prev(){ if(i>0){i--;show(i);} }
+show(0);
+document.addEventListener('keydown',e=>{ if(e.key==='ArrowRight')next(); if(e.key==='ArrowLeft')prev(); });
+</script>
+</body>
+</html>

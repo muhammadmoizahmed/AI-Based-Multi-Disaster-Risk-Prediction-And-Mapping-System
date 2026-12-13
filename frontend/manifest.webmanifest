@@ -6,13 +6,20 @@
   "start_url": "/dashboard.html",
   "scope": "/",
   "display": "standalone",
-  "display_override": ["standalone", "minimal-ui"],
+  "display_override": [
+    "standalone",
+    "minimal-ui"
+  ],
   "orientation": "any",
-  "background_color": "#F8FAFC",
-  "theme_color": "#F8FAFC",
+  "background_color": "#F7FAFE",
+  "theme_color": "#0A4A9C",
   "lang": "en",
   "dir": "ltr",
-  "categories": ["weather", "utilities", "navigation"],
+  "categories": [
+    "weather",
+    "utilities",
+    "navigation"
+  ],
   "prefer_related_applications": false,
   "icons": [
     {
@@ -28,6 +35,12 @@
       "purpose": "any"
     },
     {
+      "src": "/assets/icons/icon-maskable-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
       "src": "/assets/icons/icon-maskable-512.png",
       "sizes": "512x512",
       "type": "image/png",
@@ -39,19 +52,37 @@
       "name": "Dashboard",
       "short_name": "Dashboard",
       "url": "/dashboard.html",
-      "icons": [{ "src": "/assets/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+      "icons": [
+        {
+          "src": "/assets/icons/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
     },
     {
       "name": "Disaster Alerts",
       "short_name": "Alerts",
       "url": "/pages/alerts.html",
-      "icons": [{ "src": "/assets/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+      "icons": [
+        {
+          "src": "/assets/icons/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
     },
     {
       "name": "Current Weather",
       "short_name": "Weather",
       "url": "/pages/weather.html",
-      "icons": [{ "src": "/assets/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+      "icons": [
+        {
+          "src": "/assets/icons/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
     }
   ]
 }

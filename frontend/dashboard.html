@@ -28,7 +28,8 @@
         });
     </script>
     <link rel="stylesheet" href="./css/theme.css">
-    <meta name="theme-color" content="#F8FAFC">
+    <link rel="stylesheet" href="css/responsive.css">
+    <meta name="theme-color" content="#0A4A9C">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -37,6 +38,18 @@
     <link rel="manifest" href="manifest.webmanifest">
     <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
     <link rel="icon" type="image/png" sizes="32x32" href="assets/icons/favicon-32.png">
+    <link rel="apple-touch-startup-image" href="/assets/splash/splash-320x568@2x.png" media="screen and (device-width: 320px) and (device-height: 568px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)">
+    <link rel="apple-touch-startup-image" href="/assets/splash/splash-375x667@2x.png" media="screen and (device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)">
+    <link rel="apple-touch-startup-image" href="/assets/splash/splash-414x736@3x.png" media="screen and (device-width: 414px) and (device-height: 736px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+    <link rel="apple-touch-startup-image" href="/assets/splash/splash-375x812@3x.png" media="screen and (device-width: 375px) and (device-height: 812px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+    <link rel="apple-touch-startup-image" href="/assets/splash/splash-414x896@2x.png" media="screen and (device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)">
+    <link rel="apple-touch-startup-image" href="/assets/splash/splash-390x844@3x.png" media="screen and (device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+    <link rel="apple-touch-startup-image" href="/assets/splash/splash-428x926@3x.png" media="screen and (device-width: 428px) and (device-height: 926px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+    <link rel="apple-touch-startup-image" href="/assets/splash/splash-393x852@3x.png" media="screen and (device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+    <link rel="apple-touch-startup-image" href="/assets/splash/splash-430x932@3x.png" media="screen and (device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+    <link rel="apple-touch-startup-image" href="/assets/splash/splash-768x1024@2x.png" media="screen and (device-width: 768px) and (device-height: 1024px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)">
+    <link rel="apple-touch-startup-image" href="/assets/splash/splash-834x1194@2x.png" media="screen and (device-width: 834px) and (device-height: 1194px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)">
+    <link rel="apple-touch-startup-image" href="/assets/splash/splash-1024x1366@2x.png" media="screen and (device-width: 1024px) and (device-height: 1366px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)">
 </head>
 
 <body>
@@ -48,8 +61,8 @@
     <nav class="navbar" style="position: fixed; top: 0; left: 0; right: 0; z-index: 1000;">
         <div class="navbar-content">
             <a href="index.html" class="logo">
-                <i class="fas fa-shield-alt"></i>
-                DisasterGuard
+                <img src="assets/logo-mark.png" alt="" class="logo-mark" aria-hidden="true">
+                <span class="logo-word">Disaster<span class="logo-word-accent">Guard</span></span>
             </a>
             <div style="display: flex; align-items: center; gap: 1.5rem;">
                 <!-- Notifications -->
@@ -323,7 +336,7 @@
         <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.5rem; margin-bottom: 2rem;">
             <div class="card-3d stat-card">
                 <div
-                    style="display: flex; align-items: center; justify-content: center; width: 50px; height: 50px; background: rgba(102, 142, 154, 0.12); border-radius: var(--radius-md); margin: 0 auto 1rem;">
+                    style="display: flex; align-items: center; justify-content: center; width: 50px; height: 50px; background: rgba(15, 107, 192, 0.12); border-radius: var(--radius-md); margin: 0 auto 1rem;">
                     <i class="fas fa-map-marker-alt" style="color: var(--accent-primary); font-size: 1.5rem;"></i>
                 </div>
                 <div class="stat-value">12</div>
@@ -331,7 +344,7 @@
             </div>
             <div class="card-3d stat-card">
                 <div
-                    style="display: flex; align-items: center; justify-content: center; width: 50px; height: 50px; background: rgba(130, 170, 167, 0.12); border-radius: var(--radius-md); margin: 0 auto 1rem;">
+                    style="display: flex; align-items: center; justify-content: center; width: 50px; height: 50px; background: rgba(37, 178, 76, 0.12); border-radius: var(--radius-md); margin: 0 auto 1rem;">
                     <i class="fas fa-database" style="color: var(--accent-secondary); font-size: 1.5rem;"></i>
                 </div>
                 <div class="stat-value">847</div>
@@ -416,7 +429,7 @@
                 </div>
             </div>
         </div>
-        <div style="padding: 1rem; border-top: 1px solid rgba(52, 73, 94, 0.07); text-align: center;">
+        <div style="padding: 1rem; border-top: 1px solid rgba(14, 59, 110, 0.07); text-align: center;">
             <a href="pages/alerts.html" class="dropdown-item" style="justify-content: center;">View All
                 Notifications</a>
         </div>
@@ -439,7 +452,7 @@
 
     <!-- Toast Notification -->
     <div id="toast"
-        style="position: fixed; bottom: 2rem; right: 2rem; background: var(--bg-card); border: 1px solid rgba(52, 73, 94, 0.10); border-radius: var(--radius-md); padding: 1rem 1.5rem; display: none; align-items: center; gap: 0.75rem; z-index: 9999; box-shadow: var(--shadow-3d);">
+        style="position: fixed; bottom: 2rem; right: 2rem; background: var(--bg-card); border: 1px solid rgba(14, 59, 110, 0.10); border-radius: var(--radius-md); padding: 1rem 1.5rem; display: none; align-items: center; gap: 0.75rem; z-index: 9999; box-shadow: var(--shadow-3d);">
         <i id="toastIcon" class="fas fa-info-circle" style="color: var(--accent-primary);"></i>
         <span id="toastMessage">Notification</span>
     </div>
@@ -524,7 +537,7 @@
                 dashboardRiskMarkers = [];
                 (data.cities || []).forEach(c => {
                     if (typeof c.latitude !== 'number' || typeof c.longitude !== 'number') return;
-                    const color = dashboardRiskColors[c.risk_level] || '#668E9A';
+                    const color = dashboardRiskColors[c.risk_level] || '#0F6BC0';
                     const pct = Math.round((c.probability || 0) * 100);
                     const marker = L.circleMarker([c.latitude, c.longitude], {
                         radius: 10,
@@ -548,7 +561,7 @@
                 if (dashboardLocationMarker) dashboardMap.removeLayer(dashboardLocationMarker);
                 dashboardLocationMarker = L.circleMarker([loc.latitude, loc.longitude], {
                     radius: 9,
-                    fillColor: '#668E9A',
+                    fillColor: '#0F6BC0',
                     color: '#ffffff',
                     weight: 3,
                     opacity: 1,
@@ -872,7 +885,7 @@
                 const top = data.prediction;
                 const percent = Math.round(top.flood_probability * 100);
                 const colorMap = { low: '#72B995', moderate: '#E9BD69', high: '#E69A70', extreme: '#D98282' };
-                const color = colorMap[top.risk_level] || '#668E9A';
+                const color = colorMap[top.risk_level] || '#0F6BC0';
                 if (scoreEl) {
                     scoreEl.textContent = Math.round(top.flood_probability * 100) + '%';
                     scoreEl.style.color = color;

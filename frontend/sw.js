@@ -1,4 +1,4 @@
-const CACHE_NAME = 'disasterguard-v2';
+const CACHE_NAME = 'disasterguard-v6';
 
 const PRECACHE_URLS = [
     '/',
@@ -10,6 +10,8 @@ const PRECACHE_URLS = [
     '/favicon.svg',
     '/css/styles.css',
     '/css/theme.css',
+    '/css/responsive.css',
+    '/assets/logo-mark.png',
     '/js/api-config.js',
     '/js/location.js',
     '/js/main.js',

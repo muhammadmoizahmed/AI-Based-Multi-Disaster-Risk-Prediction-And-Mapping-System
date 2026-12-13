@@ -587,7 +587,7 @@ style.textContent = `
     
     .toast {
         background: var(--bg-card);
-        border: 1px solid rgba(52, 73, 94, 0.10);
+        border: 1px solid rgba(14, 59, 110, 0.10);
         border-radius: var(--radius-md);
         padding: 1rem 1.5rem;
         display: flex;

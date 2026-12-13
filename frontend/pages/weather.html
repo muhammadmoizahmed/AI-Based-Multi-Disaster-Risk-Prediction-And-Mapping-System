@@ -10,7 +10,8 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <script src="../js/location.js"></script>
     <link rel="stylesheet" href="../css/theme.css">
-    <meta name="theme-color" content="#F8FAFC">
+    <link rel="stylesheet" href="../css/responsive.css">
+    <meta name="theme-color" content="#0A4A9C">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -19,6 +20,18 @@
     <link rel="manifest" href="../manifest.webmanifest">
     <link rel="apple-touch-icon" href="../assets/icons/apple-touch-icon.png">
     <link rel="icon" type="image/png" sizes="32x32" href="../assets/icons/favicon-32.png">
+    <link rel="apple-touch-startup-image" href="/assets/splash/splash-320x568@2x.png" media="screen and (device-width: 320px) and (device-height: 568px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)">
+    <link rel="apple-touch-startup-image" href="/assets/splash/splash-375x667@2x.png" media="screen and (device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)">
+    <link rel="apple-touch-startup-image" href="/assets/splash/splash-414x736@3x.png" media="screen and (device-width: 414px) and (device-height: 736px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+    <link rel="apple-touch-startup-image" href="/assets/splash/splash-375x812@3x.png" media="screen and (device-width: 375px) and (device-height: 812px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+    <link rel="apple-touch-startup-image" href="/assets/splash/splash-414x896@2x.png" media="screen and (device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)">
+    <link rel="apple-touch-startup-image" href="/assets/splash/splash-390x844@3x.png" media="screen and (device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+    <link rel="apple-touch-startup-image" href="/assets/splash/splash-428x926@3x.png" media="screen and (device-width: 428px) and (device-height: 926px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+    <link rel="apple-touch-startup-image" href="/assets/splash/splash-393x852@3x.png" media="screen and (device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+    <link rel="apple-touch-startup-image" href="/assets/splash/splash-430x932@3x.png" media="screen and (device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+    <link rel="apple-touch-startup-image" href="/assets/splash/splash-768x1024@2x.png" media="screen and (device-width: 768px) and (device-height: 1024px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)">
+    <link rel="apple-touch-startup-image" href="/assets/splash/splash-834x1194@2x.png" media="screen and (device-width: 834px) and (device-height: 1194px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)">
+    <link rel="apple-touch-startup-image" href="/assets/splash/splash-1024x1366@2x.png" media="screen and (device-width: 1024px) and (device-height: 1366px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)">
 </head>
 <body>
     <div class="bg-mesh"></div>
@@ -26,7 +39,7 @@
     
     <nav class="navbar">
         <div class="navbar-content">
-            <a href="../index.html" class="logo"><i class="fas fa-shield-alt"></i> DisasterGuard</a>
+            <a href="../index.html" class="logo"><img src="../assets/logo-mark.png" alt="" class="logo-mark" aria-hidden="true"> <span class="logo-word">Disaster<span class="logo-word-accent">Guard</span></span></a>
             <div style="display: flex; align-items: center; gap: 1.5rem;">
                 <!-- User Menu -->
                 <div style="display: flex; align-items: center; gap: 0.75rem; cursor: pointer;" onclick="toggleUserMenu()">
@@ -89,14 +102,14 @@
                 <div style="position: relative; width: 250px;">
                     <i class="fas fa-search" style="position: absolute; left: 1rem; top: 50%; transform: translateY(-50%); color: var(--text-muted);"></i>
                     <input type="text" class="input-field" id="citySearch" placeholder="Search city..." style="width: 100%; padding: 0.75rem 1rem 0.75rem 2.5rem;" autocomplete="off">
-                    <div id="cityDropdown" class="city-dropdown" style="display: none; position: absolute; top: 100%; left: 0; right: 0; background: var(--bg-card); border: 1px solid rgba(52, 73, 94, 0.10); border-radius: var(--radius-md); margin-top: 0.5rem; max-height: 300px; overflow-y: auto; z-index: 1000; box-shadow: var(--shadow-3d);"></div>
+                    <div id="cityDropdown" class="city-dropdown" style="display: none; position: absolute; top: 100%; left: 0; right: 0; background: var(--bg-card); border: 1px solid rgba(14, 59, 110, 0.10); border-radius: var(--radius-md); margin-top: 0.5rem; max-height: 300px; overflow-y: auto; z-index: 1000; box-shadow: var(--shadow-3d);"></div>
                 </div>
                 <button class="btn btn-primary" onclick="refreshWeather()"><i class="fas fa-sync-alt"></i> Refresh</button>
             </div>
         </div>
 
         <!-- Current Location Weather (Large Card) -->
-        <div id="mainWeatherCard" class="card-3d mirror-effect" style="padding: 2rem; margin-bottom: 2rem; background: linear-gradient(135deg, rgba(102, 142, 154, 0.12), rgba(130, 170, 167, 0.12));">
+        <div id="mainWeatherCard" class="card-3d mirror-effect" style="padding: 2rem; margin-bottom: 2rem; background: linear-gradient(135deg, rgba(15, 107, 192, 0.12), rgba(37, 178, 76, 0.12));">
             <div style="display: flex; justify-content: center; align-items: center; min-height: 200px;">
                 <div style="text-align: center;">
                     <i class="fas fa-spinner fa-spin" style="font-size: 2rem; color: var(--accent-primary); margin-bottom: 1rem;"></i>
@@ -114,7 +127,7 @@
 
         <!-- All Cities Table -->
         <div class="card-3d">
-            <div style="padding: 1.5rem; border-bottom: 1px solid rgba(52, 73, 94, 0.10);">
+            <div style="padding: 1.5rem; border-bottom: 1px solid rgba(14, 59, 110, 0.10);">
                 <h3 style="font-size: 1.25rem; font-weight: 700;"><i class="fas fa-list" style="color: var(--accent-primary); margin-right: 0.5rem;"></i>All Cities Weather</h3>
             </div>
             <div style="overflow-x: auto;">
@@ -598,16 +611,16 @@
 
         function getWeatherInfo(code, condition) {
             // OpenWeatherMap weather condition codes
-            if (code >= 200 && code < 300) return { condition: 'Thunderstorm', icon: 'fa-bolt', color: '#82AAA7', alert: 'Storm' };
-            if (code >= 300 && code < 400) return { condition: 'Drizzle', icon: 'fa-cloud-rain', color: '#82AAA7', alert: 'None' };
-            if (code >= 500 && code < 600) return { condition: 'Rain', icon: 'fa-cloud-showers-heavy', color: '#668E9A', alert: 'Rain' };
-            if (code >= 600 && code < 700) return { condition: 'Snow', icon: 'fa-snowflake', color: '#82AAA7', alert: 'None' };
-            if (code >= 700 && code < 800) return { condition: 'Atmosphere', icon: 'fa-smog', color: '#7B8794', alert: 'None' };
+            if (code >= 200 && code < 300) return { condition: 'Thunderstorm', icon: 'fa-bolt', color: '#25B24C', alert: 'Storm' };
+            if (code >= 300 && code < 400) return { condition: 'Drizzle', icon: 'fa-cloud-rain', color: '#25B24C', alert: 'None' };
+            if (code >= 500 && code < 600) return { condition: 'Rain', icon: 'fa-cloud-showers-heavy', color: '#0F6BC0', alert: 'Rain' };
+            if (code >= 600 && code < 700) return { condition: 'Snow', icon: 'fa-snowflake', color: '#25B24C', alert: 'None' };
+            if (code >= 700 && code < 800) return { condition: 'Atmosphere', icon: 'fa-smog', color: '#5E7691', alert: 'None' };
             if (code === 800) return { condition: 'Clear', icon: 'fa-sun', color: '#E9BD69', alert: 'None' };
-            if (code === 801) return { condition: 'Few Clouds', icon: 'fa-cloud-sun', color: '#82AAA7', alert: 'None' };
-            if (code === 802) return { condition: 'Cloudy', icon: 'fa-cloud', color: '#7B8794', alert: 'None' };
-            if (code >= 803) return { condition: 'Overcast', icon: 'fa-cloud', color: '#7B8794', alert: 'None' };
-            return { condition: condition, icon: 'fa-cloud', color: '#7B8794', alert: 'None' };
+            if (code === 801) return { condition: 'Few Clouds', icon: 'fa-cloud-sun', color: '#25B24C', alert: 'None' };
+            if (code === 802) return { condition: 'Cloudy', icon: 'fa-cloud', color: '#5E7691', alert: 'None' };
+            if (code >= 803) return { condition: 'Overcast', icon: 'fa-cloud', color: '#5E7691', alert: 'None' };
+            return { condition: condition, icon: 'fa-cloud', color: '#5E7691', alert: 'None' };
         }
 
         function loadDemoData() {
@@ -687,8 +700,8 @@
 
                 if (matches.length > 0) {
                     dropdown.innerHTML = matches.map(c => `
-                        <div class="city-option" style="padding: 0.75rem 1rem; cursor: pointer; border-bottom: 1px solid rgba(52, 73, 94, 0.07);" 
-                             onmouseover="this.style.background='rgba(102, 142, 154, 0.12)'" 
+                        <div class="city-option" style="padding: 0.75rem 1rem; cursor: pointer; border-bottom: 1px solid rgba(14, 59, 110, 0.07);" 
+                             onmouseover="this.style.background='rgba(15, 107, 192, 0.12)'" 
                              onmouseout="this.style.background='transparent'"
                              onclick="selectCity('${c.name}', ${c.lat}, ${c.lng})">
                             <strong>${c.name}</strong> <span style="color: var(--text-muted); font-size: 0.85rem;">- ${c.province}</span>
@@ -740,7 +753,7 @@
                         <div style="color: var(--text-secondary);"><i class="fas ${city.icon}" style="color: ${city.color}; margin-right: 0.5rem;"></i>${city.condition}</div>
                     </div>
                 </div>
-                <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.5rem; margin-top: 2rem; padding-top: 2rem; border-top: 1px solid rgba(52, 73, 94, 0.10);">
+                <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.5rem; margin-top: 2rem; padding-top: 2rem; border-top: 1px solid rgba(14, 59, 110, 0.10);">
                     <div style="text-align: center;">
                         <i class="fas fa-droplet" style="font-size: 1.5rem; color: var(--accent-primary); margin-bottom: 0.5rem;"></i>
                         <div style="font-size: 1.25rem; font-weight: 700;">${humidity}</div>

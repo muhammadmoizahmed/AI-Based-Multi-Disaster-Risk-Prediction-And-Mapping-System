@@ -1,0 +1,616 @@
+/* ==========================================================================
+   DisasterGuard — responsive layout layer
+   Loaded after styles.css and theme.css so these rules win on small screens.
+   Breakpoints: 1280 / 1024 / 900 / 768 / 640 / 480 / 380
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   Base safety
+   -------------------------------------------------------------------------- */
+
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
+
+html {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+}
+
+img,
+picture,
+video,
+canvas,
+svg {
+    max-width: 100%;
+}
+
+img {
+    height: auto;
+}
+
+.main-content,
+.main-content > *,
+.auth-card,
+.legal-card {
+    min-width: 0;
+}
+
+.main-content {
+    overflow-wrap: break-word;
+}
+
+/* Desktop: keep very wide screens readable */
+@media (min-width: 1680px) {
+    .main-content {
+        padding-left: clamp(2.4rem, 4vw, 4.5rem) !important;
+        padding-right: clamp(2.4rem, 4vw, 4.5rem) !important;
+    }
+
+    .main-content > div,
+    .main-content > table,
+    .main-content > form {
+        max-width: 1560px;
+    }
+}
+
+/* --------------------------------------------------------------------------
+   Page headers + action rows
+   -------------------------------------------------------------------------- */
+
+@media (max-width: 900px) {
+    .main-content > div:first-child:has(h1) {
+        flex-wrap: wrap !important;
+        align-items: flex-start !important;
+        gap: 0.9rem !important;
+    }
+
+    .main-content > div:first-child:has(h1) > div:first-child {
+        flex: 1 1 100%;
+    }
+
+    .main-content > div:first-child:has(h1) > div:last-child {
+        width: 100% !important;
+        flex-wrap: wrap !important;
+        align-items: center !important;
+        gap: 0.65rem !important;
+        position: static !important;
+    }
+
+    .main-content > div:first-child:has(h1) > div:last-child > .btn,
+    .main-content > div:first-child:has(h1) > div:last-child > button {
+        flex: 1 1 auto;
+    }
+
+    .main-content > div:first-child:has(h1) > div:last-child > .card-3d {
+        flex: 0 0 auto;
+    }
+
+    .main-content > div:first-child:has(h1) input.input-field,
+    .main-content > div:first-child:has(h1) select.input-field {
+        flex: 1 1 170px;
+        width: auto !important;
+        max-width: 100%;
+    }
+}
+
+@media (max-width: 640px) {
+    .main-content > div:first-child:has(h1) {
+        padding-bottom: 0.85rem !important;
+        margin-bottom: 1.05rem !important;
+    }
+
+    .main-content > div:first-child:has(h1) > div:last-child {
+        flex-direction: column;
+        align-items: stretch !important;
+    }
+
+    .main-content > div:first-child:has(h1) > div:last-child > .btn,
+    .main-content > div:first-child:has(h1) > div:last-child > button {
+        width: 100%;
+    }
+
+    .main-content > div:first-child:has(h1) input.input-field,
+    .main-content > div:first-child:has(h1) select.input-field {
+        width: 100% !important;
+        flex: 1 1 100%;
+    }
+
+    .main-content > div:first-child:has(h1) > div:last-child > span {
+        align-self: flex-start;
+    }
+}
+
+/* --------------------------------------------------------------------------
+   Inline grids written in page markup
+   -------------------------------------------------------------------------- */
+
+@media (max-width: 1100px) {
+    .main-content [style*="grid-template-columns: repeat(5"],
+    .main-content [style*="grid-template-columns: repeat(4"],
+    .main-content [style*="grid-template-columns: repeat(3"] {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    }
+
+    .main-content [style*="grid-template-columns: 2fr 1fr"],
+    .main-content [style*="grid-template-columns: 1fr 2fr 1fr"],
+    .main-content [style*="grid-template-columns: 2fr 1fr 1fr 1fr"],
+    .main-content [style*="grid-template-columns: 1.15fr 1fr"] {
+        grid-template-columns: 1fr !important;
+    }
+}
+
+@media (max-width: 640px) {
+    .main-content [style*="display: grid"] {
+        grid-template-columns: 1fr !important;
+        gap: 1rem !important;
+    }
+}
+
+/* Nested forms / settings grids */
+@media (max-width: 640px) {
+    .main-content form [style*="display: grid"],
+    .auth-form [style*="display: grid"] {
+        grid-template-columns: 1fr !important;
+        gap: 0.85rem !important;
+    }
+}
+
+/* --------------------------------------------------------------------------
+   Cards, search boxes and tables
+   -------------------------------------------------------------------------- */
+
+@media (max-width: 1024px) {
+    .main-content div[style*="width: 300px"],
+    .main-content div[style*="width: 280px"],
+    .main-content div[style*="width: 250px"],
+    .main-content div[style*="width: 220px"],
+    .main-content div[style*="width: 500px"],
+    .main-content select[style*="width: 140px"],
+    .main-content div[style*="width: 140px"] {
+        width: 100% !important;
+        max-width: 100% !important;
+    }
+}
+
+@media (max-width: 768px) {
+    .main-content .card-3d[style*="padding: 2rem"],
+    .main-content .card-3d[style*="padding: 1.5rem"] {
+        padding: 1rem !important;
+    }
+
+    .data-table {
+        min-width: 640px;
+    }
+
+    .table-scroll {
+        width: 100%;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        border-radius: var(--radius-md);
+    }
+
+    .table-scroll .data-table {
+        min-width: 640px;
+        margin-bottom: 0;
+    }
+}
+
+@media (max-width: 560px) {
+    .table-scroll .data-table,
+    .data-table {
+        min-width: 560px;
+    }
+
+    .main-content h1 {
+        font-size: 1.45rem !important;
+        line-height: 1.25;
+    }
+
+    .main-content h2 {
+        font-size: 1.2rem !important;
+    }
+
+    .main-content h3 {
+        font-size: 1.02rem !important;
+    }
+}
+
+/* --------------------------------------------------------------------------
+   Charts, maps and fixed-height panels
+   -------------------------------------------------------------------------- */
+
+@media (max-width: 900px) {
+    .main-content [style*="height: 600px"],
+    .main-content [style*="height: 500px"],
+    .main-content [style*="height: 480px"],
+    .main-content [style*="height: 450px"],
+    .main-content [style*="height: 420px"],
+    .main-content [style*="height: 400px"] {
+        height: clamp(240px, 40vh, 360px) !important;
+    }
+
+    .main-content [style*="height: 320px"] {
+        height: clamp(220px, 34vh, 300px) !important;
+    }
+
+    .chart-container,
+    .map-container {
+        min-height: 240px;
+    }
+}
+
+/* --------------------------------------------------------------------------
+   Navigation
+   -------------------------------------------------------------------------- */
+
+@media (max-width: 900px) {
+    .navbar-content {
+        flex-wrap: nowrap;
+        gap: 0.5rem;
+    }
+
+    .navbar .logo {
+        flex-shrink: 0;
+    }
+
+    .navbar .nav-links {
+        margin-left: auto;
+    }
+}
+
+@media (max-width: 768px) {
+    .navbar {
+        padding: 0.52rem 0.8rem !important;
+    }
+
+    .navbar .nav-links {
+        display: flex;
+        align-items: center;
+        gap: 0.3rem;
+    }
+
+    .navbar .nav-links li:has(> a[href^="#"]),
+    .navbar .nav-links li:has(> a[href*=".html#"]) {
+        display: none;
+    }
+
+    .navbar .nav-links .btn {
+        padding: 0.48rem 0.72rem;
+        font-size: 0.76rem;
+        white-space: nowrap;
+    }
+
+    .dropdown-menu,
+    .notif-dropdown,
+    .user-dropdown {
+        right: 0.75rem !important;
+        left: auto !important;
+        width: min(92vw, 340px) !important;
+        max-width: calc(100vw - 1.5rem);
+    }
+
+    #userDropdown {
+        right: 0.75rem !important;
+        left: auto !important;
+        width: min(92vw, 300px) !important;
+        max-width: calc(100vw - 1.5rem);
+    }
+}
+
+@media (max-width: 480px) {
+    .navbar {
+        padding: 0.48rem 0.65rem !important;
+    }
+
+    .navbar .nav-links {
+        gap: 0.2rem;
+    }
+
+    .navbar .nav-links .btn {
+        padding: 0.44rem 0.6rem;
+        font-size: 0.72rem;
+    }
+
+    /* App pages: right-hand action cluster (Refresh / Export / avatar) */
+    .navbar-content > div {
+        gap: 0.45rem !important;
+        min-width: 0;
+    }
+
+    .navbar-content > div .btn {
+        padding: 0.44rem 0.58rem;
+        font-size: 0.72rem;
+        white-space: nowrap;
+    }
+
+    .navbar-content > div .btn i {
+        margin-right: 0.28rem;
+        font-size: 0.72rem;
+    }
+
+    .logo {
+        font-size: 1rem;
+    }
+
+    .logo-mark {
+        width: 32px;
+        height: 32px;
+        flex-basis: 32px;
+    }
+}
+
+@media (max-width: 380px) {
+    .navbar .nav-links li:has(> a.btn-secondary) {
+        display: none;
+    }
+
+    .mobile-menu-btn {
+        width: 36px;
+        height: 36px;
+    }
+}
+
+/* --------------------------------------------------------------------------
+   Profile page
+   -------------------------------------------------------------------------- */
+
+@media (max-width: 768px) {
+    .profile-header {
+        height: auto !important;
+        min-height: 150px !important;
+        padding: 1.6rem 1.2rem 4.6rem !important;
+        margin-bottom: 3.6rem !important;
+    }
+
+    .profile-avatar-container {
+        left: 50% !important;
+        bottom: -46px !important;
+        width: 104px !important;
+        height: 104px !important;
+        transform: translateX(-50%);
+        font-size: 2.4rem !important;
+    }
+
+    .profile-info {
+        margin-left: 0 !important;
+        padding-top: 0 !important;
+        text-align: center;
+    }
+
+    .profile-info h1 {
+        font-size: 1.6rem !important;
+    }
+
+    .profile-info p {
+        overflow-wrap: anywhere;
+    }
+}
+
+/* --------------------------------------------------------------------------
+   Live chat
+   -------------------------------------------------------------------------- */
+
+@media (max-width: 900px) {
+    .main-content[style*="100vh"] {
+        height: auto !important;
+        min-height: calc(100vh - 70px);
+    }
+
+    .main-content > div[style*="height: 100%"] {
+        height: auto !important;
+        flex-direction: column !important;
+    }
+
+    .main-content > div[style*="height: 100%"] > div[style*="width: 300px"] {
+        width: 100% !important;
+        max-height: none !important;
+        overflow: visible !important;
+        padding-right: 0 !important;
+    }
+
+    #chatMessages {
+        min-height: 320px;
+        max-height: 55vh;
+    }
+}
+
+@media (max-width: 560px) {
+    div:has(+ #chatMessages) {
+        flex-wrap: wrap;
+        gap: 0.65rem;
+    }
+
+    div:has(+ #chatMessages) h3 {
+        font-size: 1rem !important;
+    }
+
+    #chatMessages {
+        padding: 1rem !important;
+        max-height: 58vh;
+    }
+
+    #chatMessages > div > div[style*="max-width: 70%"] {
+        max-width: 88% !important;
+    }
+}
+
+/* --------------------------------------------------------------------------
+   Modals and toasts
+   -------------------------------------------------------------------------- */
+
+@media (max-width: 640px) {
+    .event-modal-card,
+    #deployModal > .card-3d,
+    #changePasswordModal > .card-3d,
+    #verifyModal > div {
+        width: 100% !important;
+        max-width: 100% !important;
+        padding: 1.25rem !important;
+        margin: 0 0.25rem;
+    }
+
+    .toast,
+    #toast {
+        left: 0.75rem;
+        right: 0.75rem !important;
+        bottom: 0.75rem !important;
+        width: auto;
+        max-width: none;
+    }
+}
+
+/* --------------------------------------------------------------------------
+   Auth + legal pages
+   -------------------------------------------------------------------------- */
+
+@media (max-width: 560px) {
+    .auth-page {
+        padding: 4.9rem 0.75rem 1.25rem;
+    }
+
+    .auth-card {
+        padding: 1.25rem !important;
+        border-radius: 18px;
+    }
+
+    .auth-header h2 {
+        font-size: 1.45rem !important;
+    }
+
+    .legal-page {
+        padding: 4.9rem 0.75rem 1.5rem;
+    }
+
+    .legal-card {
+        padding: 1.25rem !important;
+    }
+
+    .auth-page,
+    .legal-page {
+        min-height: 100dvh;
+    }
+}
+
+/* --------------------------------------------------------------------------
+   Landing page
+   -------------------------------------------------------------------------- */
+
+@media (max-width: 768px) {
+    .hero {
+        padding: 6rem 1rem 3rem;
+    }
+
+    .hero-text h1 {
+        font-size: clamp(2rem, 8.6vw, 2.7rem);
+    }
+
+    .hero-buttons {
+        flex-direction: column;
+        width: 100%;
+    }
+
+    .hero-buttons .btn {
+        width: 100%;
+        justify-content: center;
+    }
+
+    .section-header {
+        margin-bottom: 2rem;
+    }
+
+    .section-header h2 {
+        font-size: clamp(1.6rem, 6vw, 2rem);
+    }
+
+    .features {
+        padding: 3rem 1rem !important;
+    }
+
+    .features-grid {
+        gap: 1rem;
+    }
+
+    #demo > div {
+        padding: 0.85rem !important;
+    }
+
+    #demo .card-3d {
+        padding: 0.85rem !important;
+    }
+
+    #demo .map-container,
+    #map {
+        height: 300px !important;
+    }
+
+    #demo [style*="display: grid"] {
+        grid-template-columns: 1fr !important;
+    }
+
+    footer > div[style*="display: grid"] {
+        grid-template-columns: 1fr !important;
+        gap: 1.5rem !important;
+    }
+
+    footer {
+        text-align: left;
+    }
+}
+
+@media (max-width: 480px) {
+    .hero {
+        padding-top: 5.6rem;
+    }
+
+    .hero-text h1 {
+        font-size: 1.95rem;
+    }
+
+    .features-grid,
+    #demo [style*="grid-template-columns"],
+    #demo [style*="display: grid"] {
+        grid-template-columns: 1fr !important;
+    }
+
+    .feature-card {
+        padding: 1.15rem;
+    }
+
+    .stat-card {
+        padding: 1.1rem;
+    }
+}
+
+/* --------------------------------------------------------------------------
+   Touch ergonomics
+   -------------------------------------------------------------------------- */
+
+@media (pointer: coarse) {
+    .btn,
+    .nav-links a,
+    .sidebar-menu a,
+    .dropdown-item,
+    .event-modal-close {
+        min-height: 42px;
+    }
+
+    input.input-field,
+    select.input-field,
+    textarea.input-field {
+        min-height: 44px;
+    }
+}
+
+/* --------------------------------------------------------------------------
+   Reduced motion
+   -------------------------------------------------------------------------- */
+
+@media (prefers-reduced-motion: reduce) {
+    .dg-splash-bar-fill {
+        animation: none !important;
+        width: 72% !important;
+    }
+}

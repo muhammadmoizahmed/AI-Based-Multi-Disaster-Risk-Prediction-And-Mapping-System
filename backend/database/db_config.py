@@ -12,8 +12,8 @@ from contextlib import contextmanager
 # Path is now ../../.env since we're in database/ directory
 load_dotenv(os.path.join(os.path.dirname(__file__), '..', '..', '.env'))
 
-# Default to SQLite for simplicity
-USE_SQLITE = False
+# Default to SQLite for simplicity (override with USE_SQLITE=true in .env)
+USE_SQLITE = os.getenv("USE_SQLITE", "false").strip().lower() in {"1", "true", "yes", "on"}
 
 # SQLite database file path
 SQLITE_DB_PATH = os.path.join(os.path.dirname(__file__), '..', 'disasterguard.db')

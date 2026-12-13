@@ -22,7 +22,8 @@
     <script src="../js/main.js"></script>
     <script src="../js/api-config.js"></script>
     <link rel="stylesheet" href="../css/theme.css">
-    <meta name="theme-color" content="#F8FAFC">
+    <link rel="stylesheet" href="../css/responsive.css">
+    <meta name="theme-color" content="#0A4A9C">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -31,6 +32,18 @@
     <link rel="manifest" href="../manifest.webmanifest">
     <link rel="apple-touch-icon" href="../assets/icons/apple-touch-icon.png">
     <link rel="icon" type="image/png" sizes="32x32" href="../assets/icons/favicon-32.png">
+    <link rel="apple-touch-startup-image" href="/assets/splash/splash-320x568@2x.png" media="screen and (device-width: 320px) and (device-height: 568px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)">
+    <link rel="apple-touch-startup-image" href="/assets/splash/splash-375x667@2x.png" media="screen and (device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)">
+    <link rel="apple-touch-startup-image" href="/assets/splash/splash-414x736@3x.png" media="screen and (device-width: 414px) and (device-height: 736px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+    <link rel="apple-touch-startup-image" href="/assets/splash/splash-375x812@3x.png" media="screen and (device-width: 375px) and (device-height: 812px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+    <link rel="apple-touch-startup-image" href="/assets/splash/splash-414x896@2x.png" media="screen and (device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)">
+    <link rel="apple-touch-startup-image" href="/assets/splash/splash-390x844@3x.png" media="screen and (device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+    <link rel="apple-touch-startup-image" href="/assets/splash/splash-428x926@3x.png" media="screen and (device-width: 428px) and (device-height: 926px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+    <link rel="apple-touch-startup-image" href="/assets/splash/splash-393x852@3x.png" media="screen and (device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+    <link rel="apple-touch-startup-image" href="/assets/splash/splash-430x932@3x.png" media="screen and (device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+    <link rel="apple-touch-startup-image" href="/assets/splash/splash-768x1024@2x.png" media="screen and (device-width: 768px) and (device-height: 1024px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)">
+    <link rel="apple-touch-startup-image" href="/assets/splash/splash-834x1194@2x.png" media="screen and (device-width: 834px) and (device-height: 1194px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)">
+    <link rel="apple-touch-startup-image" href="/assets/splash/splash-1024x1366@2x.png" media="screen and (device-width: 1024px) and (device-height: 1366px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)">
 </head>
 
 <body>
@@ -41,8 +54,8 @@
     <nav class="navbar">
         <div class="navbar-content">
             <a href="../index.html" class="logo">
-                <i class="fas fa-shield-alt"></i>
-                DisasterGuard
+                <img src="../assets/logo-mark.png" alt="" class="logo-mark" aria-hidden="true">
+                <span class="logo-word">Disaster<span class="logo-word-accent">Guard</span></span>
                 <span
                     style="font-size: 0.6em; background: #72B995; padding: 0.25rem 0.5rem; border-radius: 4px; margin-left: 0.5rem;color: #fff !important;font-weight: 700;letter-spacing: 0.5px;-webkit-text-fill-color: #fff !important;">ADMIN</span>
             </a>
@@ -106,7 +119,7 @@
 
         <!-- Password Change Section -->
         <div class="card-3d" style="margin-bottom: 2rem;">
-            <div style="padding: 1.5rem; border-bottom: 1px solid rgba(52, 73, 94, 0.07);">
+            <div style="padding: 1.5rem; border-bottom: 1px solid rgba(14, 59, 110, 0.07);">
                 <h3 style="font-weight: 700;"><i class="fas fa-key" style="color: var(--accent-primary); margin-right: 0.5rem;"></i>Change Password</h3>
             </div>
             <div style="padding: 1.5rem;">
@@ -136,7 +149,7 @@
 
         <!-- Add Moderator Section -->
         <div class="card-3d" style="margin-bottom: 2rem;">
-            <div style="padding: 1.5rem; border-bottom: 1px solid rgba(52, 73, 94, 0.07);">
+            <div style="padding: 1.5rem; border-bottom: 1px solid rgba(14, 59, 110, 0.07);">
                 <h3 style="font-weight: 700;"><i class="fas fa-user-plus" style="color: var(--accent-secondary); margin-right: 0.5rem;"></i>Add Moderator</h3>
             </div>
             <div style="padding: 1.5rem;">
@@ -169,7 +182,7 @@
 
         <!-- Existing Moderators List -->
         <div class="card-3d" style="margin-bottom: 2rem;">
-            <div style="padding: 1.5rem; border-bottom: 1px solid rgba(52, 73, 94, 0.07);">
+            <div style="padding: 1.5rem; border-bottom: 1px solid rgba(14, 59, 110, 0.07);">
                 <h3 style="font-weight: 700;"><i class="fas fa-users-cog" style="color: var(--accent-tertiary); margin-right: 0.5rem;"></i>Existing Moderators</h3>
             </div>
             <div style="overflow-x: auto;">
@@ -187,7 +200,7 @@
                         <tr>
                             <td>
                                 <div style="display: flex; align-items: center; gap: 0.75rem;">
-                                    <div style="width: 32px; height: 32px; background: linear-gradient(135deg, #E9A18D, #E9BD69); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 0.8rem; font-weight: 700;">HR</div>
+                                    <div style="width: 32px; height: 32px; background: linear-gradient(135deg, #0F6BC0, #25B24C); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 0.8rem; font-weight: 700;">HR</div>
                                     <span>Hamid Raza</span>
                                 </div>
                             </td>
@@ -223,40 +236,40 @@
 
         <!-- Permissions Documentation -->
         <div class="card-3d" style="margin-bottom: 2rem;">
-            <div style="padding: 1.5rem; border-bottom: 1px solid rgba(52, 73, 94, 0.07);">
+            <div style="padding: 1.5rem; border-bottom: 1px solid rgba(14, 59, 110, 0.07);">
                 <h3 style="font-weight: 700;"><i class="fas fa-info-circle" style="color: var(--accent-primary); margin-right: 0.5rem;"></i>Role Permissions</h3>
             </div>
             <div style="padding: 1.5rem;">
                 <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 2rem;">
                     <!-- Admin Permissions -->
-                    <div style="padding: 1.5rem; background: rgba(102, 142, 154, 0.08); border: 1px solid rgba(102, 142, 154, 0.18); border-radius: var(--radius-md);">
+                    <div style="padding: 1.5rem; background: rgba(15, 107, 192, 0.08); border: 1px solid rgba(15, 107, 192, 0.18); border-radius: var(--radius-md);">
                         <h4 style="font-weight: 700; margin-bottom: 1rem; color: var(--accent-primary);"><i class="fas fa-crown" style="margin-right: 0.5rem;"></i>Admin Capabilities</h4>
                         <ul style="list-style: none; padding: 0;">
-                            <li style="padding: 0.5rem 0; border-bottom: 1px solid rgba(52, 73, 94, 0.07);">
+                            <li style="padding: 0.5rem 0; border-bottom: 1px solid rgba(14, 59, 110, 0.07);">
                                 <i class="fas fa-check-circle" style="color: var(--risk-low); margin-right: 0.5rem;"></i>
                                 Change own password
                             </li>
-                            <li style="padding: 0.5rem 0; border-bottom: 1px solid rgba(52, 73, 94, 0.07);">
+                            <li style="padding: 0.5rem 0; border-bottom: 1px solid rgba(14, 59, 110, 0.07);">
                                 <i class="fas fa-check-circle" style="color: var(--risk-low); margin-right: 0.5rem;"></i>
                                 Add and remove moderators
                             </li>
-                            <li style="padding: 0.5rem 0; border-bottom: 1px solid rgba(52, 73, 94, 0.07);">
+                            <li style="padding: 0.5rem 0; border-bottom: 1px solid rgba(14, 59, 110, 0.07);">
                                 <i class="fas fa-check-circle" style="color: var(--risk-low); margin-right: 0.5rem;"></i>
                                 Manage all users (edit, delete, ban)
                             </li>
-                            <li style="padding: 0.5rem 0; border-bottom: 1px solid rgba(52, 73, 94, 0.07);">
+                            <li style="padding: 0.5rem 0; border-bottom: 1px solid rgba(14, 59, 110, 0.07);">
                                 <i class="fas fa-check-circle" style="color: var(--risk-low); margin-right: 0.5rem;"></i>
                                 Configure system settings and alerts
                             </li>
-                            <li style="padding: 0.5rem 0; border-bottom: 1px solid rgba(52, 73, 94, 0.07);">
+                            <li style="padding: 0.5rem 0; border-bottom: 1px solid rgba(14, 59, 110, 0.07);">
                                 <i class="fas fa-check-circle" style="color: var(--risk-low); margin-right: 0.5rem;"></i>
                                 Manage ML models and training
                             </li>
-                            <li style="padding: 0.5rem 0; border-bottom: 1px solid rgba(52, 73, 94, 0.07);">
+                            <li style="padding: 0.5rem 0; border-bottom: 1px solid rgba(14, 59, 110, 0.07);">
                                 <i class="fas fa-check-circle" style="color: var(--risk-low); margin-right: 0.5rem;"></i>
                                 View all system logs and audit trails
                             </li>
-                            <li style="padding: 0.5rem 0; border-bottom: 1px solid rgba(52, 73, 94, 0.07);">
+                            <li style="padding: 0.5rem 0; border-bottom: 1px solid rgba(14, 59, 110, 0.07);">
                                 <i class="fas fa-check-circle" style="color: var(--risk-low); margin-right: 0.5rem;"></i>
                                 Monitor API usage and performance
                             </li>
@@ -268,34 +281,34 @@
                     </div>
 
                     <!-- Moderator Permissions -->
-                    <div style="padding: 1.5rem; background: rgba(130, 170, 167, 0.07); border: 1px solid rgba(130, 170, 167, 0.18); border-radius: var(--radius-md);">
+                    <div style="padding: 1.5rem; background: rgba(37, 178, 76, 0.07); border: 1px solid rgba(37, 178, 76, 0.18); border-radius: var(--radius-md);">
                         <h4 style="font-weight: 700; margin-bottom: 1rem; color: var(--accent-secondary);"><i class="fas fa-shield-alt" style="margin-right: 0.5rem;"></i>Moderator Capabilities</h4>
                         <ul style="list-style: none; padding: 0;">
-                            <li style="padding: 0.5rem 0; border-bottom: 1px solid rgba(52, 73, 94, 0.07);">
+                            <li style="padding: 0.5rem 0; border-bottom: 1px solid rgba(14, 59, 110, 0.07);">
                                 <i class="fas fa-check-circle" style="color: var(--risk-low); margin-right: 0.5rem;"></i>
                                 Change own password
                             </li>
-                            <li style="padding: 0.5rem 0; border-bottom: 1px solid rgba(52, 73, 94, 0.07);">
+                            <li style="padding: 0.5rem 0; border-bottom: 1px solid rgba(14, 59, 110, 0.07);">
                                 <i class="fas fa-check-circle" style="color: var(--risk-low); margin-right: 0.5rem;"></i>
                                 View and manage regular users
                             </li>
-                            <li style="padding: 0.5rem 0; border-bottom: 1px solid rgba(52, 73, 94, 0.07);">
+                            <li style="padding: 0.5rem 0; border-bottom: 1px solid rgba(14, 59, 110, 0.07);">
                                 <i class="fas fa-check-circle" style="color: var(--risk-low); margin-right: 0.5rem;"></i>
                                 Configure alert thresholds and notifications
                             </li>
-                            <li style="padding: 0.5rem 0; border-bottom: 1px solid rgba(52, 73, 94, 0.07);">
+                            <li style="padding: 0.5rem 0; border-bottom: 1px solid rgba(14, 59, 110, 0.07);">
                                 <i class="fas fa-check-circle" style="color: var(--risk-low); margin-right: 0.5rem;"></i>
                                 View system logs (read-only)
                             </li>
-                            <li style="padding: 0.5rem 0; border-bottom: 1px solid rgba(52, 73, 94, 0.07);">
+                            <li style="padding: 0.5rem 0; border-bottom: 1px solid rgba(14, 59, 110, 0.07);">
                                 <i class="fas fa-check-circle" style="color: var(--risk-low); margin-right: 0.5rem;"></i>
                                 Monitor API status
                             </li>
-                            <li style="padding: 0.5rem 0; border-bottom: 1px solid rgba(52, 73, 94, 0.07);">
+                            <li style="padding: 0.5rem 0; border-bottom: 1px solid rgba(14, 59, 110, 0.07);">
                                 <i class="fas fa-check-circle" style="color: var(--risk-low); margin-right: 0.5rem;"></i>
                                 Access all disaster monitoring features
                             </li>
-                            <li style="padding: 0.5rem 0; border-bottom: 1px solid rgba(52, 73, 94, 0.07);">
+                            <li style="padding: 0.5rem 0; border-bottom: 1px solid rgba(14, 59, 110, 0.07);">
                                 <i class="fas fa-times-circle" style="color: var(--risk-extreme); margin-right: 0.5rem;"></i>
                                 Cannot add/remove other moderators
                             </li>
@@ -486,7 +499,7 @@
                     <tr>
                         <td>
                             <div style="display: flex; align-items: center; gap: 0.75rem;">
-                                <div style="width: 32px; height: 32px; background: linear-gradient(135deg, #E9A18D, #E9BD69); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 0.8rem; font-weight: 700;">
+                                <div style="width: 32px; height: 32px; background: linear-gradient(135deg, #0F6BC0, #25B24C); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 0.8rem; font-weight: 700;">
                                     ${initials}
                                 </div>
                                 <span>${mod.name}</span>

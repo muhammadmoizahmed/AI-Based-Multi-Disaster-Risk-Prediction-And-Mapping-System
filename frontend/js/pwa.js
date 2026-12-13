@@ -28,6 +28,68 @@
         }
     }
 
+    var SPLASH_KEY = 'dg_splash_shown';
+
+    function showSplash() {
+        var params = new URLSearchParams(window.location.search);
+        var preview = params.has('splash');
+        if (!preview && !isStandalone()) {
+            return;
+        }
+        try {
+            if (!preview && window.sessionStorage.getItem(SPLASH_KEY)) {
+                return;
+            }
+            if (!preview) {
+                window.sessionStorage.setItem(SPLASH_KEY, '1');
+            }
+        } catch (error) {
+            // Storage can be blocked; showing the splash is still harmless.
+        }
+        if (document.querySelector('.dg-splash')) {
+            return;
+        }
+
+        var splash = document.createElement('div');
+        splash.className = 'dg-splash';
+        splash.setAttribute('role', 'status');
+        splash.setAttribute('aria-label', 'DisasterGuard is loading');
+        splash.innerHTML = [
+            '<div class="dg-splash-inner">',
+            '<img class="dg-splash-logo" src="/assets/logo-mark.png" alt="" aria-hidden="true">',
+            '<div class="dg-splash-word"><span>Disaster</span><span>Guard</span></div>',
+            '<p class="dg-splash-tag">AI-Powered Disaster Risk Prediction</p>',
+            '<div class="dg-splash-bar"><span class="dg-splash-bar-fill"></span></div>',
+            '</div>'
+        ].join('');
+        document.body.appendChild(splash);
+
+        var startedAt = Date.now();
+        var hiding = false;
+        function hideSplash() {
+            if (hiding) {
+                return;
+            }
+            hiding = true;
+            var wait = Math.max(0, 1800 - (Date.now() - startedAt));
+            window.setTimeout(function () {
+                splash.classList.add('dg-splash-hide');
+                window.setTimeout(function () {
+                    splash.remove();
+                }, 600);
+            }, wait);
+        }
+
+        if (document.readyState === 'complete') {
+            hideSplash();
+        } else {
+            window.addEventListener('load', hideSplash);
+        }
+        window.setTimeout(hideSplash, 4500);
+    }
+
+    showSplash();
+
     function rememberDismissal() {
         try {
             window.localStorage.setItem(DISMISS_KEY, String(Date.now()));

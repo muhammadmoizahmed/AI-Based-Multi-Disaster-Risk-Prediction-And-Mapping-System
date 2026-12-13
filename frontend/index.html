@@ -12,7 +12,8 @@
     <script src="js/location.js"></script>
     <script src="js/api-config.js"></script>
     <link rel="stylesheet" href="./css/theme.css">
-    <meta name="theme-color" content="#F8FAFC">
+    <link rel="stylesheet" href="css/responsive.css">
+    <meta name="theme-color" content="#0A4A9C">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -21,6 +22,18 @@
     <link rel="manifest" href="manifest.webmanifest">
     <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
     <link rel="icon" type="image/png" sizes="32x32" href="assets/icons/favicon-32.png">
+    <link rel="apple-touch-startup-image" href="/assets/splash/splash-320x568@2x.png" media="screen and (device-width: 320px) and (device-height: 568px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)">
+    <link rel="apple-touch-startup-image" href="/assets/splash/splash-375x667@2x.png" media="screen and (device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)">
+    <link rel="apple-touch-startup-image" href="/assets/splash/splash-414x736@3x.png" media="screen and (device-width: 414px) and (device-height: 736px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+    <link rel="apple-touch-startup-image" href="/assets/splash/splash-375x812@3x.png" media="screen and (device-width: 375px) and (device-height: 812px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+    <link rel="apple-touch-startup-image" href="/assets/splash/splash-414x896@2x.png" media="screen and (device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)">
+    <link rel="apple-touch-startup-image" href="/assets/splash/splash-390x844@3x.png" media="screen and (device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+    <link rel="apple-touch-startup-image" href="/assets/splash/splash-428x926@3x.png" media="screen and (device-width: 428px) and (device-height: 926px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+    <link rel="apple-touch-startup-image" href="/assets/splash/splash-393x852@3x.png" media="screen and (device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+    <link rel="apple-touch-startup-image" href="/assets/splash/splash-430x932@3x.png" media="screen and (device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+    <link rel="apple-touch-startup-image" href="/assets/splash/splash-768x1024@2x.png" media="screen and (device-width: 768px) and (device-height: 1024px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)">
+    <link rel="apple-touch-startup-image" href="/assets/splash/splash-834x1194@2x.png" media="screen and (device-width: 834px) and (device-height: 1194px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)">
+    <link rel="apple-touch-startup-image" href="/assets/splash/splash-1024x1366@2x.png" media="screen and (device-width: 1024px) and (device-height: 1366px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)">
 </head>
 <body>
     <!-- Background Effects -->
@@ -31,8 +44,8 @@
     <nav class="navbar">
         <div class="navbar-content">
             <a href="index.html" class="logo">
-                <i class="fas fa-shield-alt"></i>
-                DisasterGuard
+                <img src="assets/logo-mark.png" alt="" class="logo-mark logo-mark-sm" aria-hidden="true">
+                <span class="logo-word">Disaster<span class="logo-word-accent">Guard</span></span>
             </a>
             <ul class="nav-links">
                 <li><a href="#features">Features</a></li>
@@ -113,7 +126,7 @@
         <div class="features-grid">
             <!-- Flood Prediction -->
             <div class="card-3d feature-card">
-                <div class="feature-icon" style="background: rgba(102, 142, 154, 0.12);">
+                <div class="feature-icon" style="background: rgba(15, 107, 192, 0.12);">
                     <i class="fas fa-water" style="color: var(--accent-primary);"></i>
                 </div>
                 <h3>Flood Prediction</h3>
@@ -127,7 +140,7 @@
 
             <!-- Earthquake Prediction -->
             <div class="card-3d feature-card">
-                <div class="feature-icon" style="background: rgba(130, 170, 167, 0.12);">
+                <div class="feature-icon" style="background: rgba(37, 178, 76, 0.12);">
                     <i class="fas fa-globe-asia" style="color: var(--accent-secondary);"></i>
                 </div>
                 <h3>Earthquake Prediction</h3>
@@ -141,7 +154,7 @@
 
             <!-- Wildfire Detection -->
             <div class="card-3d feature-card">
-                <div class="feature-icon" style="background: rgba(233, 161, 141, 0.14);">
+                <div class="feature-icon" style="background: rgba(15, 163, 224, 0.12);">
                     <i class="fas fa-fire" style="color: var(--accent-tertiary);"></i>
                 </div>
                 <h3>Wildfire Detection</h3>
@@ -252,12 +265,12 @@
     </section>
 
     <!-- Footer -->
-    <footer style="background: var(--bg-secondary); padding: 3rem 2rem; border-top: 1px solid rgba(52, 73, 94, 0.07);">
+    <footer style="background: var(--bg-secondary); padding: 3rem 2rem; border-top: 1px solid rgba(14, 59, 110, 0.07);">
         <div style="max-width: 1400px; margin: 0 auto; display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; gap: 3rem;">
             <div>
                 <a href="index.html" class="logo" style="font-size: 1.5rem; margin-bottom: 1rem; display: inline-block;">
-                    <i class="fas fa-shield-alt"></i>
-                    DisasterGuard
+                    <img src="assets/logo-mark.png" alt="" class="logo-mark" aria-hidden="true">
+                    <span class="logo-word">Disaster<span class="logo-word-accent">Guard</span></span>
                 </a>
                 <p style="color: var(--text-secondary); font-size: 0.9rem; margin-top: 1rem;">
                     AI-powered disaster prediction system for Pakistan. Protecting communities through early warning and risk assessment.
@@ -288,7 +301,7 @@
                 </div>
             </div>
         </div>
-        <div style="max-width: 1400px; margin: 2rem auto 0; padding-top: 2rem; border-top: 1px solid rgba(52, 73, 94, 0.07); text-align: center; color: var(--text-muted); font-size: 0.85rem;">
+        <div style="max-width: 1400px; margin: 2rem auto 0; padding-top: 2rem; border-top: 1px solid rgba(14, 59, 110, 0.07); text-align: center; color: var(--text-muted); font-size: 0.85rem;">
             © 2025 DisasterGuard. All rights reserved. | FYP Project Pakistan
         </div>
     </footer>
@@ -321,7 +334,7 @@
 
         // Define marker colors based on risk
         const riskColors = {
-            critical: '#E9A18D',
+            critical: '#D98282',
             warning: '#E9BD69',
             safe: '#72B995'
         };
@@ -340,8 +353,8 @@
             marker.bindPopup(`
                 <div style="text-align: center;">
                     <h4 style="margin: 0 0 0.5rem 0; color: #FFFFFF;">${zone.city}</h4>
-                    <p style="margin: 0; color: #7B8794;">Risk: <strong style="color: ${riskColors[zone.risk]};">${zone.risk.toUpperCase()}</strong></p>
-                    <p style="margin: 0.25rem 0 0 0; color: #7B8794;">Type: ${zone.type}</p>
+                    <p style="margin: 0; color: #5E7691;">Risk: <strong style="color: ${riskColors[zone.risk]};">${zone.risk.toUpperCase()}</strong></p>
+                    <p style="margin: 0.25rem 0 0 0; color: #5E7691;">Type: ${zone.type}</p>
                 </div>
             `);
         });

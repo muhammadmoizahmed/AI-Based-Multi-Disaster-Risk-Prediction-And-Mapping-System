@@ -15,7 +15,8 @@
     <script src="../js/location.js"></script>
     <script src="../js/api-config.js"></script>
     <link rel="stylesheet" href="../css/theme.css">
-    <meta name="theme-color" content="#F8FAFC">
+    <link rel="stylesheet" href="../css/responsive.css">
+    <meta name="theme-color" content="#0A4A9C">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -24,6 +25,18 @@
     <link rel="manifest" href="../manifest.webmanifest">
     <link rel="apple-touch-icon" href="../assets/icons/apple-touch-icon.png">
     <link rel="icon" type="image/png" sizes="32x32" href="../assets/icons/favicon-32.png">
+    <link rel="apple-touch-startup-image" href="/assets/splash/splash-320x568@2x.png" media="screen and (device-width: 320px) and (device-height: 568px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)">
+    <link rel="apple-touch-startup-image" href="/assets/splash/splash-375x667@2x.png" media="screen and (device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)">
+    <link rel="apple-touch-startup-image" href="/assets/splash/splash-414x736@3x.png" media="screen and (device-width: 414px) and (device-height: 736px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+    <link rel="apple-touch-startup-image" href="/assets/splash/splash-375x812@3x.png" media="screen and (device-width: 375px) and (device-height: 812px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+    <link rel="apple-touch-startup-image" href="/assets/splash/splash-414x896@2x.png" media="screen and (device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)">
+    <link rel="apple-touch-startup-image" href="/assets/splash/splash-390x844@3x.png" media="screen and (device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+    <link rel="apple-touch-startup-image" href="/assets/splash/splash-428x926@3x.png" media="screen and (device-width: 428px) and (device-height: 926px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+    <link rel="apple-touch-startup-image" href="/assets/splash/splash-393x852@3x.png" media="screen and (device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+    <link rel="apple-touch-startup-image" href="/assets/splash/splash-430x932@3x.png" media="screen and (device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+    <link rel="apple-touch-startup-image" href="/assets/splash/splash-768x1024@2x.png" media="screen and (device-width: 768px) and (device-height: 1024px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)">
+    <link rel="apple-touch-startup-image" href="/assets/splash/splash-834x1194@2x.png" media="screen and (device-width: 834px) and (device-height: 1194px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)">
+    <link rel="apple-touch-startup-image" href="/assets/splash/splash-1024x1366@2x.png" media="screen and (device-width: 1024px) and (device-height: 1366px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)">
 </head>
 
 <body>
@@ -33,8 +46,8 @@
     <nav class="navbar">
         <div class="navbar-content">
             <a href="../index.html" class="logo">
-                <i class="fas fa-shield-alt"></i>
-                DisasterGuard
+                <img src="../assets/logo-mark.png" alt="" class="logo-mark" aria-hidden="true">
+                <span class="logo-word">Disaster<span class="logo-word-accent">Guard</span></span>
             </a>
             <div style="display: flex; align-items: center; gap: 1.5rem;">
 
@@ -109,7 +122,7 @@
                     <input type="text" class="input-field" id="citySearch" placeholder="Search any city..."
                         style="width: 100%; padding: 0.75rem 1rem 0.75rem 2.5rem;" autocomplete="off">
                     <div id="cityDropdown" class="city-dropdown"
-                        style="display: none; position: absolute; top: 100%; left: 0; right: 0; background: var(--bg-card); border: 1px solid rgba(52, 73, 94, 0.10); border-radius: var(--radius-md); margin-top: 0.5rem; max-height: 300px; overflow-y: auto; z-index: 1000; box-shadow: var(--shadow-3d);">
+                        style="display: none; position: absolute; top: 100%; left: 0; right: 0; background: var(--bg-card); border: 1px solid rgba(14, 59, 110, 0.10); border-radius: var(--radius-md); margin-top: 0.5rem; max-height: 300px; overflow-y: auto; z-index: 1000; box-shadow: var(--shadow-3d);">
                     </div>
                 </div>
                 <button class="btn btn-primary" onclick="refreshData()">
@@ -178,7 +191,7 @@
                             <p style="font-weight: 700; color: var(--risk-low);">0 detected</p>
                         </div>
                         <div
-                            style="padding: 0.75rem; background: rgba(102, 142, 154, 0.12); border-radius: var(--radius-md);">
+                            style="padding: 0.75rem; background: rgba(15, 107, 192, 0.12); border-radius: var(--radius-md);">
                             <span style="font-size: 0.85rem; color: var(--text-secondary);">Last Scan</span>
                             <p style="font-weight: 700;">15 min ago</p>
                         </div>
@@ -190,7 +203,7 @@
         <!-- Charts Row -->
         <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 1.5rem; margin-bottom: 2rem;">
             <div class="card-3d">
-                <div style="padding: 1.5rem; border-bottom: 1px solid rgba(52, 73, 94, 0.07);">
+                <div style="padding: 1.5rem; border-bottom: 1px solid rgba(14, 59, 110, 0.07);">
                     <h3 style="font-weight: 700;"><i class="fas fa-thermometer-half"
                             style="margin-right: 0.5rem; color: var(--accent-tertiary);"></i>Temperature Trend (7 Days)
                     </h3>
@@ -231,7 +244,7 @@
         <!-- Map and Hotspots -->
         <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 1.5rem; margin-bottom: 2rem;">
             <div class="card-3d">
-                <div style="padding: 1.5rem; border-bottom: 1px solid rgba(52, 73, 94, 0.07);">
+                <div style="padding: 1.5rem; border-bottom: 1px solid rgba(14, 59, 110, 0.07);">
                     <h3 style="font-weight: 700;"><i class="fas fa-satellite"
                             style="margin-right: 0.5rem; color: var(--accent-tertiary);"></i>NASA FIRMS Fire Map</h3>
                 </div>
@@ -239,13 +252,13 @@
             </div>
 
             <div class="card-3d">
-                <div style="padding: 1.5rem; border-bottom: 1px solid rgba(52, 73, 94, 0.07);">
+                <div style="padding: 1.5rem; border-bottom: 1px solid rgba(14, 59, 110, 0.07);">
                     <h3 style="font-weight: 700;">Satellite Data Sources</h3>
                 </div>
                 <div style="padding: 1.5rem;">
                     <div style="display: flex; flex-direction: column; gap: 1rem;">
                         <div
-                            style="display: flex; align-items: center; gap: 1rem; padding: 1rem; background: rgba(102, 142, 154, 0.08); border-radius: var(--radius-md);">
+                            style="display: flex; align-items: center; gap: 1rem; padding: 1rem; background: rgba(15, 107, 192, 0.08); border-radius: var(--radius-md);">
                             <i class="fas fa-satellite-dish"
                                 style="font-size: 1.5rem; color: var(--accent-primary);"></i>
                             <div>
@@ -255,7 +268,7 @@
                             </div>
                         </div>
                         <div
-                            style="display: flex; align-items: center; gap: 1rem; padding: 1rem; background: rgba(130, 170, 167, 0.07); border-radius: var(--radius-md);">
+                            style="display: flex; align-items: center; gap: 1rem; padding: 1rem; background: rgba(37, 178, 76, 0.07); border-radius: var(--radius-md);">
                             <i class="fas fa-satellite-dish"
                                 style="font-size: 1.5rem; color: var(--accent-secondary);"></i>
                             <div>
@@ -281,7 +294,7 @@
 
         <!-- Fire History Table -->
         <div class="card-3d">
-            <div style="padding: 1.5rem; border-bottom: 1px solid rgba(52, 73, 94, 0.07);">
+            <div style="padding: 1.5rem; border-bottom: 1px solid rgba(14, 59, 110, 0.07);">
                 <h3 style="font-weight: 700;"><i class="fas fa-history"
                         style="margin-right: 0.5rem; color: var(--accent-tertiary);"></i>Fire Detection History</h3>
             </div>
@@ -354,18 +367,18 @@
                 }, {
                     label: 'Humidity (%)',
                     data: [50, 48, 45, 47, 43, 45, 48],
-                    borderColor: '#668E9A',
-                    backgroundColor: 'rgba(102, 142, 154, 0.12)',
+                    borderColor: '#0F6BC0',
+                    backgroundColor: 'rgba(15, 107, 192, 0.12)',
                     fill: true,
                     tension: 0.4
                 }]
             },
             options: {
                 responsive: true,
-                plugins: { legend: { labels: { color: '#7B8794' } } },
+                plugins: { legend: { labels: { color: '#5E7691' } } },
                 scales: {
-                    x: { ticks: { color: '#7B8794' }, grid: { color: 'rgba(52, 73, 94, 0.07)' } },
-                    y: { ticks: { color: '#7B8794' }, grid: { color: 'rgba(52, 73, 94, 0.07)' } }
+                    x: { ticks: { color: '#5E7691' }, grid: { color: 'rgba(14, 59, 110, 0.07)' } },
+                    y: { ticks: { color: '#5E7691' }, grid: { color: 'rgba(14, 59, 110, 0.07)' } }
                 }
             }
         });
@@ -481,7 +494,7 @@
 
             if (filtered.length > 0 && value.length > 0) {
                 cityDropdown.innerHTML = filtered.map(city =>
-                    `<div class="city-option" style="padding: 0.75rem 1rem; cursor: pointer; border-bottom: 1px solid rgba(52, 73, 94, 0.07);" onmouseover="this.style.background='rgba(233, 161, 141, 0.14)'" onmouseout="this.style.background='transparent'" onclick="selectCity('${city}')">${city}</div>`
+                    `<div class="city-option" style="padding: 0.75rem 1rem; cursor: pointer; border-bottom: 1px solid rgba(14, 59, 110, 0.07);" onmouseover="this.style.background='rgba(233, 161, 141, 0.14)'" onmouseout="this.style.background='transparent'" onclick="selectCity('${city}')">${city}</div>`
                 ).join('');
                 cityDropdown.style.display = 'block';
             } else {
@@ -492,7 +505,7 @@
         citySearch.addEventListener('focus', function () {
             if (this.value === '') {
                 cityDropdown.innerHTML = pakistanCities.slice(0, 10).map(city =>
-                    `<div class="city-option" style="padding: 0.75rem 1rem; cursor: pointer; border-bottom: 1px solid rgba(52, 73, 94, 0.07);" onmouseover="this.style.background='rgba(233, 161, 141, 0.14)'" onmouseout="this.style.background='transparent'" onclick="selectCity('${city}')">${city}</div>`
+                    `<div class="city-option" style="padding: 0.75rem 1rem; cursor: pointer; border-bottom: 1px solid rgba(14, 59, 110, 0.07);" onmouseover="this.style.background='rgba(233, 161, 141, 0.14)'" onmouseout="this.style.background='transparent'" onclick="selectCity('${city}')">${city}</div>`
                 ).join('');
                 cityDropdown.style.display = 'block';
             }

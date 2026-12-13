@@ -22,7 +22,8 @@
     <script src="../js/location.js"></script>
     <script src="../js/api-config.js"></script>
     <link rel="stylesheet" href="../css/theme.css">
-    <meta name="theme-color" content="#F8FAFC">
+    <link rel="stylesheet" href="../css/responsive.css">
+    <meta name="theme-color" content="#0A4A9C">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -31,6 +32,18 @@
     <link rel="manifest" href="../manifest.webmanifest">
     <link rel="apple-touch-icon" href="../assets/icons/apple-touch-icon.png">
     <link rel="icon" type="image/png" sizes="32x32" href="../assets/icons/favicon-32.png">
+    <link rel="apple-touch-startup-image" href="/assets/splash/splash-320x568@2x.png" media="screen and (device-width: 320px) and (device-height: 568px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)">
+    <link rel="apple-touch-startup-image" href="/assets/splash/splash-375x667@2x.png" media="screen and (device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)">
+    <link rel="apple-touch-startup-image" href="/assets/splash/splash-414x736@3x.png" media="screen and (device-width: 414px) and (device-height: 736px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+    <link rel="apple-touch-startup-image" href="/assets/splash/splash-375x812@3x.png" media="screen and (device-width: 375px) and (device-height: 812px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+    <link rel="apple-touch-startup-image" href="/assets/splash/splash-414x896@2x.png" media="screen and (device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)">
+    <link rel="apple-touch-startup-image" href="/assets/splash/splash-390x844@3x.png" media="screen and (device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+    <link rel="apple-touch-startup-image" href="/assets/splash/splash-428x926@3x.png" media="screen and (device-width: 428px) and (device-height: 926px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+    <link rel="apple-touch-startup-image" href="/assets/splash/splash-393x852@3x.png" media="screen and (device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+    <link rel="apple-touch-startup-image" href="/assets/splash/splash-430x932@3x.png" media="screen and (device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+    <link rel="apple-touch-startup-image" href="/assets/splash/splash-768x1024@2x.png" media="screen and (device-width: 768px) and (device-height: 1024px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)">
+    <link rel="apple-touch-startup-image" href="/assets/splash/splash-834x1194@2x.png" media="screen and (device-width: 834px) and (device-height: 1194px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)">
+    <link rel="apple-touch-startup-image" href="/assets/splash/splash-1024x1366@2x.png" media="screen and (device-width: 1024px) and (device-height: 1366px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)">
 </head>
 
 <body>
@@ -41,8 +54,8 @@
     <nav class="navbar">
         <div class="navbar-content">
             <a href="../index.html" class="logo">
-                <i class="fas fa-shield-alt"></i>
-                DisasterGuard <span
+                <img src="../assets/logo-mark.png" alt="" class="logo-mark" aria-hidden="true">
+                <span class="logo-word">Disaster<span class="logo-word-accent">Guard</span></span> <span
                     style="font-size: 0.6em; background: #72B995; padding: 0.25rem 0.5rem; border-radius: 4px; margin-left: 0.5rem;color: #fff !important;font-weight: 700;letter-spacing: 0.5px;-webkit-text-fill-color: #fff !important;">ADMIN</span>
             </a>
             <div class="models-nav-actions" style="display: flex; align-items: center; gap: 1.5rem;">
@@ -150,18 +163,18 @@
                         <span style="font-size: 0.9rem; color: var(--text-muted);">Accuracy</span>
                         <span style="font-weight: 600;" id="floodAcc">92.4%</span>
                     </div>
-                    <div style="height: 6px; background: rgba(52, 73, 94, 0.10); border-radius: 3px; overflow: hidden;">
+                    <div style="height: 6px; background: rgba(14, 59, 110, 0.10); border-radius: 3px; overflow: hidden;">
                         <div id="floodAccBar"
                             style="height: 100%; width: 92.4%; background: var(--accent-primary); border-radius: 3px; transition: width 0.3s;">
                         </div>
                     </div>
                 </div>
                 <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; font-size: 0.85rem;">
-                    <div style="background: rgba(52, 73, 94, 0.07); padding: 0.5rem; border-radius: var(--radius-sm);">
+                    <div style="background: rgba(14, 59, 110, 0.07); padding: 0.5rem; border-radius: var(--radius-sm);">
                         <div style="color: var(--text-muted);">Precision</div>
                         <div style="font-weight: 600;" id="floodPrec">89.7%</div>
                     </div>
-                    <div style="background: rgba(52, 73, 94, 0.07); padding: 0.5rem; border-radius: var(--radius-sm);">
+                    <div style="background: rgba(14, 59, 110, 0.07); padding: 0.5rem; border-radius: var(--radius-sm);">
                         <div style="color: var(--text-muted);">Recall</div>
                         <div style="font-weight: 600;" id="floodRec">94.1%</div>
                     </div>
@@ -194,18 +207,18 @@
                         <span style="font-size: 0.9rem; color: var(--text-muted);">Accuracy</span>
                         <span style="font-weight: 600;" id="quakeAcc">99.2%</span>
                     </div>
-                    <div style="height: 6px; background: rgba(52, 73, 94, 0.10); border-radius: 3px; overflow: hidden;">
+                    <div style="height: 6px; background: rgba(14, 59, 110, 0.10); border-radius: 3px; overflow: hidden;">
                         <div id="quakeAccBar"
                             style="height: 100%; width: 99.2%; background: var(--accent-secondary); border-radius: 3px; transition: width 0.3s;">
                         </div>
                     </div>
                 </div>
                 <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; font-size: 0.85rem;">
-                    <div style="background: rgba(52, 73, 94, 0.07); padding: 0.5rem; border-radius: var(--radius-sm);">
+                    <div style="background: rgba(14, 59, 110, 0.07); padding: 0.5rem; border-radius: var(--radius-sm);">
                         <div style="color: var(--text-muted);">Precision</div>
                         <div style="font-weight: 600;" id="quakePrec">100.0%</div>
                     </div>
-                    <div style="background: rgba(52, 73, 94, 0.07); padding: 0.5rem; border-radius: var(--radius-sm);">
+                    <div style="background: rgba(14, 59, 110, 0.07); padding: 0.5rem; border-radius: var(--radius-sm);">
                         <div style="color: var(--text-muted);">Recall</div>
                         <div style="font-weight: 600;" id="quakeRec">83.3%</div>
                     </div>
@@ -223,7 +236,7 @@
                 <div style="display: flex; justify-content: space-between; align-items: start; margin-bottom: 1rem;">
                     <div style="display: flex; align-items: center; gap: 0.75rem;">
                         <div
-                            style="width: 50px; height: 50px; background: linear-gradient(135deg, var(--accent-tertiary), #E9A18D); border-radius: var(--radius-md); display: flex; align-items: center; justify-content: center;">
+                            style="width: 50px; height: 50px; background: linear-gradient(135deg, #0F6BC0, #25B24C); border-radius: var(--radius-md); display: flex; align-items: center; justify-content: center;">
                             <i class="fas fa-fire" style="font-size: 1.5rem; color: white;"></i>
                         </div>
                         <div>
@@ -238,18 +251,18 @@
                         <span style="font-size: 0.9rem; color: var(--text-muted);">Accuracy</span>
                         <span style="font-weight: 600;" id="fireAcc">91.3%</span>
                     </div>
-                    <div style="height: 6px; background: rgba(52, 73, 94, 0.10); border-radius: 3px; overflow: hidden;">
+                    <div style="height: 6px; background: rgba(14, 59, 110, 0.10); border-radius: 3px; overflow: hidden;">
                         <div id="fireAccBar"
                             style="height: 100%; width: 91.3%; background: var(--accent-tertiary); border-radius: 3px; transition: width 0.3s;">
                         </div>
                     </div>
                 </div>
                 <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; font-size: 0.85rem;">
-                    <div style="background: rgba(52, 73, 94, 0.07); padding: 0.5rem; border-radius: var(--radius-sm);">
+                    <div style="background: rgba(14, 59, 110, 0.07); padding: 0.5rem; border-radius: var(--radius-sm);">
                         <div style="color: var(--text-muted);">Precision</div>
                         <div style="font-weight: 600;" id="firePrec">88.9%</div>
                     </div>
-                    <div style="background: rgba(52, 73, 94, 0.07); padding: 0.5rem; border-radius: var(--radius-sm);">
+                    <div style="background: rgba(14, 59, 110, 0.07); padding: 0.5rem; border-radius: var(--radius-sm);">
                         <div style="color: var(--text-muted);">Recall</div>
                         <div style="font-weight: 600;" id="fireRec">92.7%</div>
                     </div>
@@ -284,7 +297,7 @@
             </div>
             <table style="width: 100%; border-collapse: collapse;">
                 <thead>
-                    <tr style="border-bottom: 1px solid rgba(52, 73, 94, 0.10);">
+                    <tr style="border-bottom: 1px solid rgba(14, 59, 110, 0.10);">
                         <th style="text-align: left; padding: 1rem; color: var(--text-muted); font-weight: 600;">Job ID
                         </th>
                         <th style="text-align: left; padding: 1rem; color: var(--text-muted); font-weight: 600;">Model
@@ -308,7 +321,7 @@
 
     <!-- Deploy Modal -->
     <div id="deployModal"
-        style="display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(52, 73, 94, 0.32); z-index: 9999; align-items: center; justify-content: center;">
+        style="display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(14, 59, 110, 0.32); z-index: 9999; align-items: center; justify-content: center;">
         <div class="card-3d" style="width: 500px; padding: 2rem;">
             <h3 style="font-weight: 700; margin-bottom: 1.5rem;"><i class="fas fa-rocket"
                     style="color: var(--accent-primary); margin-right: 0.5rem;"></i>Deploy New Model</h3>
@@ -404,13 +417,13 @@
                 time.setHours(time.getHours() - i * 2);
 
                 tbody.innerHTML += `
-                    <tr style="border-bottom: 1px solid rgba(52, 73, 94, 0.07);">
+                    <tr style="border-bottom: 1px solid rgba(14, 59, 110, 0.07);">
                         <td style="padding: 0.75rem 1rem; font-family: monospace;">${jobId}</td>
                         <td style="padding: 0.75rem 1rem;">${model}</td>
                         <td style="padding: 0.75rem 1rem;"><span style="color: ${status.color}; font-weight: 600;">${status.text}</span></td>
                         <td style="padding: 0.75rem 1rem;">
                             <div style="display: flex; align-items: center; gap: 0.5rem;">
-                                <div style="flex: 1; height: 6px; background: rgba(52, 73, 94, 0.10); border-radius: 3px;">
+                                <div style="flex: 1; height: 6px; background: rgba(14, 59, 110, 0.10); border-radius: 3px;">
                                     <div style="height: 100%; width: ${progress}%; background: ${status.color}; border-radius: 3px;"></div>
                                 </div>
                                 <span style="font-size: 0.8rem;">${progress}%</span>
@@ -433,15 +446,15 @@
                     {
                         label: 'Flood LSTM',
                         data: Array.from({ length: 7 }, () => randomAcc(88, 95)),
-                        borderColor: '#668E9A',
-                        backgroundColor: 'rgba(102, 142, 154, 0.12)',
+                        borderColor: '#0F6BC0',
+                        backgroundColor: 'rgba(15, 107, 192, 0.12)',
                         tension: 0.4
                     },
                     {
                         label: 'Quake CNN',
                         data: Array.from({ length: 7 }, () => randomAcc(92, 98)),
-                        borderColor: '#82AAA7',
-                        backgroundColor: 'rgba(130, 170, 167, 0.12)',
+                        borderColor: '#25B24C',
+                        backgroundColor: 'rgba(37, 178, 76, 0.12)',
                         tension: 0.4
                     },
                     {
@@ -456,16 +469,16 @@
             options: {
                 responsive: true,
                 plugins: {
-                    legend: { labels: { color: '#34495E' } }
+                    legend: { labels: { color: '#0E3B6E' } }
                 },
                 scales: {
                     y: {
-                        ticks: { color: '#7B8794' },
-                        grid: { color: 'rgba(52, 73, 94, 0.10)' }
+                        ticks: { color: '#5E7691' },
+                        grid: { color: 'rgba(14, 59, 110, 0.10)' }
                     },
                     x: {
-                        ticks: { color: '#7B8794' },
-                        grid: { color: 'rgba(52, 73, 94, 0.10)' }
+                        ticks: { color: '#5E7691' },
+                        grid: { color: 'rgba(14, 59, 110, 0.10)' }
                     }
                 }
             }
@@ -480,7 +493,7 @@
                 datasets: [{
                     label: 'Predictions (24h)',
                     data: [15420, 12890, 9876],
-                    backgroundColor: ['#668E9A', '#82AAA7', '#E9A18D'],
+                    backgroundColor: ['#0F6BC0', '#25B24C', '#E9A18D'],
                     borderRadius: 6
                 }]
             },
@@ -491,11 +504,11 @@
                 },
                 scales: {
                     y: {
-                        ticks: { color: '#7B8794' },
-                        grid: { color: 'rgba(52, 73, 94, 0.10)' }
+                        ticks: { color: '#5E7691' },
+                        grid: { color: 'rgba(14, 59, 110, 0.10)' }
                     },
                     x: {
-                        ticks: { color: '#7B8794' },
+                        ticks: { color: '#5E7691' },
                         grid: { display: false }
                     }
                 }
