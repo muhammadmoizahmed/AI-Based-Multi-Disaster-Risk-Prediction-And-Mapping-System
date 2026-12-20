@@ -64,6 +64,12 @@
             </a>
             <div style="display: flex; align-items: center; gap: 1.5rem;">
 
+                <!-- Notifications -->
+                <button class="notif-btn" type="button" aria-label="Notifications" onclick="toggleNotifications()">
+                    <i class="fas fa-bell"></i>
+                    <span id="notifBadge" class="notif-badge">2</span>
+                </button>
+
                 <!-- User Menu -->
                 <div style="display: flex; align-items: center; gap: 0.75rem; cursor: pointer;"
                     onclick="toggleUserMenu()">
@@ -413,6 +419,39 @@
     </main>
 
 
+    <!-- Notification Dropdown -->
+    <div id="notifDropdown" class="dropdown-menu">
+        <div class="dropdown-header">
+            <h4 style="font-weight: 700;">Notifications</h4>
+        </div>
+        <div style="max-height: 300px; overflow-y: auto; padding: 0.5rem;">
+            <div class="alert-item warning" style="margin: 0.5rem;">
+                <div class="alert-icon"><i class="fas fa-fire"></i></div>
+                <div class="alert-content">
+                    <h4>Wildfire CNN ready</h4>
+                    <p>Burn-scar model v1.0.0 is loaded</p>
+                </div>
+            </div>
+            <div class="alert-item" style="margin: 0.5rem;">
+                <div class="alert-icon"><i class="fas fa-satellite"></i></div>
+                <div class="alert-content">
+                    <h4>Satellite photo loaded</h4>
+                    <p>Live imagery for the selected city</p>
+                </div>
+            </div>
+            <div class="alert-item warning" style="margin: 0.5rem;">
+                <div class="alert-icon"><i class="fas fa-exclamation-triangle"></i></div>
+                <div class="alert-content">
+                    <h4>No fire reports in Pakistan</h4>
+                    <p>NASA EONET has no recent reports</p>
+                </div>
+            </div>
+        </div>
+        <div style="padding: 1rem; border-top: 1px solid rgba(14, 59, 110, 0.07); text-align: center;">
+            <a href="alerts.html" class="dropdown-item" style="justify-content: center;">View All Notifications</a>
+        </div>
+    </div>
+
     <!-- User Dropdown -->
     <div id="userDropdown" class="dropdown-menu" style="right: 2rem;">
         <div class="dropdown-header">
@@ -733,11 +772,15 @@
             }
         }
 
-        // Close user dropdown when clicking outside
+        // Close dropdowns when clicking outside
         document.addEventListener('click', (e) => {
             if (!e.target.closest('.navbar') && !e.target.closest('#userDropdown')) {
                 const dropdown = document.getElementById('userDropdown');
                 if (dropdown) dropdown.style.display = 'none';
+            }
+            if (!e.target.closest('.navbar') && !e.target.closest('#notifDropdown')) {
+                const notif = document.getElementById('notifDropdown');
+                if (notif) notif.style.display = 'none';
             }
         });
 
