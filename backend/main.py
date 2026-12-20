@@ -13,8 +13,10 @@ from routes.ai import router as ai_router
 from routes.admin import router as admin_router
 from routes.earthquake import router as earthquake_router
 from routes.flood_lstm import router as flood_lstm_router
+from routes.wildfire import router as wildfire_router
 from services.earthquake_service import _load_bundle as _load_earthquake_bundle
 from services.flood_lstm_service import preload_model as _preload_flood_lstm
+from services.wildfire_service import preload_model as _preload_wildfire
 from database.db_config import test_connection
 
 
@@ -35,6 +37,10 @@ def load_models_on_startup():
         _preload_flood_lstm()
     except Exception as exc:  # pragma: no cover - logged for operators
         logger.error("Flood LSTM model failed to load: %s", exc)
+    try:
+        _preload_wildfire()
+    except Exception as exc:  # pragma: no cover - logged for operators
+        logger.error("Wildfire CNN model failed to load: %s", exc)
 
 
 @app.get("/health")
@@ -61,6 +67,15 @@ def ready():
     except Exception as exc:
         ready_state = False
         checks["flood_lstm_model"] = f"unavailable: {exc}"
+    try:
+        from services.wildfire_service import model_info as _wildfire_info
+
+        info = _wildfire_info()
+        checks["wildfire_cnn_model"] = info["model"]["version"]
+        checks["wildfire_cnn_input"] = info["model"]["input"]["shape"]
+    except Exception as exc:
+        ready_state = False
+        checks["wildfire_cnn_model"] = f"unavailable: {exc}"
 
     if not ready_state:
         from fastapi import HTTPException
@@ -84,6 +99,7 @@ app.include_router(ai_router)
 app.include_router(admin_router)
 app.include_router(earthquake_router)
 app.include_router(flood_lstm_router)
+app.include_router(wildfire_router)
 
 # Root route
 @app.get("/")

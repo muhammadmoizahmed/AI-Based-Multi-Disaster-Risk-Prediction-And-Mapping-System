@@ -1,0 +1,32 @@
+{
+  "threshold": 0.5,
+  "rows": 9504,
+  "positives": 4753,
+  "negatives": 4751,
+  "metrics": {
+    "accuracy": 0.9445496632996633,
+    "precision": 0.990710636321412,
+    "recall": 0.8975383968020197,
+    "f1": 0.9418258085881444,
+    "roc_auc": 0.9965694931820969,
+    "pr_auc": 0.996420562989565
+  },
+  "confusion_matrix": [
+    [
+      4711,
+      40
+    ],
+    [
+      487,
+      4266
+    ]
+  ],
+  "tn": 4711,
+  "fp": 40,
+  "fn": 487,
+  "tp": 4266,
+  "model_file": "best_model.keras",
+  "best_epoch": 18,
+  "best_val_auc": 0.9917194843292236,
+  "evaluated_at": "2026-12-20T20:28:12+00:00"
+}

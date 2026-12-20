@@ -61,6 +61,10 @@ npm-debug.log*
 # Large wildfire dataset
 datasets/wildfire/
 
+# Wildfire CNN image caches and run logs (model artifacts stay tracked)
+backend/ml/artifacts/wildfire_cnn/cache_*/
+backend/ml/artifacts/wildfire_cnn/*.pid
+
 # Python cache
 __pycache__/
 *.py[cod]

@@ -2,7 +2,7 @@
 Authentication routes including login, register, OAuth, and password reset
 """
 from fastapi import APIRouter, Request
-from fastapi.responses import RedirectResponse
+from fastapi.responses import JSONResponse, RedirectResponse
 import urllib.parse
 
 from models.auth_models import LoginData, RegisterData, ForgotPasswordData
@@ -41,36 +41,42 @@ def _oauth_callback_url(request: Request, provider: str) -> str:
     return f"{base_url}/api/auth/{provider}/callback"
 
 
+def _error(message: str, status_code: int) -> JSONResponse:
+    return JSONResponse(status_code=status_code, content={"success": False, "message": message})
+
+
 @router.post("/login")
 async def login(request: Request, data: LoginData):
     client_ip = get_client_ip(request)
-    user = verify_user(data.email, data.password)
+    email = (data.email or "").strip()
+    user = verify_user(email, data.password)
     if user:
-        update_user(email=data.email, ip_address=client_ip)
+        update_user(email=email, ip_address=client_ip)
         access_token = create_access_token(
             data={"sub": user["email"], "role": user["role"], "name": user["name"]}
         )
         return {
             "success": True, 
             "message": "Login successful", 
-            "user": {"email": data.email, "name": user["name"], "role": user["role"]},
+            "user": {"email": email, "name": user["name"], "role": user["role"]},
             "token": access_token
         }
-    return {"success": False, "message": "Invalid credentials"}, 401
+    return _error("Invalid credentials", 401)
 
 
 @router.post("/register")
 async def register(request: Request, data: RegisterData):
     client_ip = get_client_ip(request)
-    if data.email and data.password:
-        verification_pin = str(hash_password(data.email))[:6]
-        verification_pins[data.email] = verification_pin
+    email = (data.email or "").strip()
+    if email and data.password:
+        verification_pin = str(hash_password(email))[:6]
+        verification_pins[email] = verification_pin
         
-        send_verification_email(data.email, data.name, verification_pin)
-        create_user(data.name, data.email, data.password, 'user', '', '', client_ip, 'local', '', '')
+        send_verification_email(email, data.name, verification_pin)
+        create_user(data.name, email, data.password, 'user', '', '', client_ip, 'local', '', '')
         
         return {"success": True, "message": "Registration successful. Please check your email to verify."}
-    return {"success": False, "message": "Invalid data"}, 400
+    return _error("Invalid data", 400)
 
 
 @router.post("/update-location")
@@ -78,12 +84,12 @@ async def update_location(data: dict):
     email = data.get("email")
     location = data.get("location")
     if not email or not location:
-        return {"success": False, "message": "email and location are required"}, 400
+        return _error("email and location are required", 400)
     try:
         update_user(email=email, location=location)
         return {"success": True, "message": "Location updated"}
     except Exception as exc:
-        return {"success": False, "message": str(exc)}, 400
+        return _error(str(exc), 400)
 
 
 @router.post("/verify-pin")
@@ -93,7 +99,7 @@ async def verify_pin(data: dict):
     
     if email and pin and verification_pins.get(email) == pin:
         return {"success": True, "message": "Email verified successfully"}
-    return {"success": False, "message": "Invalid PIN"}, 400
+    return _error("Invalid PIN", 400)
 
 
 @router.post("/forgot-password")
@@ -107,7 +113,7 @@ async def forgot_password(data: ForgotPasswordData):
 @router.get("/google")
 async def google_login(request: Request):
     if not GOOGLE_CLIENT_ID:
-        return {"success": False, "message": "Google OAuth not configured"}, 500
+        return _error("Google OAuth not configured", 500)
     return {"auth_url": get_google_auth_url(_oauth_callback_url(request, "google"))}
 
 
@@ -151,7 +157,7 @@ async def google_callback(request: Request, code: str):
 @router.get("/github")
 async def github_login(request: Request):
     if not GITHUB_CLIENT_ID:
-        return {"success": False, "message": "GitHub OAuth not configured"}, 500
+        return _error("GitHub OAuth not configured", 500)
     return {"auth_url": get_github_auth_url(_oauth_callback_url(request, "github"))}
 
 

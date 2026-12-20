@@ -1,0 +1,7 @@
+# Extra dependencies for backend/ml/wildfire_images.py and
+# backend/ml/train_wildfire_cnn_images.py (Python 3.11).
+# TensorFlow 2.15.x is the version line matching the existing Flood LSTM artifacts.
+tensorflow==2.15.0
+numpy>=1.24,<2.0
+pillow>=9.1
+scikit-learn>=1.3
