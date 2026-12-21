@@ -199,9 +199,14 @@
                         <label style="display: flex; align-items: center; gap: 0.5rem; font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 0.85rem;">
                             <input type="checkbox" id="floodLive"> Use live weather data
                         </label>
-                        <button class="btn btn-primary" type="button" onclick="sendFloodRequest()">
-                            <i class="fas fa-paper-plane"></i> Send request
-                        </button>
+                        <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+                            <button class="btn btn-primary" type="button" onclick="sendFloodRequest()">
+                                <i class="fas fa-paper-plane"></i> Send request
+                            </button>
+                            <button class="btn btn-secondary" type="button" onclick="runDemo('flood')">
+                                <i class="fas fa-play"></i> Demo
+                            </button>
+                        </div>
                         <div style="margin-top: 0.75rem; padding: 0.7rem; background: rgba(37, 178, 76, 0.06); border-radius: var(--radius-md);">
                             <label for="floodOpenCity" style="display: block; font-size: 0.78rem; color: var(--text-secondary); margin-bottom: 0.35rem;">Open a city on the Flood page</label>
                             <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
@@ -264,9 +269,14 @@
                         <label style="display: flex; align-items: center; gap: 0.5rem; font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 0.85rem;">
                             <input type="checkbox" id="quakeLive"> Use live USGS events
                         </label>
-                        <button class="btn btn-primary" type="button" onclick="sendQuakeRequest()">
-                            <i class="fas fa-paper-plane"></i> Send request
-                        </button>
+                        <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+                            <button class="btn btn-primary" type="button" onclick="sendQuakeRequest()">
+                                <i class="fas fa-paper-plane"></i> Send request
+                            </button>
+                            <button class="btn btn-secondary" type="button" onclick="runDemo('earthquake')">
+                                <i class="fas fa-play"></i> Demo
+                            </button>
+                        </div>
                         <div style="margin-top: 0.75rem; padding: 0.7rem; background: rgba(37, 178, 76, 0.06); border-radius: var(--radius-md);">
                             <label for="quakeOpenCity" style="display: block; font-size: 0.78rem; color: var(--text-secondary); margin-bottom: 0.35rem;">Open a city on the Earthquake page</label>
                             <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
@@ -354,9 +364,14 @@
                             </button>
                             <input id="apiWildfireFile" type="file" accept="image/png,image/jpeg,image/webp" style="display: none;">
                         </div>
-                        <button class="btn btn-primary" id="apiWildfirePredictBtn" type="button" onclick="apiSendWildfire()" disabled>
-                            <i class="fas fa-paper-plane"></i> Send photo to CNN
-                        </button>
+                        <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+                            <button class="btn btn-primary" id="apiWildfirePredictBtn" type="button" onclick="apiSendWildfire()" disabled>
+                                <i class="fas fa-paper-plane"></i> Send photo to CNN
+                            </button>
+                            <button class="btn btn-secondary" type="button" onclick="runDemo('wildfire')">
+                                <i class="fas fa-play"></i> Demo
+                            </button>
+                        </div>
                         <div style="margin-top: 0.75rem; padding: 0.7rem; background: rgba(37, 178, 76, 0.06); border-radius: var(--radius-md);">
                             <label for="wildfireOpenCity" style="display: block; font-size: 0.78rem; color: var(--text-secondary); margin-bottom: 0.35rem;">Open a city on the Wildfire page</label>
                             <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
@@ -462,7 +477,7 @@
                 <li>Pick a model tab and enter input (city, or a satellite photo for the wildfire CNN).</li>
                 <li>Press <strong>Send request</strong> - the real API on this server is called, nothing is faked.</li>
                 <li>Check the green status chip, the plain-language summary and the JSON response.</li>
-                <li>Use the <strong>Custom Request</strong> tab to send any method, URL, headers and JSON body yourself.</li>
+                <li>Use the <strong>Demo</strong> button for sample data, or the <strong>Custom Request</strong> tab to send any method, URL, headers and JSON body yourself.</li>
             </ol>
         </div>
     </main>
@@ -536,11 +551,21 @@
             const method = options.method || 'GET';
             const preview = document.getElementById(options.previewId);
             if (preview) {
-                let text = method + ' ' + options.url;
-                if (options.headers) text += '\n\nHeaders: ' + JSON.stringify(options.headers);
-                if (options.body !== undefined) text += '\n\n' + (typeof options.body === 'string' ? options.body : JSON.stringify(options.body, null, 2));
-                if (options.formData) text += '\n\n(multipart/form-data: image + location fields)';
-                preview.textContent = text;
+                const lines = [method + ' ' + options.url];
+                const headers = options.headers || (options.body !== undefined ? { 'Content-Type': 'application/json' } : null);
+                if (headers && Object.keys(headers).length) {
+                    lines.push('', 'Headers: ' + JSON.stringify(headers));
+                }
+                if (options.formData) {
+                    lines.push('', 'Body: multipart/form-data');
+                    (options.formFields || []).forEach(([key, value]) => lines.push('  ' + key + ': ' + value));
+                } else if (options.body !== undefined) {
+                    lines.push('', 'Body:');
+                    lines.push(typeof options.body === 'string' ? options.body : JSON.stringify(options.body, null, 2));
+                } else {
+                    lines.push('', 'Body: (none)');
+                }
+                preview.textContent = lines.join('\n');
             }
             const meta = document.getElementById(options.metaId);
             const jsonEl = document.getElementById(options.jsonId);
@@ -898,11 +923,16 @@
             if (!apiWildfireInput) return;
             const formData = new FormData();
             formData.append('file', apiWildfireInput.blob, apiWildfireInput.filename || 'satellite_patch.png');
+            const formFields = [[
+                'file',
+                `${apiWildfireInput.filename || 'satellite_patch.png'} (${apiWildfireInput.blob.type || 'image/png'}, ${(apiWildfireInput.blob.size / 1024).toFixed(1)} KB)`
+            ]];
             const ctx = apiWildfireInput.context;
             if (ctx) {
                 ['latitude', 'longitude', 'patch_km', 'source', 'source_label', 'attribution'].forEach(key => {
                     if (ctx[key] !== undefined && ctx[key] !== null && ctx[key] !== '') {
                         formData.append(key, String(ctx[key]));
+                        formFields.push([key, String(ctx[key])]);
                     }
                 });
             }
@@ -910,6 +940,7 @@
                 method: 'POST',
                 url: '/api/wildfire/predict',
                 formData: formData,
+                formFields: formFields,
                 previewId: 'wildfireRequestPreview',
                 metaId: 'wildfireResponseMeta',
                 jsonId: 'wildfireResponseJson'
@@ -993,6 +1024,26 @@
                     ? `Request succeeded (${result.status}) in ${result.ms} ms.`
                     : `Request failed (${result.status || 'network error'}) - see the JSON below.`
             );
+        }
+
+        // ===== Demo mode: fill sample data, send it and show the result =====
+        async function runDemo(kind) {
+            if (kind === 'flood') {
+                document.getElementById('floodCity').value = 'Karachi';
+                apiSetField('floodOpenCity', 'Karachi');
+                document.getElementById('floodLive').checked = false;
+                await sendFloodRequest();
+            } else if (kind === 'earthquake') {
+                document.getElementById('quakeCity').value = 'Islamabad';
+                quakePrefillFromCity();
+                document.getElementById('quakeLive').checked = false;
+                await sendQuakeRequest();
+            } else if (kind === 'wildfire') {
+                apiSetField('apiWildfireCity', 'Lahore');
+                apiSetField('wildfireOpenCity', 'Lahore');
+                await apiLoadWildfireSatellite();
+                if (apiWildfireInput) await apiSendWildfire();
+            }
         }
 
         // ===== Open the matching monitoring page with a city =====
