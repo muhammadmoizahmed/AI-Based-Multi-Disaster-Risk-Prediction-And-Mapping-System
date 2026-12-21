@@ -941,6 +941,13 @@
                     api.install();
                     return;
                 }
+                if (api && api.wasInstalled && api.wasInstalled()) {
+                    if (installLabel) {
+                        installLabel.textContent = 'Already installed';
+                    }
+                    status.textContent = 'DisasterGuard is already installed on this browser - open it from your home screen or start menu.';
+                    return;
+                }
                 showHelp('The browser is not offering the install prompt right now (it may have been dismissed earlier). Install from the browser menu - steps below.');
             });
 
@@ -970,6 +977,9 @@
 
             if (isStandalone()) {
                 markInstalled();
+            } else if (window.DisasterGuardPWA && window.DisasterGuardPWA.wasInstalled
+                && window.DisasterGuardPWA.wasInstalled()) {
+                status.textContent = 'DisasterGuard is already installed on this browser.';
             }
         })();
     </script>

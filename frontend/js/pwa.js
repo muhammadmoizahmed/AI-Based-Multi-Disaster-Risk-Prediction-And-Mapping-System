@@ -9,6 +9,7 @@
     var swScope = new URL('../', scriptUrl).pathname;
 
     var DISMISS_KEY = 'dg_pwa_install_dismissed_at';
+    var INSTALLED_KEY = 'dg_pwa_installed_at';
     var DISMISS_DAYS = 14;
     var deferredPrompt = null;
     var installUi = null;
@@ -17,6 +18,17 @@
     function isStandalone() {
         return window.matchMedia('(display-mode: standalone)').matches ||
             window.navigator.standalone === true;
+    }
+
+    function wasInstalled() {
+        if (isStandalone()) {
+            return true;
+        }
+        try {
+            return !!window.localStorage.getItem(INSTALLED_KEY);
+        } catch (error) {
+            return false;
+        }
     }
 
     function isDismissed() {
@@ -134,6 +146,7 @@
         install: promptInstall,
         canInstall: function () { return !!deferredPrompt; },
         isStandalone: isStandalone,
+        wasInstalled: wasInstalled,
         isIosSafari: isIosSafari
     };
 
@@ -250,6 +263,11 @@
 
     window.addEventListener('appinstalled', function () {
         deferredPrompt = null;
+        try {
+            window.localStorage.setItem(INSTALLED_KEY, String(Date.now()));
+        } catch (error) {
+            // Storage can be blocked; the install still happened.
+        }
         hideInstallUi();
         window.dispatchEvent(new CustomEvent('dg:pwa-installed'));
     });
