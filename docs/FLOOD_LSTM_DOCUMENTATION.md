@@ -88,6 +88,17 @@ Routes: `backend/routes/flood_lstm.py`
 - `GET /api/flood-lstm/overview`
 - `POST /api/flood-lstm/predict`
 - `GET /api/flood-lstm/predict-by-city`
+- `POST /api/flood-lstm/what-if` - weather-only simulation from user rainfall and river level
+
+### Weather-only what-if
+
+`POST /api/flood-lstm/what-if` accepts `{ "rainfall_mm": number, "river_level_m": number, "month": 1-12? }`.
+The service builds all 14 sequence rows from the user's rainfall and river
+level. Location features use the dataset averages and the observation gap uses
+the dataset median, so the result is not driven by one city's location prior or
+by old flood events in its history. The response includes a `scenario` block
+with the values used and a note when an input is above the training maximum
+(the result is then an extrapolation).
 
 Startup: `backend/main.py` preloads the Earthquake and Flood LSTM bundles and
 includes both in `/ready`.

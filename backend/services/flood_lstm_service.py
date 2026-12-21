@@ -230,6 +230,95 @@ def predict_sequence(sequence):
     return _predict_array(arr)
 
 
+def _scenario_defaults() -> dict:
+    """Dataset-level defaults used by the weather-only what-if scenario."""
+    df = _load_history()
+    gaps = df.loc[df["days_since_previous"] > 0, "days_since_previous"]
+    median_gap = float(gaps.median()) if len(gaps) else 21.0
+    return {
+        "latitude": float(df["latitude"].mean()),
+        "longitude": float(df["longitude"].mean()),
+        "days_since_previous": max(1.0, float(round(median_gap))),
+        "max_rainfall_mm": float(df["rainfall_mm"].max()),
+        "max_river_level_m": float(df["river_level_m"].max()),
+    }
+
+
+def predict_what_if(rainfall_mm: float, river_level_m: float, month: Optional[int] = None) -> dict:
+    """Weather-only LSTM flood simulation for user-entered rain and river level.
+
+    The 14-step sequence uses the user's rainfall and river level only. The
+    location features are the dataset averages and the spacing is the dataset's
+    median observation gap, so the prediction is not driven by one city's
+    location prior or by old flood events in its history.
+    """
+    try:
+        rain = float(rainfall_mm)
+        river = float(river_level_m)
+    except (TypeError, ValueError) as exc:
+        raise ValueError("Rainfall and river level must be numeric.") from exc
+    if not np.isfinite(rain) or not np.isfinite(river):
+        raise ValueError("Rainfall and river level must be finite numbers.")
+    if rain < 0 or river < 0:
+        raise ValueError("Rainfall and river level cannot be negative.")
+    if rain > 2000:
+        raise ValueError("Rainfall must be 2000 mm or less.")
+    if river > 50:
+        raise ValueError("River level must be 50 m or less.")
+
+    defaults = _scenario_defaults()
+    scenario_month = int(month) if month is not None else int(pd.Timestamp.utcnow().month)
+    if scenario_month < 1 or scenario_month > 12:
+        raise ValueError("Month must be between 1 and 12.")
+    month_sin = float(np.sin(2 * np.pi * scenario_month / 12.0))
+    month_cos = float(np.cos(2 * np.pi * scenario_month / 12.0))
+
+    feature_row = [
+        rain,
+        river,
+        defaults["latitude"],
+        defaults["longitude"],
+        defaults["days_since_previous"],
+        month_sin,
+        month_cos,
+    ]
+    sequence = np.tile(np.asarray(feature_row, dtype=float), (MIN_HISTORY, 1))
+    result = _predict_array(sequence)
+
+    notes = []
+    if rain > defaults["max_rainfall_mm"]:
+        notes.append(
+            f"Rainfall {rain:g} mm is above the training maximum "
+            f"({defaults['max_rainfall_mm']:.1f} mm); this result is an extrapolation."
+        )
+    if river > defaults["max_river_level_m"]:
+        notes.append(
+            f"River level {river:g} m is above the training maximum "
+            f"({defaults['max_river_level_m']:.2f} m); this result is an extrapolation."
+        )
+
+    result["scenario"] = {
+        "mode": "weather_only",
+        "rainfall_mm": rain,
+        "river_level_m": river,
+        "month": scenario_month,
+        "steps": MIN_HISTORY,
+        "latitude_used": round(defaults["latitude"], 4),
+        "longitude_used": round(defaults["longitude"], 4),
+        "days_since_previous_used": defaults["days_since_previous"],
+        "training_max_rainfall_mm": round(defaults["max_rainfall_mm"], 2),
+        "training_max_river_level_m": round(defaults["max_river_level_m"], 2),
+        "feature_row": [round(value, 4) for value in feature_row],
+        "notes": notes,
+        "summary": (
+            "Weather-only scenario: uses the entered rainfall and river level "
+            "with the dataset's average location and median observation gap. "
+            "City history and location are not used."
+        ),
+    }
+    return result
+
+
 def _observation_payload(last: pd.Series) -> dict:
     return {
         "date": str(pd.Timestamp(last["date"]).date()),

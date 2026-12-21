@@ -214,3 +214,44 @@ def test_auto_dispatch_selects_live(monkeypatch):
     )
     assert svc.predict_by_city_auto("Karachi", live=True)["data_source"] == "live_weather"
     assert svc.predict_by_city_auto("Karachi", live=False)["data_source"] == "historical_dataset"
+
+
+def test_what_if_is_weather_only():
+    from services.flood_lstm_service import predict_what_if
+
+    result = predict_what_if(60.0, 2.0, month=12)
+    scenario = result["scenario"]
+    assert scenario["mode"] == "weather_only"
+    assert scenario["steps"] == 14
+    assert scenario["feature_row"][0] == 60.0
+    assert scenario["feature_row"][1] == 2.0
+    # Location is the dataset average, not any single city.
+    assert 29.0 < scenario["latitude_used"] < 32.0
+    assert 69.0 < scenario["longitude_used"] < 72.0
+    assert 0.0 <= result["prediction"]["flood_probability"] <= 1.0
+
+
+def test_what_if_flags_extrapolation():
+    from services.flood_lstm_service import predict_what_if
+
+    result = predict_what_if(300.0, 10.0, month=12)
+    notes = " ".join(result["scenario"]["notes"])
+    assert "above the training maximum" in notes
+    assert result["prediction"]["flood_probability"] >= 0.5
+    assert result["prediction"]["flood_predicted"] is True
+
+
+def test_api_what_if():
+    second = asyncio.run(_request("POST", "/api/flood-lstm/what-if", json={"rainfall_mm": 60, "river_level_m": 2}))
+    assert second.status_code == 200
+    body = second.json()
+    assert body["scenario"]["mode"] == "weather_only"
+    assert "prediction" in body
+
+    heavy = asyncio.run(_request("POST", "/api/flood-lstm/what-if", json={"rainfall_mm": 60, "river_level_m": 10}))
+    light = asyncio.run(_request("POST", "/api/flood-lstm/what-if", json={"rainfall_mm": 4, "river_level_m": 1}))
+    assert heavy.status_code == 200 and light.status_code == 200
+    assert heavy.json()["prediction"]["flood_probability"] > light.json()["prediction"]["flood_probability"]
+
+    bad = asyncio.run(_request("POST", "/api/flood-lstm/what-if", json={"rainfall_mm": -1, "river_level_m": 1}))
+    assert bad.status_code == 422

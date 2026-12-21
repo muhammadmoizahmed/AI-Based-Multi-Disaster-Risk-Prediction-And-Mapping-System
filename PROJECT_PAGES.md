@@ -553,6 +553,7 @@ flowchart LR
 | `/api/flood-lstm` | `GET /history` | Prediction history by city | Public |
 | `/api/flood-lstm` | `GET /overview` | Risk overview for map/list | Public |
 | `/api/flood-lstm` | `POST /predict` | Flood prediction | Public |
+| `/api/flood-lstm` | `POST /what-if` | Weather-only flood simulation (rainfall + river level) | Public |
 | `/api/flood-lstm` | `GET /predict-by-city` | City prediction (live option) | Public |
 | `/api/admin` | `GET /users` | Paginated user list/search | **None** |
 | `/api/admin` | `GET /users/{id}` | Single user | `admin_only` |
