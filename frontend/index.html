@@ -123,19 +123,6 @@
             box-shadow: 0 30px 70px rgba(14, 59, 110, 0.28), 0 8px 20px rgba(14, 59, 110, 0.16);
         }
 
-        .mobile-phone::before {
-            content: '';
-            position: absolute;
-            top: 14px;
-            left: 50%;
-            z-index: 2;
-            width: 74px;
-            height: 20px;
-            border-radius: 999px;
-            background: #082E5A;
-            transform: translateX(-50%);
-        }
-
         .mobile-phone-screen {
             position: relative;
             height: 100%;
@@ -506,22 +493,22 @@
         </div>
         <div style="max-width: 1200px; margin: 0 auto; display: grid; grid-template-columns: repeat(4, 1fr); gap: 2rem;">
             <div class="card-3d" style="text-align: center; padding: 2rem;">
-                <div style="width: 60px; height: 60px; background: var(--gradient-primary); border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 1rem; font-size: 1.5rem; font-weight: 800;">1</div>
+                <div style="width: 60px; height: 60px; background: var(--gradient-primary); border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 1rem; font-size: 1.5rem; font-weight: 800; color: #ffffff;">1</div>
                 <h3>Data Collection</h3>
                 <p style="color: var(--text-secondary); font-size: 0.9rem;">Real-time data from NASA, USGS, and OpenWeather APIs</p>
             </div>
             <div class="card-3d" style="text-align: center; padding: 2rem;">
-                <div style="width: 60px; height: 60px; background: var(--gradient-primary); border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 1rem; font-size: 1.5rem; font-weight: 800;">2</div>
+                <div style="width: 60px; height: 60px; background: var(--gradient-primary); border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 1rem; font-size: 1.5rem; font-weight: 800; color: #ffffff;">2</div>
                 <h3>AI Analysis</h3>
                 <p style="color: var(--text-secondary); font-size: 0.9rem;">LSTM models process data and predict risk scores</p>
             </div>
             <div class="card-3d" style="text-align: center; padding: 2rem;">
-                <div style="width: 60px; height: 60px; background: var(--gradient-primary); border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 1rem; font-size: 1.5rem; font-weight: 800;">3</div>
+                <div style="width: 60px; height: 60px; background: var(--gradient-primary); border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 1rem; font-size: 1.5rem; font-weight: 800; color: #ffffff;">3</div>
                 <h3>Risk Assessment</h3>
                 <p style="color: var(--text-secondary); font-size: 0.9rem;">Interactive maps show danger zones by city</p>
             </div>
             <div class="card-3d" style="text-align: center; padding: 2rem;">
-                <div style="width: 60px; height: 60px; background: var(--gradient-primary); border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 1rem; font-size: 1.5rem; font-weight: 800;">4</div>
+                <div style="width: 60px; height: 60px; background: var(--gradient-primary); border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 1rem; font-size: 1.5rem; font-weight: 800; color: #ffffff;">4</div>
                 <h3>Early Alerts</h3>
                 <p style="color: var(--text-secondary); font-size: 0.9rem;">Instant notifications when risk thresholds cross</p>
             </div>
@@ -677,7 +664,8 @@
                 </div>
                 <p class="mobile-install-status" id="mobileInstallStatus" role="status" aria-live="polite">Works on Android, iPhone and desktop Chrome.</p>
                 <div class="mobile-app-actions" style="justify-content: center; margin-top: 0.75rem;">
-                    <a href="register.html" class="btn btn-secondary">
+                    <a href="register.html" class="btn btn-secondary"
+                        style="border: 2px solid var(--accent-primary); color: var(--accent-primary); font-weight: 700; background: rgba(15, 107, 192, 0.06);">
                         <i class="fas fa-user-plus" aria-hidden="true"></i>
                         Create free account
                     </a>
@@ -726,7 +714,7 @@
     <footer style="background: var(--bg-secondary); padding: 3rem 2rem; border-top: 1px solid rgba(14, 59, 110, 0.07);">
         <div style="max-width: 1400px; margin: 0 auto; display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; gap: 3rem;">
             <div>
-                <a href="index.html" class="logo" style="font-size: 1.5rem; margin-bottom: 1rem; display: inline-block;">
+                <a href="index.html" class="logo" style="font-size: 1.5rem; margin-bottom: 1rem; display: inline-flex; align-items: center; gap: 0.5rem;">
                     <img src="assets/logo-mark.png" alt="" class="logo-mark" aria-hidden="true">
                     <span class="logo-word">Disaster<span class="logo-word-accent">Guard</span></span>
                 </a>
