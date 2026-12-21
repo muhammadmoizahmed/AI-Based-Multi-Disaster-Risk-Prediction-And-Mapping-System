@@ -292,10 +292,9 @@ def get_user_count():
             row = cursor.fetchone()
             if row is None:
                 return 0
-            if USE_SQLITE:
-                return int(row[0])
-            # psycopg2 RealDictRow -> key-based access
-            return int(row["user_count"])
+            if isinstance(row, dict):
+                return int(row.get("user_count", row.get("count", 0)) or 0)
+            return int(row[0] or 0)
         except Exception as e:
             print(f"Error counting users: {e}")
             return 0

@@ -4,14 +4,13 @@
 <head>
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<script src="../js/zoom-lock.js"></script>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <!-- NO-CACHE METATAGS -->
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
     <meta http-equiv="Pragma" content="no-cache">
     <meta http-equiv="Expires" content="0">
     <title>API Monitor - DisasterGuard Admin</title>
-    <link rel="stylesheet" href="../css/styles.css">
+    <link rel="stylesheet" href="../css/styles.css?v=20261221a">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
         rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
@@ -20,19 +19,17 @@
     <script>
         // No localStorage clearing - we need the auth token!
     </script>
-    <script src="../js/location.js"></script>
-    <script src="../js/api-config.js"></script>
-    <script src="../js/live-data.js"></script>
-    <script src="../js/main.js"></script>
-    <link rel="stylesheet" href="../css/theme.css">
-    <link rel="stylesheet" href="../css/responsive.css">
+    <script src="../js/location.js?v=20261221a"></script>
+    <script src="../js/api-config.js?v=20261221a"></script>
+    <link rel="stylesheet" href="../css/theme.css?v=20261221a">
+    <link rel="stylesheet" href="../css/responsive.css?v=20261221a">
     <meta name="theme-color" content="#0A4A9C">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="apple-mobile-web-app-title" content="DisasterGuard">
     <meta name="application-name" content="DisasterGuard">
-    <link rel="manifest" href="../manifest.webmanifest">
+    <link rel="manifest" href="../manifest.webmanifest?v=20261221a">
     <link rel="apple-touch-icon" href="../assets/icons/apple-touch-icon.png">
     <link rel="icon" type="image/png" sizes="32x32" href="../assets/icons/favicon-32.png">
     <link rel="apple-touch-startup-image" href="/assets/splash/splash-320x568@2x.png" media="screen and (device-width: 320px) and (device-height: 568px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)">
@@ -56,7 +53,7 @@
     <!-- Admin Navigation -->
     <nav class="navbar">
         <div class="navbar-content">
-            <a href="../index.html" class="logo">
+            <a href="dashboard.html" class="logo">
                 <img src="../assets/logo-mark.png" alt="" class="logo-mark" aria-hidden="true">
                 <span class="logo-word">Disaster<span class="logo-word-accent">Guard</span></span>
                 <span
@@ -92,6 +89,7 @@
                 <li><a href="models.html"><i class="fas fa-brain"></i> Model Management</a></li>
                 <li><a href="config.html"><i class="fas fa-cog"></i> Alert Config</a></li>
                 <li><a href="logs.html"><i class="fas fa-file-alt"></i> System Logs</a></li>
+                <li><a href="../pages/api-dashboard.html"><i class="fas fa-flask" style="color: var(--accent-secondary);"></i> Demo Requests</a></li>
             </ul>
         </div>
         <div class="sidebar-section">
@@ -103,6 +101,7 @@
         <div class="sidebar-section">
             <p class="sidebar-title">Quick Actions</p>
             <ul class="sidebar-menu">
+                <li><a href="api-dashboard.html"><i class="fas fa-plug" style="color: var(--accent-secondary);"></i> Demo Requests</a></li>
                 <li><a href="../dashboard.html"><i class="fas fa-user"></i> User View</a></li>
                 <li><a href="#" onclick="logout()"><i class="fas fa-sign-out-alt"></i> Logout</a></li>
             </ul>
@@ -112,195 +111,183 @@
 
     <!-- Main Content -->
     <main class="main-content" style="margin-top: 70px; margin-left: 280px; padding: 2rem;">
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem; flex-wrap: wrap; gap: 1rem;">
+        <!-- Header -->
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
             <div>
                 <h1 style="font-size: 2rem; font-weight: 800; margin-bottom: 0.5rem;">
-                    <i class="fas fa-network-wired" style="color: var(--accent-primary); margin-right: 0.75rem;"></i>API Monitor
+                    <i class="fas fa-network-wired" style="color: var(--accent-primary); margin-right: 0.75rem;"></i>API
+                    Monitor
                 </h1>
-                <p style="color: var(--text-secondary);">Live health checks of backend services and integrations</p>
+                <p style="color: var(--text-secondary);">Real-time API health and performance monitoring</p>
             </div>
             <div style="display: flex; gap: 1rem;">
                 <div class="card-3d" style="padding: 1rem 1.5rem; text-align: center;">
-                    <div style="font-size: 1.5rem; font-weight: 800; color: var(--accent-primary);" id="overallStatus">--</div>
-                    <div style="font-size: 0.8rem; color: var(--text-muted);">Checks Online</div>
+                    <div style="font-size: 1.5rem; font-weight: 800; color: var(--accent-primary);" id="overallStatus">
+                        98%</div>
+                    <div style="font-size: 0.8rem; color: var(--text-muted);">Uptime</div>
                 </div>
                 <div class="card-3d" style="padding: 1rem 1.5rem; text-align: center;">
-                    <div style="font-size: 1.5rem; font-weight: 800; color: var(--accent-secondary);" id="avgLatency">--</div>
+                    <div style="font-size: 1.5rem; font-weight: 800; color: var(--accent-secondary);" id="avgLatency">
+                        245ms</div>
                     <div style="font-size: 0.8rem; color: var(--text-muted);">Avg Latency</div>
                 </div>
             </div>
         </div>
-        <div id="apiMonitorStatus" role="status" style="margin-bottom: 1rem; color: var(--text-secondary);"></div>
 
-        <div id="apiHealthCards" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 1.5rem; margin-bottom: 2rem;">
-            <div class="card-3d" style="padding: 1.5rem; color: var(--text-muted);">Running health checks...</div>
+        <!-- API Status Cards -->
+        <div id="healthCards" style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.5rem; margin-bottom: 2rem;">
+            <div class="card-3d" style="padding:1.5rem;color:var(--text-muted);">Loading live health checks...</div>
         </div>
 
+        <!-- Charts Row -->
         <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 1.5rem; margin-bottom: 2rem;">
             <div class="card-3d" style="padding: 1.5rem;">
-                <h3 style="font-weight: 700; margin-bottom: 1rem;">Response Time by Service</h3>
+                <h3 style="font-weight: 700; margin-bottom: 1rem;">API Response Time (Last 24 Hours)</h3>
                 <canvas id="latencyChart" height="200"></canvas>
             </div>
             <div class="card-3d" style="padding: 1.5rem;">
-                <h3 style="font-weight: 700; margin-bottom: 1rem;">Check Status</h3>
+                <h3 style="font-weight: 700; margin-bottom: 1rem;">Request Distribution</h3>
                 <canvas id="distributionChart" height="200"></canvas>
             </div>
         </div>
 
+        <!-- API Logs Table -->
         <div class="card-3d" style="padding: 1.5rem;">
-            <h3 style="font-weight: 700; margin-bottom: 1rem;">Latest Health Check Results</h3>
-            <div class="table-scroll" style="overflow-x: auto;">
-                <table class="data-table" style="width: 100%; border-collapse: collapse;">
-                    <thead>
-                        <tr>
-                            <th style="text-align: left; padding: 0.75rem 1rem;">Service</th>
-                            <th style="text-align: left; padding: 0.75rem 1rem;">Endpoint</th>
-                            <th style="text-align: left; padding: 0.75rem 1rem;">Method</th>
-                            <th style="text-align: left; padding: 0.75rem 1rem;">Status</th>
-                            <th style="text-align: left; padding: 0.75rem 1rem;">Latency</th>
-                            <th style="text-align: left; padding: 0.75rem 1rem;">Detail</th>
-                        </tr>
-                    </thead>
-                    <tbody id="apiLogs">
-                        <tr><td colspan="6" style="text-align:center;padding:1.5rem;color:var(--text-muted);">Loading health checks...</td></tr>
-                    </tbody>
-                </table>
-            </div>
+            <h3 style="font-weight: 700; margin-bottom: 1rem;">Recent API Calls</h3>
+            <table style="width: 100%; border-collapse: collapse;">
+                <thead>
+                    <tr style="border-bottom: 1px solid rgba(14, 59, 110, 0.10);">
+                        <th style="text-align: left; padding: 1rem; color: var(--text-muted); font-weight: 600;">Time
+                        </th>
+                        <th style="text-align: left; padding: 1rem; color: var(--text-muted); font-weight: 600;">
+                            Endpoint</th>
+                        <th style="text-align: left; padding: 1rem; color: var(--text-muted); font-weight: 600;">Method
+                        </th>
+                        <th style="text-align: left; padding: 1rem; color: var(--text-muted); font-weight: 600;">Status
+                        </th>
+                        <th style="text-align: left; padding: 1rem; color: var(--text-muted); font-weight: 600;">Latency
+                        </th>
+                    </tr>
+                </thead>
+                <tbody id="apiLogs">
+                    <!-- Populated by JS -->
+                </tbody>
+            </table>
         </div>
     </main>
 
     <script>
-        let latencyChartInstance = null;
-        let statusChartInstance = null;
+        const token = localStorage.getItem('auth_token');
+        if (!token) { window.location.href = 'admin-login.html'; }
+        const authHeaders = token ? { 'Authorization': `Bearer ${token}` } : {};
+        const history = [];
+        function esc(v){ return String(v ?? '').replace(/[&<>"']/g, m=>({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m])); }
 
-        function renderMonitor(data) {
-            const checks = data.checks || [];
-            const online = Number(data.online || checks.filter(c => c.status === 'online').length);
-            const total = Number(data.total || checks.length);
-            const avg = checks.length ? checks.reduce((sum, c) => sum + Number(c.latency_ms || 0), 0) / checks.length : 0;
+        const latencyChart = new Chart(document.getElementById('latencyChart'), {
+            type: 'line',
+            data: { labels: [], datasets: [] },
+            options: { responsive: true, plugins: { legend: { labels: { color: '#0E3B6E' } } }, scales: { y: { ticks: { color: '#5E7691' }, grid: { color: 'rgba(14,59,110,0.10)' } }, x: { ticks: { color: '#5E7691' }, grid: { color: 'rgba(14,59,110,0.10)' } } } }
+        });
+        const distributionChart = new Chart(document.getElementById('distributionChart'), {
+            type: 'doughnut',
+            data: { labels: [], datasets: [{ data: [], backgroundColor: ['#0F6BC0', '#25B24C', '#E9A18D', '#E9BD69', '#6A7FDB', '#72B995'], borderWidth: 0 }] },
+            options: { responsive: true, plugins: { legend: { position: 'bottom', labels: { color: '#0E3B6E' } } } }
+        });
 
-            const setText = (id, value) => { const el = document.getElementById(id); if (el) el.textContent = value; };
-            setText('overallStatus', `${online}/${total}`);
-            setText('avgLatency', `${avg.toFixed(1)}ms`);
-
-            const statusEl = document.getElementById('apiMonitorStatus');
-            if (statusEl) statusEl.textContent = `Checked ${total} services at ${new Date().toLocaleTimeString()}.`;
-
-            const cards = document.getElementById('apiHealthCards');
-            if (cards) {
-                cards.innerHTML = checks.map(item => {
-                    const ok = item.status === 'online';
-                    const color = ok ? 'var(--risk-low)' : 'var(--risk-extreme)';
-                    return `<div class="card-3d" style="padding: 1.5rem; border-left: 4px solid ${color};">
-                        <div style="display: flex; justify-content: space-between; align-items: start; gap: 0.75rem; margin-bottom: 1rem;">
-                            <div>
-                                <h4 style="font-weight: 700; margin-bottom: 0.25rem;">${DGData.escapeHtml(item.name)}</h4>
-                                <span style="font-size: 0.8rem; color: var(--text-muted);">${DGData.escapeHtml(item.endpoint)}</span>
-                            </div>
-                            <span class="status-badge ${ok ? 'active' : 'critical'}">${ok ? 'Online' : 'Offline'}</span>
-                        </div>
-                        <div style="display: flex; justify-content: space-between; font-size: 0.9rem;">
-                            <span style="color: var(--text-muted);">Latency:</span>
-                            <span style="font-weight: 600;">${Number(item.latency_ms || 0)}ms</span>
-                        </div>
-                        <div style="display: flex; justify-content: space-between; font-size: 0.9rem; margin-top: 0.5rem; gap: 0.5rem;">
-                            <span style="color: var(--text-muted);">Detail:</span>
-                            <span style="font-weight: 600; text-align: right; overflow-wrap: anywhere;">${DGData.escapeHtml(item.detail || '--')}</span>
-                        </div>
-                    </div>`;
-                }).join('') || '<div class="card-3d" style="padding: 1.5rem;">No health checks returned.</div>';
-            }
-
-            const tbody = document.getElementById('apiLogs');
-            if (tbody) {
-                tbody.innerHTML = checks.map(item => {
-                    const ok = item.status === 'online';
-                    const statusColor = ok ? 'var(--risk-low)' : 'var(--risk-extreme)';
-                    return `<tr style="border-bottom: 1px solid rgba(14, 59, 110, 0.07);">
-                        <td style="padding: 0.75rem 1rem; font-weight: 600;">${DGData.escapeHtml(item.name)}</td>
-                        <td style="padding: 0.75rem 1rem; font-family: monospace; overflow-wrap: anywhere;">${DGData.escapeHtml(item.endpoint)}</td>
-                        <td style="padding: 0.75rem 1rem;"><span style="color: var(--accent-primary);">GET</span></td>
-                        <td style="padding: 0.75rem 1rem;"><span style="color: ${statusColor}; font-weight: 600; text-transform: capitalize;">${DGData.escapeHtml(item.status)}</span></td>
-                        <td style="padding: 0.75rem 1rem;">${Number(item.latency_ms || 0)}ms</td>
-                        <td style="padding: 0.75rem 1rem; color: var(--text-secondary);">${DGData.escapeHtml(item.detail || '--')}</td>
-                    </tr>`;
-                }).join('') || '<tr><td colspan="6" style="text-align:center;padding:1.5rem;color:var(--text-muted);">No health checks returned.</td></tr>';
-            }
-
-            if (typeof Chart === 'undefined') return;
-
-            const latencyCanvas = document.getElementById('latencyChart');
-            if (latencyCanvas) {
-                if (latencyChartInstance) latencyChartInstance.destroy();
-                latencyChartInstance = new Chart(latencyCanvas, {
-                    type: 'bar',
-                    data: {
-                        labels: checks.map(c => c.name),
-                        datasets: [{
-                            label: 'Latency (ms)',
-                            data: checks.map(c => Number(c.latency_ms || 0)),
-                            backgroundColor: checks.map(c => c.status === 'online' ? '#0F6BC0' : '#D98282'),
-                            borderRadius: 6
-                        }]
-                    },
-                    options: {
-                        responsive: true,
-                        plugins: { legend: { display: false } },
-                        scales: {
-                            y: { beginAtZero: true, ticks: { color: '#5E7691' }, grid: { color: 'rgba(14, 59, 110, 0.10)' } },
-                            x: { ticks: { color: '#5E7691' }, grid: { display: false } }
-                        }
-                    }
-                });
-            }
-
-            const distCanvas = document.getElementById('distributionChart');
-            if (distCanvas) {
-                if (statusChartInstance) statusChartInstance.destroy();
-                statusChartInstance = new Chart(distCanvas, {
-                    type: 'doughnut',
-                    data: {
-                        labels: ['Online', 'Offline'],
-                        datasets: [{
-                            data: [online, Math.max(0, total - online)],
-                            backgroundColor: ['#25B24C', '#D98282'],
-                            borderWidth: 0
-                        }]
-                    },
-                    options: {
-                        responsive: true,
-                        plugins: { legend: { position: 'bottom', labels: { color: '#0E3B6E' } } }
-                    }
-                });
-            }
+        function renderChecks(checks){
+            const box = document.getElementById('healthCards');
+            box.innerHTML = checks.map(c => {
+                const ok = c.status === 'ok';
+                const color = ok ? 'var(--risk-low)' : '#D98282';
+                return `<div class="card-3d" style="padding:1.5rem;border-left:4px solid ${color};">
+                    <div style="display:flex;justify-content:space-between;align-items:start;margin-bottom:1rem;">
+                        <div><h4 style="font-weight:700;margin-bottom:0.25rem;">${esc(c.name)}</h4><span style="font-size:0.8rem;color:var(--text-muted);">Live check</span></div>
+                        <span class="status-badge" style="background:${ok?'var(--risk-low)':'#D98282'};color:#fff;">${ok?'Online':'Error'}</span>
+                    </div>
+                    <div style="display:flex;justify-content:space-between;font-size:0.9rem;"><span style="color:var(--text-muted);">Latency:</span><span style="font-weight:600;">${esc(c.latency_ms)}ms</span></div>
+                    <div style="font-size:0.82rem;color:var(--text-secondary);margin-top:0.75rem;word-break:break-word;">${ok ? esc(typeof c.detail==='string'?c.detail:JSON.stringify(c.detail)) : esc(c.detail)}</div>
+                </div>`;
+            }).join('');
+            const avg = checks.length ? Math.round(checks.reduce((s,c)=>s+(c.latency_ms||0),0)/checks.length) : 0;
+            const okCount = checks.filter(c=>c.status==='ok').length;
+            document.getElementById('avgLatency').textContent = avg + 'ms';
+            document.getElementById('overallStatus').textContent = checks.length ? Math.round((okCount/checks.length)*100) + '%' : '--';
         }
 
-        async function refreshAllData() {
-            const statusEl = document.getElementById('apiMonitorStatus');
-            if (statusEl) statusEl.textContent = 'Running health checks...';
+        function renderCharts(checks){
+            const ts = new Date().toLocaleTimeString();
+            history.push({ ts, checks });
+            if (history.length > 12) history.shift();
+            const names = checks.map(c=>c.name);
+            const colors = ['#0F6BC0','#25B24C','#E9A18D','#E9BD69','#6A7FDB','#72B995'];
+            latencyChart.data.labels = history.map(h=>h.ts);
+            latencyChart.data.datasets = names.map((name,i)=>({
+                label:name,
+                data: history.map(h => (h.checks.find(c=>c.name===name)||{}).latency_ms || 0),
+                borderColor: colors[i%colors.length],
+                backgroundColor: 'transparent',
+                tension: 0.35
+            }));
+            latencyChart.update();
+            distributionChart.data.labels = names;
+            distributionChart.data.datasets[0].data = checks.map(c=>Math.max(1, c.latency_ms||1));
+            distributionChart.update();
+        }
+
+        async function refreshAllData(){
             try {
-                const data = await DGData.api('/api/admin/api-monitor');
-                renderMonitor(data);
-            } catch (error) {
-                const cards = document.getElementById('apiHealthCards');
-                if (cards) cards.innerHTML = `<div class="card-3d" style="padding: 1.5rem; color: var(--risk-extreme);">${DGData.escapeHtml(error.message)}</div>`;
-                if (statusEl) statusEl.textContent = 'Health check failed: ' + error.message;
+                const res = await fetch('/api/admin/health', { headers: authHeaders });
+                const data = await res.json();
+                if(!res.ok || !data.success) throw new Error(data.detail || 'Health unavailable');
+                const checks = data.checks || [];
+                renderChecks(checks);
+                renderCharts(checks);
+                const tbody = document.getElementById('apiLogs');
+                tbody.innerHTML = checks.map(c => {
+                    const ok = c.status === 'ok';
+                    return `<tr style="border-bottom: 1px solid rgba(14, 59, 110, 0.07);">
+                        <td style="padding: 0.75rem 1rem;">${new Date().toLocaleTimeString()}</td>
+                        <td style="padding: 0.75rem 1rem; font-family: monospace;">${esc(c.name)}</td>
+                        <td style="padding: 0.75rem 1rem;"><span style="color: var(--accent-primary);">GET</span></td>
+                        <td style="padding: 0.75rem 1rem;"><span style="color:${ok?'var(--risk-low)':'#D98282'};font-weight:600;">${ok?200:500}</span></td>
+                        <td style="padding: 0.75rem 1rem;">${esc(c.latency_ms)}ms</td>
+                    </tr>`;
+                }).join('');
+            } catch (e) {
+                document.getElementById('healthCards').innerHTML = `<div class="card-3d" style="padding:1.5rem;color:#D98282;">Live health load failed: ${esc(e.message||e)}</div>`;
             }
         }
+        refreshAllData();
+        setInterval(refreshAllData, 15000);
 
-        if (AuthManager.checkAdminAuth()) {
-            document.addEventListener('DOMContentLoaded', refreshAllData);
+        function toggleUserMenu() {
+            const dropdown = document.getElementById('userDropdown');
+            dropdown.style.display = dropdown.style.display === 'none' ? 'block' : 'none';
         }
-
+        function toggleNotifications() {
+            const dropdown = document.getElementById('notifDropdown');
+            const badge = document.getElementById('notifBadge');
+            if (dropdown.style.display === 'none' || dropdown.style.display === '') {
+                dropdown.style.display = 'block';
+                badge.style.display = 'none';
+            } else {
+                dropdown.style.display = 'none';
+            }
+        }
         function logout() {
             if (confirm('Are you sure you want to logout?')) {
-                AuthManager.logout();
+                localStorage.removeItem('auth_token');
+                localStorage.removeItem('user_data');
+                localStorage.removeItem('adminToken');
+                localStorage.removeItem('adminUser');
+                sessionStorage.clear();
+                window.location.href = 'admin-login.html';
             }
         }
     </script>
-    <script src="../js/mobile-nav.js"></script>
-    <script src="../js/pwa.js"></script>
-    <script src="../js/ui.js"></script>
+    <script src="../js/mobile-nav.js?v=20261221a"></script>
+    <script src="../js/pwa.js?v=20261221a"></script>
+    <script src="../js/ui.js?v=20261221a"></script>
 </body>
 
 </html>

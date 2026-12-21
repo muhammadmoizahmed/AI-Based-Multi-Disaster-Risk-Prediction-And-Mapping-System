@@ -217,7 +217,10 @@ async def serve_frontend(path: str):
     # Special handling for /admin or /admin/
     if path == "admin" or path == "admin/":
         return RedirectResponse(url="/admin/admin-login.html")
-    
+    # Backward-compatible alias for admin login
+    if path in ("admin/login.html", "admin/login", "admin/login/"):
+        return RedirectResponse(url="/admin/admin-login.html")
+
     # Missing API routes must surface as real 404s, not the SPA shell.
     if path == "api" or path.startswith("api/"):
         raise HTTPException(status_code=404, detail="API endpoint not found")
@@ -232,6 +235,10 @@ async def serve_frontend(path: str):
 
     # A request for a concrete asset that does not exist is an error, not a page route.
     if os.path.splitext(path)[1]:
+        raise HTTPException(status_code=404, detail="Not found")
+
+    # Unknown admin pages should 404, not silently show the landing page
+    if path.startswith("admin/") and path.endswith(".html"):
         raise HTTPException(status_code=404, detail="Not found")
 
     # SPA fallback for extensionless client-side routes only.

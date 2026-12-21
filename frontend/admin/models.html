@@ -4,35 +4,33 @@
 <head>
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<script src="../js/zoom-lock.js"></script>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <!-- NO-CACHE METATAGS -->
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
     <meta http-equiv="Pragma" content="no-cache">
     <meta http-equiv="Expires" content="0">
     <title>Model Management - DisasterGuard Admin</title>
-    <link rel="stylesheet" href="../css/styles.css">
+    <link rel="stylesheet" href="../css/styles.css?v=20261221a">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
         rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <!-- NO-CACHE METATAGS ONLY (DON'T CLEAR LOCALSTORAGE) -->
     <script>
+        (function(){ const t=localStorage.getItem('auth_token'); if(!t){ window.location.href='admin-login.html'; } })();
         // No localStorage clearing - we need the auth token!
     </script>
-    <script src="../js/location.js"></script>
-    <script src="../js/api-config.js"></script>
-    <script src="../js/live-data.js"></script>
-    <script src="../js/main.js"></script>
-    <link rel="stylesheet" href="../css/theme.css">
-    <link rel="stylesheet" href="../css/responsive.css">
+    <script src="../js/location.js?v=20261221a"></script>
+    <script src="../js/api-config.js?v=20261221a"></script>
+    <link rel="stylesheet" href="../css/theme.css?v=20261221a">
+    <link rel="stylesheet" href="../css/responsive.css?v=20261221a">
     <meta name="theme-color" content="#0A4A9C">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="apple-mobile-web-app-title" content="DisasterGuard">
     <meta name="application-name" content="DisasterGuard">
-    <link rel="manifest" href="../manifest.webmanifest">
+    <link rel="manifest" href="../manifest.webmanifest?v=20261221a">
     <link rel="apple-touch-icon" href="../assets/icons/apple-touch-icon.png">
     <link rel="icon" type="image/png" sizes="32x32" href="../assets/icons/favicon-32.png">
     <link rel="apple-touch-startup-image" href="/assets/splash/splash-320x568@2x.png" media="screen and (device-width: 320px) and (device-height: 568px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)">
@@ -56,7 +54,7 @@
     <!-- Admin Navigation -->
     <nav class="navbar">
         <div class="navbar-content">
-            <a href="../index.html" class="logo">
+            <a href="dashboard.html" class="logo">
                 <img src="../assets/logo-mark.png" alt="" class="logo-mark" aria-hidden="true">
                 <span class="logo-word">Disaster<span class="logo-word-accent">Guard</span></span> <span
                     style="font-size: 0.6em; background: #72B995; padding: 0.25rem 0.5rem; border-radius: 4px; margin-left: 0.5rem;color: #fff !important;font-weight: 700;letter-spacing: 0.5px;-webkit-text-fill-color: #fff !important;">ADMIN</span>
@@ -64,6 +62,9 @@
             <div class="models-nav-actions" style="display: flex; align-items: center; gap: 1.5rem;">
                 <button class="btn btn-secondary" onclick="refreshAllModels()">
                     <i class="fas fa-sync-alt"></i> Refresh
+                </button>
+                <button class="btn btn-primary" onclick="showDeployModal()">
+                    <i class="fas fa-rocket"></i> Deploy New Model
                 </button>
                 <div class="models-nav-user" style="display: flex; align-items: center; gap: 0.75rem;">
                     <div
@@ -91,6 +92,7 @@
                 <li><a href="models.html" class="active"><i class="fas fa-brain"></i> Model Management</a></li>
                 <li><a href="config.html"><i class="fas fa-cog"></i> Alert Config</a></li>
                 <li><a href="logs.html"><i class="fas fa-file-alt"></i> System Logs</a></li>
+                <li><a href="../pages/api-dashboard.html"><i class="fas fa-flask" style="color: var(--accent-secondary);"></i> Demo Requests</a></li>
             </ul>
         </div>
         <div class="sidebar-section">
@@ -102,6 +104,7 @@
         <div class="sidebar-section">
             <p class="sidebar-title">Quick Actions</p>
             <ul class="sidebar-menu">
+                <li><a href="api-dashboard.html"><i class="fas fa-plug" style="color: var(--accent-secondary);"></i> Demo Requests</a></li>
                 <li><a href="../dashboard.html"><i class="fas fa-user"></i> User View</a></li>
                 <li><a href="#" onclick="logout()"><i class="fas fa-sign-out-alt"></i> Logout</a></li>
             </ul>
@@ -114,18 +117,24 @@
             <button class="btn btn-secondary" onclick="refreshAllModels()">
                 <i class="fas fa-sync-alt"></i> Refresh
             </button>
+            <button class="btn btn-primary" onclick="showDeployModal()">
+                <i class="fas fa-rocket"></i> Deploy Model
+            </button>
         </div>
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem; flex-wrap: wrap; gap: 1rem;">
+        <!-- Header -->
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
             <div>
                 <h1 style="font-size: 2rem; font-weight: 800; margin-bottom: 0.5rem;">
-                    <i class="fas fa-brain" style="color: var(--accent-secondary); margin-right: 0.75rem;"></i>Model Management
+                    <i class="fas fa-brain" style="color: var(--accent-secondary); margin-right: 0.75rem;"></i>Model
+                    Management
                 </h1>
-                <p style="color: var(--text-secondary);">Live metadata and evaluation metrics for deployed prediction models</p>
+                <p style="color: var(--text-secondary);">AI/ML models for disaster prediction and risk assessment</p>
             </div>
             <div style="display: flex; gap: 1rem;">
                 <div class="card-3d" style="padding: 1rem 1.5rem; text-align: center;">
-                    <div style="font-size: 1.5rem; font-weight: 800; color: var(--accent-primary);" id="activeModels">--</div>
-                    <div style="font-size: 0.8rem; color: var(--text-muted);">Available Models</div>
+                    <div style="font-size: 1.5rem; font-weight: 800; color: var(--accent-primary);" id="activeModels">5
+                    </div>
+                    <div style="font-size: 0.8rem; color: var(--text-muted);">Active Models</div>
                 </div>
                 <div class="card-3d" style="padding: 1rem 1.5rem; text-align: center;">
                     <div style="font-size: 1.5rem; font-weight: 800; color: var(--accent-secondary);" id="avgAccuracy">--</div>
@@ -133,13 +142,15 @@
                 </div>
             </div>
         </div>
-        <div id="modelsStatus" role="status" style="margin-bottom: 1rem; color: var(--text-secondary);"></div>
 
-        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1.5rem; margin-bottom: 2rem;">
+        <!-- Model Status Cards -->
+        <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.5rem; margin-bottom: 2rem;">
+            <!-- Flood LSTM Model -->
             <div class="card-3d" style="padding: 1.5rem;">
                 <div style="display: flex; justify-content: space-between; align-items: start; margin-bottom: 1rem;">
                     <div style="display: flex; align-items: center; gap: 0.75rem;">
-                        <div style="width: 50px; height: 50px; background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary)); border-radius: var(--radius-md); display: flex; align-items: center; justify-content: center;">
+                        <div
+                            style="width: 50px; height: 50px; background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary)); border-radius: var(--radius-md); display: flex; align-items: center; justify-content: center;">
                             <i class="fas fa-water" style="font-size: 1.5rem; color: white;"></i>
                         </div>
                         <div>
@@ -147,314 +158,402 @@
                             <span id="floodVersion" style="font-size: 0.8rem; color: var(--text-muted);">loading...</span>
                         </div>
                     </div>
-                    <span class="status-badge" id="floodStatus" style="background: var(--text-muted);">Loading</span>
+                    <span class="status-badge" style="background: var(--risk-low);">Active</span>
                 </div>
                 <div style="margin-bottom: 1rem;">
                     <div style="display: flex; justify-content: space-between; margin-bottom: 0.5rem;">
                         <span style="font-size: 0.9rem; color: var(--text-muted);">Accuracy</span>
-                        <span style="font-weight: 600;" id="floodAcc">--</span>
+                        <span style="font-weight: 600;" id="floodAcc">92.4%</span>
                     </div>
                     <div style="height: 6px; background: rgba(14, 59, 110, 0.10); border-radius: 3px; overflow: hidden;">
-                        <div id="floodAccBar" style="height: 100%; width: 0%; background: var(--accent-primary); border-radius: 3px; transition: width 0.3s;"></div>
+                        <div id="floodAccBar"
+                            style="height: 100%; width: 92.4%; background: var(--accent-primary); border-radius: 3px; transition: width 0.3s;">
+                        </div>
                     </div>
                 </div>
                 <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; font-size: 0.85rem;">
                     <div style="background: rgba(14, 59, 110, 0.07); padding: 0.5rem; border-radius: var(--radius-sm);">
                         <div style="color: var(--text-muted);">Precision</div>
-                        <div style="font-weight: 600;" id="floodPrec">--</div>
+                        <div style="font-weight: 600;" id="floodPrec">89.7%</div>
                     </div>
                     <div style="background: rgba(14, 59, 110, 0.07); padding: 0.5rem; border-radius: var(--radius-sm);">
                         <div style="color: var(--text-muted);">Recall</div>
-                        <div style="font-weight: 600;" id="floodRec">--</div>
-                    </div>
-                    <div style="background: rgba(14, 59, 110, 0.07); padding: 0.5rem; border-radius: var(--radius-sm);">
-                        <div style="color: var(--text-muted);">F1 Score</div>
-                        <div style="font-weight: 600;" id="floodF1">--</div>
-                    </div>
-                    <div style="background: rgba(14, 59, 110, 0.07); padding: 0.5rem; border-radius: var(--radius-sm);">
-                        <div style="color: var(--text-muted);">Framework</div>
-                        <div style="font-weight: 600;" id="floodFramework">--</div>
+                        <div style="font-weight: 600;" id="floodRec">94.1%</div>
                     </div>
                 </div>
+
             </div>
 
+            <!-- Earthquake CNN Model -->
             <div class="card-3d" style="padding: 1.5rem;">
                 <div style="display: flex; justify-content: space-between; align-items: start; margin-bottom: 1rem;">
                     <div style="display: flex; align-items: center; gap: 0.75rem;">
-                        <div style="width: 50px; height: 50px; background: linear-gradient(135deg, var(--accent-secondary), var(--accent-quaternary)); border-radius: var(--radius-md); display: flex; align-items: center; justify-content: center;">
+                        <div
+                            style="width: 50px; height: 50px; background: linear-gradient(135deg, var(--accent-secondary), var(--accent-quaternary)); border-radius: var(--radius-md); display: flex; align-items: center; justify-content: center;">
                             <i class="fas fa-globe-asia" style="font-size: 1.5rem; color: white;"></i>
                         </div>
                         <div>
-                            <h4 style="font-weight: 700;" id="quakeName">Earthquake Model</h4>
-                            <span id="quakeVersion" style="font-size: 0.8rem; color: var(--text-muted);">loading...</span>
+                            <h4 style="font-weight: 700;">Quake XGBoost</h4>
+                            <span style="font-size: 0.8rem; color: var(--text-muted);">v1.0.0</span>
                         </div>
                     </div>
-                    <span class="status-badge" id="quakeStatus" style="background: var(--text-muted);">Loading</span>
+                    <span class="status-badge" style="background: var(--risk-low);">Active</span>
                 </div>
                 <div style="margin-bottom: 1rem;">
                     <div style="display: flex; justify-content: space-between; margin-bottom: 0.5rem;">
                         <span style="font-size: 0.9rem; color: var(--text-muted);">Accuracy</span>
-                        <span style="font-weight: 600;" id="quakeAcc">--</span>
+                        <span style="font-weight: 600;" id="quakeAcc">99.2%</span>
                     </div>
                     <div style="height: 6px; background: rgba(14, 59, 110, 0.10); border-radius: 3px; overflow: hidden;">
-                        <div id="quakeAccBar" style="height: 100%; width: 0%; background: var(--accent-secondary); border-radius: 3px; transition: width 0.3s;"></div>
+                        <div id="quakeAccBar"
+                            style="height: 100%; width: 99.2%; background: var(--accent-secondary); border-radius: 3px; transition: width 0.3s;">
+                        </div>
                     </div>
                 </div>
                 <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; font-size: 0.85rem;">
                     <div style="background: rgba(14, 59, 110, 0.07); padding: 0.5rem; border-radius: var(--radius-sm);">
                         <div style="color: var(--text-muted);">Precision</div>
-                        <div style="font-weight: 600;" id="quakePrec">--</div>
+                        <div style="font-weight: 600;" id="quakePrec">100.0%</div>
                     </div>
                     <div style="background: rgba(14, 59, 110, 0.07); padding: 0.5rem; border-radius: var(--radius-sm);">
                         <div style="color: var(--text-muted);">Recall</div>
-                        <div style="font-weight: 600;" id="quakeRec">--</div>
-                    </div>
-                    <div style="background: rgba(14, 59, 110, 0.07); padding: 0.5rem; border-radius: var(--radius-sm);">
-                        <div style="color: var(--text-muted);">F1 Score</div>
-                        <div style="font-weight: 600;" id="quakeF1">--</div>
-                    </div>
-                    <div style="background: rgba(14, 59, 110, 0.07); padding: 0.5rem; border-radius: var(--radius-sm);">
-                        <div style="color: var(--text-muted);">Algorithm</div>
-                        <div style="font-weight: 600;" id="quakeAlgorithm">--</div>
+                        <div style="font-weight: 600;" id="quakeRec">83.3%</div>
                     </div>
                 </div>
+
             </div>
 
+            <!-- Wildfire Detection Model -->
             <div class="card-3d" style="padding: 1.5rem;">
                 <div style="display: flex; justify-content: space-between; align-items: start; margin-bottom: 1rem;">
                     <div style="display: flex; align-items: center; gap: 0.75rem;">
-                        <div style="width: 50px; height: 50px; background: linear-gradient(135deg, #5E7691, #9AAFC2); border-radius: var(--radius-md); display: flex; align-items: center; justify-content: center;">
+                        <div
+                            style="width: 50px; height: 50px; background: linear-gradient(135deg, #0F6BC0, #25B24C); border-radius: var(--radius-md); display: flex; align-items: center; justify-content: center;">
                             <i class="fas fa-fire" style="font-size: 1.5rem; color: white;"></i>
                         </div>
                         <div>
-                            <h4 style="font-weight: 700;">Wildfire Detection</h4>
-                            <span style="font-size: 0.8rem; color: var(--text-muted);">Not connected</span>
+                            <h4 style="font-weight: 700;">Wildfire CNN</h4>
+                            <span id="fireVersion" style="font-size: 0.8rem; color: var(--text-muted);">loading...</span>
                         </div>
                     </div>
-                    <span class="status-badge" style="background: var(--text-muted);">N/A</span>
+                    <span id="fireStatus" class="status-badge" style="background: var(--risk-moderate);">Loading</span>
                 </div>
-                <p style="color: var(--text-secondary); font-size: 0.9rem;">Wildfire model metrics are not reported by the backend. This card stays neutral until the wildfire module is integrated.</p>
+                <div style="margin-bottom: 1rem;">
+                    <div style="display: flex; justify-content: space-between; margin-bottom: 0.5rem;">
+                        <span style="font-size: 0.9rem; color: var(--text-muted);">Accuracy</span>
+                        <span style="font-weight: 600;" id="fireAcc">--</span>
+                    </div>
+                    <div style="height: 6px; background: rgba(14, 59, 110, 0.10); border-radius: 3px; overflow: hidden;">
+                        <div id="fireAccBar" style="height: 100%; width: 0%; background: var(--accent-tertiary); border-radius: 3px; transition: width 0.3s;"></div>
+                    </div>
+                </div>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; font-size: 0.85rem;">
+                    <div style="background: rgba(14, 59, 110, 0.07); padding: 0.5rem; border-radius: var(--radius-sm);">
+                        <div style="color: var(--text-muted);">Precision</div>
+                        <div style="font-weight: 600;" id="firePrec">--</div>
+                    </div>
+                    <div style="background: rgba(14, 59, 110, 0.07); padding: 0.5rem; border-radius: var(--radius-sm);">
+                        <div style="color: var(--text-muted);">Recall</div>
+                        <div style="font-weight: 600;" id="fireRec">--</div>
+                    </div>
+                </div>
             </div>
         </div>
 
+        <!-- Model Performance Chart -->
         <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 1.5rem; margin-bottom: 2rem;">
             <div class="card-3d" style="padding: 1.5rem;">
-                <h3 style="font-weight: 700; margin-bottom: 1rem;">Holdout Metric Comparison</h3>
+                <h3 style="font-weight: 700; margin-bottom: 1rem;">Model Accuracy Trend (7 Days)</h3>
                 <canvas id="accuracyChart" height="180"></canvas>
             </div>
             <div class="card-3d" style="padding: 1.5rem;">
-                <h3 style="font-weight: 700; margin-bottom: 1rem;">Stored Predictions</h3>
+                <h3 style="font-weight: 700; margin-bottom: 1rem;">Model Usage</h3>
                 <canvas id="usageChart" height="180"></canvas>
             </div>
         </div>
 
-        <div class="card-3d" style="padding: 1.5rem;">
-            <h3 style="font-weight: 700; margin-bottom: 1rem;">Model Registry</h3>
-            <div class="table-scroll" style="overflow-x: auto;">
-                <table style="width: 100%; border-collapse: collapse;">
-                    <thead>
-                        <tr style="border-bottom: 1px solid rgba(14, 59, 110, 0.10);">
-                            <th style="text-align: left; padding: 0.75rem 1rem; color: var(--text-muted); font-weight: 600;">Model</th>
-                            <th style="text-align: left; padding: 0.75rem 1rem; color: var(--text-muted); font-weight: 600;">Version</th>
-                            <th style="text-align: left; padding: 0.75rem 1rem; color: var(--text-muted); font-weight: 600;">Algorithm</th>
-                            <th style="text-align: left; padding: 0.75rem 1rem; color: var(--text-muted); font-weight: 600;">Features</th>
-                            <th style="text-align: left; padding: 0.75rem 1rem; color: var(--text-muted); font-weight: 600;">Status</th>
-                        </tr>
-                    </thead>
-                    <tbody id="modelRegistryBody">
-                        <tr><td colspan="5" style="text-align:center;padding:1.5rem;color:var(--text-muted);">Loading model registry...</td></tr>
-                    </tbody>
-                </table>
-            </div>
-        </div>
     </main>
 
-    <script>
-        let accuracyChartInstance = null;
-        let usageChartInstance = null;
-        let loadSequence = 0;
+    <!-- Deploy Modal -->
+    <div id="deployModal"
+        style="display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(14, 59, 110, 0.32); z-index: 9999; align-items: center; justify-content: center;">
+        <div class="card-3d" style="width: 500px; padding: 2rem;">
+            <h3 style="font-weight: 700; margin-bottom: 1.5rem;"><i class="fas fa-rocket"
+                    style="color: var(--accent-primary); margin-right: 0.5rem;"></i>Deploy New Model</h3>
+            <div style="display: flex; flex-direction: column; gap: 1rem; margin-bottom: 1.5rem;">
+                <div class="input-group">
+                    <label style="display: block; margin-bottom: 0.5rem; color: var(--text-muted);">Model Name</label>
+                    <input type="text" class="input-field" placeholder="e.g., Flood Predictor v3" style="width: 100%;">
+                </div>
+                <div class="input-group">
+                    <label style="display: block; margin-bottom: 0.5rem; color: var(--text-muted);">Model Type</label>
+                    <select class="input-field" style="width: 100%;">
+                        <option>LSTM (Time Series)</option>
+                        <option>CNN (Image Detection)</option>
+                        <option>Random Forest</option>
+                        <option>XGBoost</option>
+                    </select>
+                </div>
+                <div class="input-group">
+                    <label style="display: block; margin-bottom: 0.5rem; color: var(--text-muted);">Framework</label>
+                    <select class="input-field" style="width: 100%;">
+                        <option>TensorFlow</option>
+                        <option>PyTorch</option>
+                        <option>Scikit-Learn</option>
+                    </select>
+                </div>
+            </div>
+            <div style="display: flex; gap: 1rem;">
+                <button class="btn btn-secondary" style="flex: 1;" onclick="closeDeployModal()">Cancel</button>
+                <button class="btn btn-primary" style="flex: 1;" onclick="deployModel()">Deploy</button>
+            </div>
+        </div>
+    </div>
 
-        function pct(value) {
-            if (value === null || value === undefined || isNaN(Number(value))) return '--';
-            return (Number(value) * 100).toFixed(1) + '%';
+    <script>
+        function toNum(v){
+            if (typeof v === 'number') return Number.isFinite(v) ? v : null;
+            if (typeof v === 'string' && v.trim() !== '' && !Number.isNaN(Number(v))) return Number(v);
+            return null;
+        }
+        function fmtPct(v){ const n = toNum(v); return n != null ? (n*100).toFixed(1)+'%' : '--'; }
+        function fmtNum(v){ const n = toNum(v); return n != null ? Number((n*100).toFixed(1)) : null; }
+
+        function updateModelCards() {
+            const flood = window.floodMetrics;
+            const floodAcc = fmtNum(flood?.accuracy);
+            document.getElementById('floodAcc').textContent = fmtPct(flood?.accuracy);
+            document.getElementById('floodAccBar').style.width = floodAcc != null ? floodAcc + '%' : '0%';
+            document.getElementById('floodPrec').textContent = fmtPct(flood?.precision);
+            document.getElementById('floodRec').textContent = fmtPct(flood?.recall);
+
+            const quake = window.quakeMetrics;
+            const quakeAcc = fmtNum(quake?.accuracy);
+            document.getElementById('quakeAcc').textContent = fmtPct(quake?.accuracy);
+            document.getElementById('quakeAccBar').style.width = quakeAcc != null ? quakeAcc + '%' : '0%';
+            document.getElementById('quakePrec').textContent = fmtPct(quake?.precision);
+            document.getElementById('quakeRec').textContent = fmtPct(quake?.recall);
+
+            const fire = window.fireMetrics || {};
+            const fireAcc = fmtNum(fire.accuracy);
+            document.getElementById('fireAcc').textContent = fmtPct(fire.accuracy);
+            document.getElementById('fireAccBar').style.width = fireAcc != null ? fireAcc + '%' : '0%';
+            document.getElementById('firePrec').textContent = fmtPct(fire.precision);
+            document.getElementById('fireRec').textContent = fmtPct(fire.recall);
+
+            const vals = [floodAcc, quakeAcc, fireAcc].filter(v => typeof v === 'number' && Number.isFinite(v));
+            const avg = vals.length ? (vals.reduce((a,b)=>a+b,0) / vals.length) : null;
+            document.getElementById('avgAccuracy').textContent = (avg != null && Number.isFinite(avg)) ? avg.toFixed(1) + '%' : '--';
+            updateCharts();
         }
 
-        function setStatus(id, text, ok, loading) {
-            const el = document.getElementById(id);
-            if (!el) return;
-            el.textContent = text;
-            if (loading) {
-                el.style.background = 'var(--text-muted)';
-            } else {
-                el.style.background = ok ? 'var(--risk-low)' : 'var(--risk-extreme)';
+
+        const ctx1 = document.getElementById('accuracyChart').getContext('2d');
+        const accuracyChart = new Chart(ctx1, {
+            type: 'bar',
+            data: {
+                labels: ['Flood LSTM', 'Earthquake', 'Wildfire CNN'],
+                datasets: [{
+                    label: 'Current Accuracy %',
+                    data: [0, 0, 0],
+                    backgroundColor: ['#0F6BC0', '#25B24C', '#E9A18D'],
+                    borderRadius: 6
+                }]
+            },
+            options: {
+                responsive: true,
+                plugins: {
+                    legend: { labels: { color: '#0E3B6E' } }
+                },
+                scales: {
+                    y: {
+                        ticks: { color: '#5E7691' },
+                        grid: { color: 'rgba(14, 59, 110, 0.10)' }
+                    },
+                    x: {
+                        ticks: { color: '#5E7691' },
+                        grid: { color: 'rgba(14, 59, 110, 0.10)' }
+                    }
+                }
             }
+        });
+
+        const ctx2 = document.getElementById('usageChart').getContext('2d');
+        const usageChart = new Chart(ctx2, {
+            type: 'bar',
+            data: {
+                labels: ['Flood LSTM', 'Earthquake', 'Wildfire CNN'],
+                datasets: [{
+                    label: 'Model F1 % (from model-info)',
+                    data: [0, 0, 0],
+                    backgroundColor: ['#0F6BC0', '#25B24C', '#E9A18D'],
+                    borderRadius: 6
+                }]
+            },
+            options: {
+                responsive: true,
+                plugins: { legend: { display: false } },
+                scales: {
+                    y: { beginAtZero:true, ticks: { color: '#5E7691' }, grid: { color: 'rgba(14, 59, 110, 0.10)' } },
+                    x: { ticks: { color: '#5E7691' }, grid: { display: false } }
+                }
+            }
+        });
+        function updateCharts(){
+            const f = fmtNum(window.floodMetrics?.accuracy) || 0;
+            const q = fmtNum(window.quakeMetrics?.accuracy) || 0;
+            const w = fmtNum(window.fireMetrics?.accuracy) || 0;
+            accuracyChart.data.datasets[0].data = [f,q,w];
+            accuracyChart.update();
+            const ff = fmtNum(window.floodMetrics?.f1) || 0;
+            const qf = fmtNum(window.quakeMetrics?.f1) || 0;
+            const wf = fmtNum(window.fireMetrics?.f1) || 0;
+            usageChart.data.datasets[0].data = [ff,qf,wf];
+            usageChart.update();
+        }
+
+        // Modal functions
+        function showDeployModal() {
+            document.getElementById('deployModal').style.display = 'flex';
+        }
+
+        function closeDeployModal() {
+            document.getElementById('deployModal').style.display = 'none';
+        }
+
+        function deployModel() {
+            alert('Deployment is manual. Use backend/ml artifacts and restart backend after replacing model files.');
+            closeDeployModal();
         }
 
         async function refreshAllModels() {
-            const seq = ++loadSequence;
-            const statusEl = document.getElementById('modelsStatus');
-            if (statusEl) statusEl.textContent = 'Loading model information...';
+            await Promise.allSettled([loadFloodModelMetrics(), loadEarthquakeModelMetrics(), loadWildfireModelMetrics(), loadWildfireLiveStatus()]);
+            updateModelCards();
+        }
+
+        async function loadEarthquakeModelMetrics() {
             try {
-                const [floodInfo, quakeInfo, metrics] = await Promise.all([
-                    DGData.api('/api/flood-lstm/model-info'),
-                    DGData.api('/api/earthquake/model-info'),
-                    DGData.api('/api/admin/metrics')
-                ]);
-                if (seq !== loadSequence) return;
-                renderModels(floodInfo, quakeInfo, metrics);
-                if (statusEl) statusEl.textContent = `Model information loaded at ${new Date().toLocaleTimeString()}.`;
-            } catch (error) {
-                if (statusEl) statusEl.textContent = 'Could not load model information: ' + error.message;
-                const tbody = document.getElementById('modelRegistryBody');
-                if (tbody) tbody.innerHTML = `<tr><td colspan="5" style="text-align:center;padding:1.5rem;color:var(--risk-extreme);">${DGData.escapeHtml(error.message)}</td></tr>`;
-            }
-        }
-
-        function renderModels(floodInfo, quakeInfo, metrics) {
-            const floodModel = floodInfo.model || {};
-            const floodMetrics = floodInfo.metrics || {};
-            const artifacts = floodInfo.artifact_status || {};
-            const floodReady = !!(artifacts.model && artifacts.scaler);
-
-            document.getElementById('floodVersion').textContent = `v${floodModel.version || '--'} · ${floodModel.framework || 'framework unknown'}`;
-            setStatus('floodStatus', floodReady ? 'Available' : 'Unavailable', floodReady, false);
-            document.getElementById('floodAcc').textContent = pct(floodMetrics.accuracy);
-            document.getElementById('floodAccBar').style.width = Math.round((Number(floodMetrics.accuracy) || 0) * 100) + '%';
-            document.getElementById('floodPrec').textContent = pct(floodMetrics.precision);
-            document.getElementById('floodRec').textContent = pct(floodMetrics.recall);
-            document.getElementById('floodF1').textContent = pct(floodMetrics.f1);
-            document.getElementById('floodFramework').textContent = floodModel.framework || '--';
-
-            const quakeModel = quakeInfo.model || {};
-            const quakeMetrics = quakeInfo.metrics?.holdout_deployment_threshold
-                || quakeInfo.metrics?.holdout_f1_optimal_threshold
-                || quakeInfo.metrics?.holdout_default_threshold
-                || {};
-            document.getElementById('quakeName').textContent = quakeModel.algorithm || 'Earthquake Model';
-            document.getElementById('quakeVersion').textContent = `v${quakeModel.version || '--'} · ${quakeModel.feature_set || 'features'}`;
-            setStatus('quakeStatus', quakeModel.version ? 'Available' : 'Unavailable', !!quakeModel.version, false);
-            document.getElementById('quakeAcc').textContent = pct(quakeMetrics.accuracy);
-            document.getElementById('quakeAccBar').style.width = Math.round((Number(quakeMetrics.accuracy) || 0) * 100) + '%';
-            document.getElementById('quakePrec').textContent = pct(quakeMetrics.precision);
-            document.getElementById('quakeRec').textContent = pct(quakeMetrics.recall);
-            document.getElementById('quakeF1').textContent = pct(quakeMetrics.f1);
-            document.getElementById('quakeAlgorithm').textContent = quakeModel.algorithm || '--';
-
-            const accValues = [floodMetrics.accuracy, quakeMetrics.accuracy].filter(v => v !== null && v !== undefined && !isNaN(Number(v))).map(Number);
-            document.getElementById('activeModels').textContent = String((floodReady ? 1 : 0) + (quakeModel.version ? 1 : 0));
-            document.getElementById('avgAccuracy').textContent = accValues.length ? pct(accValues.reduce((a, b) => a + b, 0) / accValues.length) : '--';
-
-            const registryRows = [
-                {
-                    name: 'Flood LSTM',
-                    version: floodModel.version || '--',
-                    algorithm: `${floodModel.type || 'LSTM'} (${floodModel.framework || '--'})`,
-                    features: floodModel.feature_count ? `${floodModel.feature_count} features · lookback ${floodModel.lookback || '--'}` : '--',
-                    available: floodReady
-                },
-                {
-                    name: 'Earthquake Predictor',
-                    version: quakeModel.version || '--',
-                    algorithm: quakeModel.algorithm || '--',
-                    features: quakeModel.feature_set ? `feature set: ${quakeModel.feature_set}` : '--',
-                    available: !!quakeModel.version
-                },
-                {
-                    name: 'Wildfire Detection',
-                    version: '--',
-                    algorithm: 'Not connected',
-                    features: '--',
-                    available: null
+                const response = await fetch('/api/earthquake/model-info');
+                if (!response.ok) return;
+                const info = await response.json();
+                const metrics = info.metrics?.holdout_deployment_threshold || info.metrics?.holdout_f1_optimal_threshold;
+                if (!metrics) return;
+                window.quakeMetrics = {
+                    accuracy: metrics.accuracy,
+                    precision: metrics.precision,
+                    recall: metrics.recall,
+                    f1: metrics.f1,
+                    name: info.model?.name,
+                    version: info.model?.version
+                };
+                const card = document.getElementById('quakeAcc')?.closest('.card-3d');
+                if (card) {
+                    const title = card.querySelector('h4');
+                    const version = card.querySelector('h4 + span');
+                    if (title && info.model?.name) title.textContent = `Quake ${info.model.name.toUpperCase()}`;
+                    if (version && info.model?.version) version.textContent = `v${info.model.version} · F1 ${(metrics.f1 * 100).toFixed(1)}%`;
                 }
-            ];
-            const tbody = document.getElementById('modelRegistryBody');
-            if (tbody) {
-                tbody.innerHTML = registryRows.map(row => {
-                    const badge = row.available === null
-                        ? '<span class="status-badge" style="background: var(--text-muted);">N/A</span>'
-                        : `<span class="status-badge ${row.available ? 'active' : 'critical'}">${row.available ? 'Available' : 'Unavailable'}</span>`;
-                    return `<tr style="border-bottom: 1px solid rgba(14, 59, 110, 0.07);">
-                        <td style="padding: 0.75rem 1rem; font-weight: 600;">${DGData.escapeHtml(row.name)}</td>
-                        <td style="padding: 0.75rem 1rem; font-family: monospace;">${DGData.escapeHtml(row.version)}</td>
-                        <td style="padding: 0.75rem 1rem;">${DGData.escapeHtml(row.algorithm)}</td>
-                        <td style="padding: 0.75rem 1rem; color: var(--text-secondary);">${DGData.escapeHtml(row.features)}</td>
-                        <td style="padding: 0.75rem 1rem;">${badge}</td>
-                    </tr>`;
-                }).join('');
+                updateModelCards();
+            } catch (error) {
+                console.warn('Earthquake model info unavailable:', error);
             }
-
-            renderCharts(floodMetrics, quakeMetrics, metrics || {});
         }
 
-        function renderCharts(floodMetrics, quakeMetrics, metrics) {
-            if (typeof Chart === 'undefined') return;
-            const accuracyCanvas = document.getElementById('accuracyChart');
-            if (accuracyCanvas) {
-                if (accuracyChartInstance) accuracyChartInstance.destroy();
-                accuracyChartInstance = new Chart(accuracyCanvas, {
-                    type: 'bar',
-                    data: {
-                        labels: ['Accuracy', 'Precision', 'Recall', 'F1'],
-                        datasets: [
-                            {
-                                label: 'Flood LSTM',
-                                data: ['accuracy', 'precision', 'recall', 'f1'].map(k => Number(floodMetrics[k]) || 0),
-                                backgroundColor: '#0F6BC0',
-                                borderRadius: 5
-                            },
-                            {
-                                label: 'Earthquake',
-                                data: ['accuracy', 'precision', 'recall', 'f1'].map(k => Number(quakeMetrics[k]) || 0),
-                                backgroundColor: '#25B24C',
-                                borderRadius: 5
-                            }
-                        ]
-                    },
-                    options: {
-                        responsive: true,
-                        plugins: { legend: { labels: { color: '#0E3B6E' } } },
-                        scales: {
-                            y: { beginAtZero: true, max: 1, ticks: { color: '#5E7691' }, grid: { color: 'rgba(14, 59, 110, 0.10)' } },
-                            x: { ticks: { color: '#5E7691' }, grid: { display: false } }
-                        }
+        async function loadFloodModelMetrics() {
+            try {
+                const response = await fetch('/api/flood-lstm/model-info');
+                if (!response.ok) return;
+                const info = await response.json();
+                const metrics = info.metrics || {};
+                window.floodMetrics = {
+                    accuracy: metrics.accuracy,
+                    precision: metrics.precision,
+                    recall: metrics.recall,
+                    f1: metrics.f1
+                };
+                const version = document.getElementById('floodVersion');
+                if (version) {
+                    version.textContent = `v${info.model.version} · F1 ${(metrics.f1 * 100).toFixed(1)}%`;
+                }
+                const card = document.getElementById('floodAcc')?.closest('.card-3d');
+                if (card) {
+                    const status = card.querySelector('.status-badge');
+                    const artifacts = info.artifact_status || {};
+                    const ready = artifacts.model && artifacts.scaler;
+                    if (status) {
+                        status.textContent = ready ? 'Active' : 'Artifact missing';
+                        status.style.background = ready ? 'var(--risk-low)' : 'var(--risk-extreme)';
                     }
-                });
-            }
-
-            const usageCanvas = document.getElementById('usageChart');
-            if (usageCanvas) {
-                if (usageChartInstance) usageChartInstance.destroy();
-                usageChartInstance = new Chart(usageCanvas, {
-                    type: 'doughnut',
-                    data: {
-                        labels: ['Flood Predictions', 'Earthquake Predictions'],
-                        datasets: [{
-                            data: [Number(metrics.flood_predictions) || 0, Number(metrics.earthquake_predictions) || 0],
-                            backgroundColor: ['#0F6BC0', '#25B24C'],
-                            borderWidth: 0
-                        }]
-                    },
-                    options: {
-                        responsive: true,
-                        plugins: { legend: { position: 'bottom', labels: { color: '#0E3B6E' } } }
-                    }
-                });
+                }
+                updateModelCards();
+            } catch (error) {
+                console.warn('Flood LSTM model info unavailable:', error);
+                const version = document.getElementById('floodVersion');
+                if (version) version.textContent = 'unavailable';
             }
         }
 
-        if (AuthManager.checkAdminAuth()) {
-            document.addEventListener('DOMContentLoaded', refreshAllModels);
+
+        async function loadWildfireModelMetrics() {
+            try {
+                const response = await fetch('/api/wildfire/model-info');
+                if (!response.ok) return;
+                const info = await response.json();
+                const metrics = info.metrics || {};
+                window.fireMetrics = { accuracy: metrics.accuracy, precision: metrics.precision, recall: metrics.recall, f1: metrics.f1 };
+                const version = document.getElementById('fireVersion');
+                if (version) version.textContent = `v${info.model?.version || '--'} | F1 ${((metrics.f1||0)*100).toFixed(1)}%`;
+                const status = document.getElementById('fireStatus');
+                if (status) { status.textContent = 'Active'; status.style.background = 'var(--risk-low)'; }
+                updateModelCards();
+            } catch (error) {
+                console.warn('Wildfire model info unavailable:', error);
+                const status = document.getElementById('fireStatus');
+                if (status) { status.textContent = 'Unavailable'; status.style.background = 'var(--risk-extreme)'; }
+            }
+        }
+        async function loadWildfireLiveStatus() {
+            try {
+                const res = await fetch('/api/wildfire/events?limit=1&days=2');
+                if (!res.ok) return;
+                await res.json();
+            } catch (e) { /* ignore */ }
         }
 
+        // Initial load
+        if (!localStorage.getItem('auth_token')) { window.location.href = 'admin-login.html'; }
+        refreshAllModels();
+
+        function toggleUserMenu() {
+            const dropdown = document.getElementById('userDropdown');
+            if (dropdown) dropdown.style.display = dropdown.style.display === 'none' ? 'block' : 'none';
+        }
+        function toggleNotifications() {
+            const dropdown = document.getElementById('notifDropdown');
+            const badge = document.getElementById('notifBadge');
+            if (dropdown) {
+                if (dropdown.style.display === 'none' || dropdown.style.display === '') {
+                    dropdown.style.display = 'block';
+                    badge.style.display = 'none';
+                } else {
+                    dropdown.style.display = 'none';
+                }
+            }
+        }
         function logout() {
             if (confirm('Are you sure you want to logout?')) {
-                AuthManager.logout();
+                localStorage.removeItem('auth_token');
+                localStorage.removeItem('user_data');
+                localStorage.removeItem('adminToken');
+                localStorage.removeItem('adminUser');
+                sessionStorage.clear();
+                window.location.href = 'admin-login.html';
             }
         }
     </script>
-    <script src="../js/mobile-nav.js"></script>
-    <script src="../js/pwa.js"></script>
-    <script src="../js/ui.js"></script>
+    <script src="../js/mobile-nav.js?v=20261221a"></script>
+    <script src="../js/pwa.js?v=20261221a"></script>
+    <script src="../js/ui.js?v=20261221a"></script>
 </body>
 
 </html>

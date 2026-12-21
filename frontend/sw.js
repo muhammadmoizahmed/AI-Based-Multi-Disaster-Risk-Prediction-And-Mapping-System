@@ -127,7 +127,19 @@ self.addEventListener('fetch', (event) => {
         return;
     }
 
+    // Always fetch SW/script/bootstrap fresh so updates apply.
+    if (url.pathname === '/sw.js' || url.pathname === '/js/pwa.js') {
+        event.respondWith(networkFirst(request));
+        return;
+    }
+
     if (request.mode === 'navigate') {
+        event.respondWith(networkFirst(request));
+        return;
+    }
+
+    // CSS/JS: network-first to prevent stale/broken UI.
+    if (request.destination === 'style' || request.destination === 'script' || url.pathname.endsWith('.css') || url.pathname.endsWith('.js')) {
         event.respondWith(networkFirst(request));
         return;
     }

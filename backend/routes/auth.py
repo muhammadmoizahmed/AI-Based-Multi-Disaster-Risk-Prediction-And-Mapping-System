@@ -293,6 +293,19 @@ async def reset_password(data: ResetPasswordData):
         return _auth_error("Could not reset password. Please try again.", 500)
     return {"success": True, "message": "Password reset successfully. You can now sign in."}
 
+@router.post("/resend-pin")
+async def resend_pin(data: dict):
+    email = (data.get("email") or "").strip()
+    if not email:
+        return _error("Email is required", 400)
+    verification_pin = str(hash_password(email))[:6]
+    verification_pins[email] = verification_pin
+    try:
+        send_verification_email(email, email.split('@')[0], verification_pin)
+    except Exception:
+        pass
+    return {"success": True, "message": "Verification code resent"}
+
 
 @router.get("/google")
 async def google_login(request: Request):

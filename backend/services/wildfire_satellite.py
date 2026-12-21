@@ -1,15 +1,15 @@
 """Live satellite imagery helpers for the Wildfire CNN.
 
-Provides three free, key-less upstreams used by the Wildfire page:
+Provides upstreams used by the Wildfire page:
 
 - **Esri World Imagery** XYZ tiles: stitched server-side into a 256x256
   high-resolution true-colour satellite patch centred on a lat/lon for any
   point on Earth. This is the image fed to the CNN.
 - **OpenStreetMap Nominatim**: place-name search (restricted to Pakistan) so
   a user can search a Pakistani city instead of clicking the map.
+- **NASA FIRMS**: live active fire hotspots for Pakistan (requires FIRMS MAP_KEY).
 - **NASA EONET (v3)**: recently detected wildfire events, filtered to the
-  Pakistan bounding box, so a user can jump to a recent fire location inside
-  Pakistan.
+  Pakistan bounding box, used as fallback when FIRMS is unavailable.
 
 The module only downloads, stitches and caches; inference lives in
 ``services.wildfire_service``.
@@ -21,12 +21,15 @@ import io
 import json
 import logging
 import math
+import os
 import threading
 import time
 from collections import OrderedDict
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 from typing import Optional
+
+import csv
 
 import requests
 from PIL import Image, UnidentifiedImageError
@@ -60,6 +63,17 @@ UPSTREAM_USER_AGENT = "DisasterGuard-Wildfire/1.0 (satellite imagery feature)"
 # The Wildfire page is Pakistan-only: place search and fire reports are limited
 # to this bounding box.
 PAKISTAN_BBOX = {"min_lat": 23.5, "max_lat": 37.5, "min_lon": 60.5, "max_lon": 78.5}
+
+FIRMS_API_URL = "https://firms.modaps.eosdis.nasa.gov/api/area/csv/{map_key}/{source}/{area}/{day_range}"
+FIRMS_SOURCE = os.getenv("FIRMS_SOURCE", "VIIRS_SNPP_NRT")
+FIRMS_DEFAULT_DAYS = int(os.getenv("FIRMS_DAYS", "2"))
+FIRMS_FALLBACK_SOURCES = [
+    FIRMS_SOURCE,
+    "VIIRS_NOAA20_NRT",
+    "VIIRS_SNPP_SP",
+    "VIIRS_NOAA20_SP",
+    "MODIS_NRT",
+]
 
 TILE_CACHE_MAX = 512
 GEOCODE_CACHE_MAX = 256
@@ -107,6 +121,22 @@ def _validate_coordinates(lat: float, lon: float) -> tuple[float, float]:
         )
     if lon < -180.0 or lon > 180.0:
         raise ValueError("Longitude must be between -180 and 180.")
+    return lat, lon
+
+
+def ensure_pakistan_coordinates(lat: float, lon: float) -> tuple[float, float]:
+    """Validate coordinates and require them to fall inside the Pakistan bounding box."""
+    lat, lon = _validate_coordinates(lat, lon)
+    bbox = PAKISTAN_BBOX
+    if not (
+        bbox["min_lat"] <= lat <= bbox["max_lat"]
+        and bbox["min_lon"] <= lon <= bbox["max_lon"]
+    ):
+        raise ValueError(
+            "Wildfire monitoring is Pakistan-only: latitude must be "
+            f"{bbox['min_lat']}-{bbox['max_lat']} and longitude "
+            f"{bbox['min_lon']}-{bbox['max_lon']}."
+        )
     return lat, lon
 
 
@@ -401,6 +431,161 @@ def _within_bbox(lat: float, lon: float, bbox: Optional[dict]) -> bool:
     )
 
 
+def _firms_map_key() -> str:
+    return (
+        os.getenv("FIRMS_MAP_KEY", "").strip()
+        or os.getenv("firms_map_key", "").strip()
+    )
+
+
+def _firms_area() -> str:
+    bbox = PAKISTAN_BBOX
+    # FIRMS area format: west,south,east,north
+    return f"{bbox['min_lon']},{bbox['min_lat']},{bbox['max_lon']},{bbox['max_lat']}"
+
+
+def _parse_firms_rows(rows: list[dict], bbox: Optional[dict] = None) -> list[dict]:
+    events = []
+    for row in rows:
+        try:
+            lat = float(row.get("latitude"))
+            lon = float(row.get("longitude"))
+        except (TypeError, ValueError):
+            continue
+        if not (math.isfinite(lat) and math.isfinite(lon)):
+            continue
+        if not (-MAX_MERCATOR_LAT <= lat <= MAX_MERCATOR_LAT and -180 <= lon <= 180):
+            continue
+        if not _within_bbox(lat, lon, bbox):
+            continue
+
+        date = str(row.get("acq_date") or "").strip()
+        acq_time = str(row.get("acq_time") or "").strip().zfill(4)
+        timestamp = None
+        if date:
+            timestamp = f"{date}T{acq_time[:2]}:{acq_time[2:4]}:00Z" if len(acq_time) == 4 else f"{date}T00:00:00Z"
+
+        confidence = str(row.get("confidence") or "").strip()
+        frp = row.get("frp")
+        brightness = row.get("bright_ti4") or row.get("brightness")
+        magnitude = None
+        try:
+            if frp not in (None, ""):
+                magnitude = {"value": round(float(frp), 2), "unit": "MW"}
+            elif brightness not in (None, ""):
+                magnitude = {"value": round(float(brightness), 2), "unit": "K"}
+        except (TypeError, ValueError):
+            magnitude = None
+
+        source = str(row.get("instrument") or row.get("satellite") or "FIRMS").strip()
+        satellite = str(row.get("satellite") or "").strip()
+        daynight = str(row.get("daynight") or "").strip().upper()
+        dn_label = "Day" if daynight == "D" else "Night" if daynight == "N" else ""
+        title_bits = ["Active fire hotspot"]
+        if satellite:
+            title_bits.append(satellite)
+        if confidence:
+            title_bits.append(f"confidence {confidence}")
+        title = " - ".join(title_bits)
+
+        event_id = f"firms:{lat:.4f}:{lon:.4f}:{date}:{acq_time}:{source}"
+        events.append(
+            {
+                "id": event_id,
+                "title": title,
+                "date": timestamp,
+                "latitude": round(lat, 6),
+                "longitude": round(lon, 6),
+                "magnitude": magnitude,
+                "category": "Active Hotspot",
+                "source": f"NASA FIRMS ({source})",
+                "source_url": "https://firms.modaps.eosdis.nasa.gov/",
+                "link": "https://firms.modaps.eosdis.nasa.gov/map/",
+                "confidence": confidence or None,
+                "daynight": dn_label or None,
+            }
+        )
+
+    # Deduplicate nearby same-day hits to keep map readable.
+    deduped = {}
+    for item in events:
+        key = (
+            round(item["latitude"], 3),
+            round(item["longitude"], 3),
+            (item.get("date") or "")[:10],
+        )
+        existing = deduped.get(key)
+        if existing is None:
+            deduped[key] = item
+            continue
+        # Keep higher FRP/magnitude.
+        old_val = ((existing.get("magnitude") or {}).get("value") or 0)
+        new_val = ((item.get("magnitude") or {}).get("value") or 0)
+        if new_val > old_val:
+            deduped[key] = item
+
+    result = list(deduped.values())
+    result.sort(key=lambda item: item.get("date") or "", reverse=True)
+    return result
+
+
+def _fetch_firms_events(limit: int = 20, days: int = 2, timeout: float = 15.0) -> Optional[dict]:
+    map_key = _firms_map_key()
+    if not map_key:
+        return None
+
+    area = _firms_area()
+    day_range = max(1, min(int(days), 10))
+    errors = []
+    rows = []
+    used_source = FIRMS_SOURCE
+
+    for source in FIRMS_FALLBACK_SOURCES:
+        used_source = source
+        url = FIRMS_API_URL.format(map_key=map_key, source=source, area=area, day_range=day_range)
+        try:
+            response = _session().get(url, timeout=(5.0, timeout))
+            if response.status_code in (400, 401, 403, 404):
+                errors.append(f"{source}: HTTP {response.status_code}")
+                continue
+            response.raise_for_status()
+            text = (response.text or "").strip()
+            if not text:
+                rows = []
+                break
+            # FIRMS sometimes returns "Invalid MAP_KEY" / error text.
+            lower = text.lower()
+            if lower.startswith("invalid") or "error" in lower[:80]:
+                errors.append(f"{source}: {text[:120]}")
+                continue
+            parsed = list(csv.DictReader(io.StringIO(text)))
+            if parsed and "latitude" in (parsed[0].keys() or []):
+                rows = parsed
+                break
+            # No-latitude payload means no rows / unexpected format.
+            rows = []
+            break
+        except (requests.RequestException, csv.Error, ValueError) as exc:
+            errors.append(f"{source}: {exc}")
+            continue
+
+    if not rows and errors and all("HTTP 4" in err or "Invalid" in err for err in errors):
+        raise SatelliteUpstreamError("NASA FIRMS request failed: " + " | ".join(errors[:3]))
+
+    events = _parse_firms_rows(rows, bbox=PAKISTAN_BBOX)
+    return {
+        "count": len(events[:limit]),
+        "events": events[:limit],
+        "country": "Pakistan",
+        "bbox": dict(PAKISTAN_BBOX),
+        "source": f"NASA FIRMS ({used_source})",
+        "attribution": "NASA FIRMS - https://firms.modaps.eosdis.nasa.gov/",
+        "days": day_range,
+        "fetched_at": _utc_now(),
+        "live": True,
+    }
+
+
 def _parse_eonet_events(payload: dict, bbox: Optional[dict] = None) -> list[dict]:
     events = []
     for event in payload.get("events") or []:
@@ -450,11 +635,15 @@ def _parse_eonet_events(payload: dict, bbox: Optional[dict] = None) -> list[dict
     return events
 
 
-def fetch_active_fire_events(limit: int = 20, days: int = 60, timeout: float = 12.0) -> dict:
-    """Return recently detected wildfire events from NASA EONET (cached 5 min)."""
+def fetch_active_fire_events(limit: int = 20, days: int = 2, timeout: float = 12.0) -> dict:
+    """Return active fire hotspots for Pakistan.
+
+    Primary source: NASA FIRMS (live hotspots, uses FIRMS_MAP_KEY).
+    Fallback: NASA EONET wildfire events (public, lower coverage).
+    """
     limit = max(1, min(int(limit), 50))
-    days = max(1, min(int(days), 365))
-    cache_key = f"{limit}|{days}"
+    days = max(1, min(int(days), 10))
+    cache_key = f"firms:{limit}|{days}|{FIRMS_SOURCE}"
     now = time.time()
     with _events_cache_lock:
         if (
@@ -464,33 +653,48 @@ def fetch_active_fire_events(limit: int = 20, days: int = 60, timeout: float = 1
         ):
             return json.loads(json.dumps(_events_cache["payload"]))
 
+    result = None
+    firms_error = None
     try:
-        # Ask for a large global batch and then filter to Pakistan, otherwise a
-        # small `limit` would only return fires from other countries.
-        response = _session().get(
-            EONET_EVENTS_URL,
-            params={"category": "wildfires", "days": days, "limit": 1000},
-            timeout=(5.0, timeout),
-        )
-        response.raise_for_status()
-        payload = response.json()
-    except (requests.RequestException, ValueError) as exc:
-        raise SatelliteUpstreamError(f"NASA EONET request failed: {exc}") from exc
+        result = _fetch_firms_events(limit=limit, days=days, timeout=timeout)
+    except SatelliteUpstreamError as exc:
+        firms_error = str(exc)
+        logger.warning("FIRMS unavailable, falling back to EONET: %s", exc)
 
-    events = _parse_eonet_events(
-        payload if isinstance(payload, dict) else {},
-        bbox=PAKISTAN_BBOX,
-    )
-    result = {
-        "count": len(events[:limit]),
-        "events": events[:limit],
-        "country": "Pakistan",
-        "bbox": dict(PAKISTAN_BBOX),
-        "source": "NASA EONET (v3)",
-        "attribution": "NASA EONET — https://eonet.gsfc.nasa.gov/",
-        "days": days,
-        "fetched_at": _utc_now(),
-    }
+    if result is None:
+        # Fallback to EONET so page still works without a FIRMS key.
+        eonet_days = max(days, 60)
+        try:
+            response = _session().get(
+                EONET_EVENTS_URL,
+                params={"category": "wildfires", "days": eonet_days, "limit": 1000},
+                timeout=(5.0, timeout),
+            )
+            response.raise_for_status()
+            payload = response.json()
+        except (requests.RequestException, ValueError) as exc:
+            if firms_error:
+                raise SatelliteUpstreamError(firms_error) from exc
+            raise SatelliteUpstreamError(f"NASA EONET request failed: {exc}") from exc
+
+        events = _parse_eonet_events(
+            payload if isinstance(payload, dict) else {},
+            bbox=PAKISTAN_BBOX,
+        )
+        result = {
+            "count": len(events[:limit]),
+            "events": events[:limit],
+            "country": "Pakistan",
+            "bbox": dict(PAKISTAN_BBOX),
+            "source": "NASA EONET (v3)",
+            "attribution": "NASA EONET - https://eonet.gsfc.nasa.gov/",
+            "days": eonet_days,
+            "fetched_at": _utc_now(),
+            "live": False,
+        }
+        if firms_error:
+            result["warning"] = firms_error
+
     with _events_cache_lock:
         _events_cache.update(
             {"key": cache_key, "expires": now + EVENTS_CACHE_TTL_SECONDS, "payload": result}

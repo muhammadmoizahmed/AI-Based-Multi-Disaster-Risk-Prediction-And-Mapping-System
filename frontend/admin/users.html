@@ -4,34 +4,75 @@
 <head>
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<script src="../js/zoom-lock.js"></script>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <!-- NO-CACHE METATAGS -->
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
     <meta http-equiv="Pragma" content="no-cache">
     <meta http-equiv="Expires" content="0">
     <title>User Management - DisasterGuard</title>
-    <link rel="stylesheet" href="../css/styles.css">
+    <link rel="stylesheet" href="../css/styles.css?v=20261221a">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
         rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <!-- NO-CACHE METATAGS ONLY (DON'T CLEAR LOCALSTORAGE) -->
+
+    <!-- Edit User Modal -->
+    <div id="editUserModal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.45); z-index:2000; align-items:center; justify-content:center; padding:1rem;">
+        <div class="card-3d" style="width:min(560px,100%); padding:1.5rem; background:var(--bg-card);">
+            <div style="display:flex; justify-content:space-between; align-items:start; gap:1rem; margin-bottom:1rem;">
+                <div>
+                    <h3 style="margin:0; font-weight:800;">Edit User</h3>
+                    <p id="editUserMeta" style="margin:0.35rem 0 0; color:var(--text-muted); font-size:0.9rem;"></p>
+                </div>
+                <button class="btn btn-secondary" type="button" onclick="closeEditModal()" style="padding:0.6rem 0.9rem;"><i class="fas fa-times"></i></button>
+            </div>
+            <form id="editUserForm" onsubmit="saveUserEdit(event)">
+                <input type="hidden" id="editUserId">
+                <div class="input-group" style="margin-bottom:1rem;">
+                    <label style="display:block; margin-bottom:0.5rem; color:var(--text-muted); font-weight:600;">Name</label>
+                    <input id="editName" class="input-field" required style="width:100%; padding:0.9rem 1rem;">
+                </div>
+                <div class="input-group" style="margin-bottom:1rem;">
+                    <label style="display:block; margin-bottom:0.5rem; color:var(--text-muted); font-weight:600;">Email</label>
+                    <input id="editEmail" type="email" class="input-field" required style="width:100%; padding:0.9rem 1rem;">
+                </div>
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:1rem; margin-bottom:1.25rem;">
+                    <div class="input-group">
+                        <label style="display:block; margin-bottom:0.5rem; color:var(--text-muted); font-weight:600;">Role</label>
+                        <select id="editRole" class="input-field" style="width:100%; padding:0.9rem 1rem;">
+                            <option value="user">user</option>
+                            <option value="admin">admin</option>
+                        </select>
+                    </div>
+                    <div class="input-group">
+                        <label style="display:block; margin-bottom:0.5rem; color:var(--text-muted); font-weight:600;">Status</label>
+                        <select id="editStatus" class="input-field" style="width:100%; padding:0.9rem 1rem;">
+                            <option value="active">active</option>
+                            <option value="inactive">inactive</option>
+                        </select>
+                    </div>
+                </div>
+                <div style="display:flex; gap:0.75rem; justify-content:flex-end;">
+                    <button type="button" class="btn btn-secondary" onclick="closeEditModal()">Cancel</button>
+                    <button type="submit" id="saveUserBtn" class="btn btn-primary"><i class="fas fa-save"></i> Save Changes</button>
+                </div>
+            </form>
+        </div>
+    </div>
     <script>
         // No localStorage clearing - we need the auth token!
     </script>
-    <script src="../js/location.js"></script>
-    <script src="../js/api-config.js"></script>
-    <script src="../js/live-data.js"></script>
-    <script src="../js/main.js"></script>
-    <link rel="stylesheet" href="../css/theme.css">
-    <link rel="stylesheet" href="../css/responsive.css">
+    <script src="../js/location.js?v=20261221a"></script>
+    <script src="../js/api-config.js?v=20261221a"></script>
+    <link rel="stylesheet" href="../css/theme.css?v=20261221a">
+    <link rel="stylesheet" href="../css/responsive.css?v=20261221a">
     <meta name="theme-color" content="#0A4A9C">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="apple-mobile-web-app-title" content="DisasterGuard">
     <meta name="application-name" content="DisasterGuard">
-    <link rel="manifest" href="../manifest.webmanifest">
+    <link rel="manifest" href="../manifest.webmanifest?v=20261221a">
     <link rel="apple-touch-icon" href="../assets/icons/apple-touch-icon.png">
     <link rel="icon" type="image/png" sizes="32x32" href="../assets/icons/favicon-32.png">
     <link rel="apple-touch-startup-image" href="/assets/splash/splash-320x568@2x.png" media="screen and (device-width: 320px) and (device-height: 568px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)">
@@ -53,7 +94,7 @@
     <div class="bg-grid"></div>
     <nav class="navbar">
         <div class="navbar-content">
-            <a href="../index.html" class="logo">
+            <a href="dashboard.html" class="logo">
                 <img src="../assets/logo-mark.png" alt="" class="logo-mark" aria-hidden="true">
                 <span class="logo-word">Disaster<span class="logo-word-accent">Guard</span></span> <span
                     style="font-size: 0.6em; background: #72B995; padding: 0.25rem 0.5rem; border-radius: 4px; margin-left: 0.5rem;color: #fff !important;font-weight: 700;letter-spacing: 0.5px;-webkit-text-fill-color: #fff !important;">ADMIN</span>
@@ -81,6 +122,7 @@
                 <li><a href="models.html"><i class="fas fa-brain"></i> Model Management</a></li>
                 <li><a href="config.html"><i class="fas fa-cog"></i> Alert Config</a></li>
                 <li><a href="logs.html"><i class="fas fa-file-alt"></i> System Logs</a></li>
+                <li><a href="../pages/api-dashboard.html"><i class="fas fa-flask" style="color: var(--accent-secondary);"></i> Demo Requests</a></li>
             </ul>
         </div>
         <div class="sidebar-section">
@@ -92,72 +134,29 @@
         <div class="sidebar-section">
             <p class="sidebar-title">Quick Actions</p>
             <ul class="sidebar-menu">
+                <li><a href="api-dashboard.html"><i class="fas fa-plug" style="color: var(--accent-secondary);"></i> Demo Requests</a></li>
                 <li><a href="../dashboard.html"><i class="fas fa-user"></i> User View</a></li>
                 <li><a href="#" onclick="logout()"><i class="fas fa-sign-out-alt"></i> Logout</a></li>
             </ul>
         </div>
     </aside>
     <main class="main-content" style="margin-top: 70px; margin-left: 280px; padding: 2rem;">
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem; flex-wrap: wrap; gap: 1rem;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
             <div>
                 <h1 style="font-size: 2rem; font-weight: 800; margin-bottom: 0.5rem;"><i class="fas fa-users"
                         style="color: var(--accent-primary); margin-right: 0.75rem;"></i>User Management</h1>
                 <p style="color: var(--text-secondary);">Manage registered users and their permissions</p>
             </div>
-            <div style="display: flex; gap: 1rem; align-items: center; flex-wrap: wrap;">
-                <input type="text" id="userSearch" class="input-field" placeholder="Search users..."
-                    style="width: 250px; max-width: 100%; padding: 0.75rem 1rem;" autocomplete="off">
-                <button type="button" class="btn btn-secondary" onclick="fetchUsers(1)"><i class="fas fa-search"></i> Search</button>
-                <button type="button" class="btn btn-primary" onclick="toggleAddUserForm()"><i class="fas fa-user-plus"></i> Add User</button>
+            <div style="display: flex; gap: 1rem;">
+                <input type="text" class="input-field" placeholder="Search users..."
+                    style="width: 250px; padding: 0.75rem 1rem;">
+                <button class="btn btn-primary"><i class="fas fa-user-plus"></i>
+                    <Search>Search User</Search>
+                </button>
             </div>
-        </div>
-        <div id="usersStatus" role="status" style="margin-bottom: 1rem; color: var(--text-secondary);"></div>
-
-        <div id="addUserCard" class="card-3d" style="padding: 1.5rem; margin-bottom: 1.5rem; display: none;">
-            <div style="display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin-bottom: 1rem; flex-wrap: wrap;">
-                <h3 style="font-weight: 700;"><i class="fas fa-user-plus" style="color: var(--accent-primary); margin-right: 0.5rem;"></i>Create User</h3>
-                <button type="button" class="btn btn-secondary" style="padding: 0.4rem 0.8rem;" onclick="toggleAddUserForm(false)">Cancel</button>
-            </div>
-            <form id="addUserForm" onsubmit="createUser(event)">
-                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem;">
-                    <div>
-                        <label for="newUserName" style="display: block; margin-bottom: 0.4rem; color: var(--text-secondary); font-size: 0.9rem;">Full Name</label>
-                        <input id="newUserName" type="text" class="input-field" required style="width: 100%; padding: 0.7rem 0.9rem;" autocomplete="off">
-                    </div>
-                    <div>
-                        <label for="newUserEmail" style="display: block; margin-bottom: 0.4rem; color: var(--text-secondary); font-size: 0.9rem;">Email</label>
-                        <input id="newUserEmail" type="email" class="input-field" required style="width: 100%; padding: 0.7rem 0.9rem;" autocomplete="off">
-                    </div>
-                    <div>
-                        <label for="newUserPassword" style="display: block; margin-bottom: 0.4rem; color: var(--text-secondary); font-size: 0.9rem;">Temporary Password</label>
-                        <input id="newUserPassword" type="password" class="input-field" required minlength="8" style="width: 100%; padding: 0.7rem 0.9rem;" autocomplete="new-password">
-                    </div>
-                    <div>
-                        <label for="newUserRole" style="display: block; margin-bottom: 0.4rem; color: var(--text-secondary); font-size: 0.9rem;">Role</label>
-                        <select id="newUserRole" class="input-field" style="width: 100%; padding: 0.7rem 0.9rem;">
-                            <option value="user">User</option>
-                            <option value="moderator">Moderator</option>
-                            <option value="admin">Admin</option>
-                        </select>
-                    </div>
-                    <div>
-                        <label for="newUserStatus" style="display: block; margin-bottom: 0.4rem; color: var(--text-secondary); font-size: 0.9rem;">Status</label>
-                        <select id="newUserStatus" class="input-field" style="width: 100%; padding: 0.7rem 0.9rem;">
-                            <option value="active">Active</option>
-                            <option value="pending">Pending</option>
-                            <option value="suspended">Suspended</option>
-                        </select>
-                    </div>
-                </div>
-                <p style="margin: 0.75rem 0 0; font-size: 0.8rem; color: var(--text-muted);">Password must be 8+ characters with an uppercase letter, a number and a special character.</p>
-                <div id="addUserStatus" role="status" style="margin-top: 0.75rem; color: var(--text-secondary);"></div>
-                <div style="margin-top: 1.25rem; display: flex; gap: 0.75rem; flex-wrap: wrap;">
-                    <button type="submit" class="btn btn-primary"><i class="fas fa-user-plus"></i> Create User</button>
-                </div>
-            </form>
         </div>
         <div class="card-3d">
-            <div class="table-scroll" style="overflow-x: auto;">
+            <div style="overflow-x: auto;">
                 <table class="data-table">
                     <thead>
                         <tr>
@@ -182,75 +181,121 @@
                     </tbody>
                 </table>
             </div>
-            <div id="usersPagination" style="display: flex; justify-content: space-between; align-items: center; padding: 1rem 1.5rem; gap: 1rem; flex-wrap: wrap;"></div>
         </div>
     </main>
     <script>
+        document.addEventListener('DOMContentLoaded', async () => {
+            await fetchUsers();
+        });
         let currentPage = 1;
-        let totalPages = 1;
         let searchQuery = '';
 
-        function setUsersStatus(message, isError) {
-            const el = document.getElementById('usersStatus');
-            if (!el) return;
-            el.textContent = message || '';
-            el.style.color = isError ? 'var(--risk-extreme)' : 'var(--text-secondary)';
-        }
-
-        async function fetchUsers(page) {
-            if (typeof page === 'number') currentPage = page;
-            const tbody = document.getElementById('usersTableBody');
-            const searchInput = document.getElementById('userSearch');
-            searchQuery = searchInput ? searchInput.value.trim() : searchQuery;
-            if (tbody) {
-                tbody.innerHTML = '<tr><td colspan="9" style="text-align:center;padding:2rem;color:var(--text-muted);">Loading users...</td></tr>';
-            }
+        // Fetch users from database
+        async function fetchUsers() {
             try {
-                let url = `/api/admin/users?page=${currentPage}`;
-                if (searchQuery) url += '&search=' + encodeURIComponent(searchQuery);
-                const data = await DGData.api(url);
-                totalPages = Math.max(1, Number(data.total_pages || 1));
-                if (currentPage > totalPages) {
-                    currentPage = totalPages;
-                    return fetchUsers(currentPage);
-                }
+                const url = searchQuery 
+                    ? `/api/admin/users?page=${currentPage}&search=${encodeURIComponent(searchQuery)}`
+                    : `/api/admin/users?page=${currentPage}`;
+                
+                const response = await fetch(url, {
+                    headers: {
+                        'Authorization': `Bearer ${localStorage.getItem('auth_token')}`
+                    }
+                });
+                const data = await response.json();
+                
                 renderUsers(data.users || []);
-                renderPagination(Number(data.total_users || 0));
-                const total = Number(data.total_users || 0);
-                setUsersStatus(`Showing page ${currentPage} of ${totalPages} · ${total} user${total === 1 ? '' : 's'} total.`, false);
             } catch (error) {
-                setUsersStatus('Could not load users: ' + error.message, true);
-                if (tbody) {
-                    tbody.innerHTML = `<tr><td colspan="9" style="text-align:center;padding:2rem;color:var(--risk-extreme);">${DGData.escapeHtml(error.message)}</td></tr>`;
-                }
+                console.error('Error fetching users:', error);
+                document.getElementById('usersTableBody').innerHTML = `
+                    <tr>
+                        <td colspan="7" style="text-align: center; padding: 2rem; color: var(--risk-extreme);">
+                            <i class="fas fa-exclamation-triangle"></i>
+                            <p style="margin-top: 0.5rem;">Error loading users. Make sure backend is running.</p>
+                        </td>
+                    </tr>
+                `;
             }
         }
 
-        function renderPagination(totalUsers) {
-            const box = document.getElementById('usersPagination');
-            if (!box) return;
-            if (totalPages <= 1) {
-                box.innerHTML = `<span style="color: var(--text-muted); font-size: 0.85rem;">${totalUsers} user${totalUsers === 1 ? '' : 's'}</span>`;
+        // Render users table
+        function renderUsers(users) {
+            const tbody = document.getElementById('usersTableBody');
+            
+            if (users.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="9" style="text-align: center; padding: 2rem; color: var(--text-muted);">
+                            No users found
+                        </td>
+                    </tr>
+                `;
                 return;
             }
-            box.innerHTML = `
-                <button class="btn btn-secondary" ${currentPage <= 1 ? 'disabled' : ''} onclick="fetchUsers(${currentPage - 1})"><i class="fas fa-chevron-left"></i> Previous</button>
-                <span style="color: var(--text-muted); font-size: 0.85rem;">Page ${currentPage} of ${totalPages} · ${totalUsers} user${totalUsers === 1 ? '' : 's'}</span>
-                <button class="btn btn-secondary" ${currentPage >= totalPages ? 'disabled' : ''} onclick="fetchUsers(${currentPage + 1})">Next <i class="fas fa-chevron-right"></i></button>`;
+
+            tbody.innerHTML = users.map(user => {
+                const initials = getInitials(user.name);
+                const roleClass = user.role === 'admin' ? 'critical' : 'active';
+                const statusClass = user.status === 'active' ? 'active' : 'inactive';
+                const joinedDate = user.created_at ? new Date(user.created_at).toLocaleDateString() : 'N/A';
+                const lastActive = user.last_active ? formatLastActive(user.last_active) : 'Never';
+                
+                // Provider icon and color
+                let providerIcon = 'fa-user';
+                let providerColor = 'var(--text-muted)';
+                let providerName = user.provider || 'local';
+                if (user.provider === 'google') {
+                    providerIcon = 'fa-google';
+                    providerColor = '#4285F4';
+                } else if (user.provider === 'github') {
+                    providerIcon = 'fa-github';
+                    providerColor = '#fff';
+                }
+
+                return `
+                    <tr>
+                        <td>
+                            <div style="display: flex; align-items: center; gap: 0.75rem;">
+                                <div style="width: 32px; height: 32px; background: var(--gradient-primary); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 0.8rem; font-weight: 700;">
+                                    ${initials}
+                                </div>
+                                <span>${user.name}</span>
+                            </div>
+                        </td>
+                        <td>${user.email}</td>
+                        <td><i class="fas ${providerIcon}" style="color: ${providerColor}; margin-right: 0.5rem;"></i>${providerName}</td>
+                        <td style="font-family: monospace; font-size: 0.85rem;">${user.ip_address || '-'}</td>
+                        <td><span class="status-badge ${roleClass}">${user.role || 'user'}</span></td>
+                        <td>${joinedDate}</td>
+                        <td>${lastActive}</td>
+                        <td><span class="status-badge ${statusClass}">${user.status || 'active'}</span></td>
+                        <td>
+                            <button class="btn btn-secondary" style="padding: 0.5rem 1rem;" onclick="editUser(${user.id})">
+                                <i class="fas fa-edit"></i> Edit
+                            </button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
         }
 
+        // Get initials from name
         function getInitials(name) {
             if (!name) return '??';
-            const parts = String(name).trim().split(/\s+/);
-            if (parts.length >= 2) return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
-            return String(name).substring(0, 2).toUpperCase();
+            const parts = name.split(' ');
+            if (parts.length >= 2) {
+                return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+            }
+            return name.substring(0, 2).toUpperCase();
         }
 
+        // Format last active time
         function formatLastActive(dateStr) {
             const date = new Date(dateStr);
-            if (isNaN(date.getTime())) return 'Never';
-            const diff = Date.now() - date.getTime();
+            const now = new Date();
+            const diff = now - date;
             const hours = Math.floor(diff / (1000 * 60 * 60));
+            
             if (hours < 1) return 'Just now';
             if (hours < 24) return `${hours} hours ago`;
             const days = Math.floor(hours / 24);
@@ -258,114 +303,111 @@
             return date.toLocaleDateString();
         }
 
-        function renderUsers(users) {
-            const tbody = document.getElementById('usersTableBody');
-            if (!tbody) return;
-            const esc = DGData.escapeHtml;
-            if (!users.length) {
-                tbody.innerHTML = '<tr><td colspan="9" style="text-align:center;padding:2rem;color:var(--text-muted);">No users found</td></tr>';
-                return;
-            }
-            tbody.innerHTML = users.map(user => {
-                const initials = getInitials(user.name);
-                const roleClass = user.role === 'admin' ? 'critical' : user.role === 'moderator' ? 'moderate' : 'active';
-                const statusClass = user.status === 'active' ? 'active' : 'pending';
-                const joinedDate = user.created_at ? new Date(user.created_at).toLocaleDateString() : 'N/A';
-                const lastActive = user.last_active ? formatLastActive(user.last_active) : 'Never';
-                const provider = user.provider || 'local';
-                let providerIcon = 'fa-user';
-                let providerColor = 'var(--text-muted)';
-                if (provider === 'google') { providerIcon = 'fa-google'; providerColor = '#4285F4'; }
-                else if (provider === 'github') { providerIcon = 'fa-github'; providerColor = '#24292f'; }
-                return `
-                    <tr>
-                        <td><div style="display: flex; align-items: center; gap: 0.75rem;">
-                            <div style="width: 32px; height: 32px; background: var(--gradient-primary); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 0.8rem; font-weight: 700;">${esc(initials)}</div>
-                            <span>${esc(user.name || 'Unnamed user')}</span>
-                        </div></td>
-                        <td>${esc(user.email || '')}</td>
-                        <td><i class="fas ${providerIcon}" style="color: ${providerColor}; margin-right: 0.5rem;"></i>${esc(provider)}</td>
-                        <td style="font-family: monospace; font-size: 0.85rem;">${esc(user.ip_address || '-')}</td>
-                        <td><span class="status-badge ${roleClass}">${esc(user.role || 'user')}</span></td>
-                        <td>${esc(joinedDate)}</td>
-                        <td>${esc(lastActive)}</td>
-                        <td><span class="status-badge ${statusClass}">${esc(user.status || 'unknown')}</span></td>
-                        <td><button class="btn btn-secondary" style="padding: 0.5rem 1rem;" onclick="editUser(${Number(user.id)})"><i class="fas fa-edit"></i> Edit</button></td>
-                    </tr>`;
-            }).join('');
+        let editingUserId = null;
+
+        function openEditModal(user) {
+            editingUserId = user.id;
+            document.getElementById('editUserId').value = user.id;
+            document.getElementById('editName').value = user.name || '';
+            document.getElementById('editEmail').value = user.email || '';
+            document.getElementById('editRole').value = (user.role || 'user').toLowerCase();
+            document.getElementById('editStatus').value = (user.status || 'active').toLowerCase();
+            document.getElementById('editUserMeta').textContent = `ID #${user.id} ? ${user.provider || 'local'} ? ${user.ip_address || 'no IP'}`;
+            document.getElementById('editUserModal').style.display = 'flex';
         }
 
-        function editUser(userId) {
-            window.location.href = `edit-user.html?id=${encodeURIComponent(userId)}`;
+        function closeEditModal() {
+            editingUserId = null;
+            document.getElementById('editUserModal').style.display = 'none';
+            document.getElementById('editUserForm').reset();
         }
 
-        function toggleAddUserForm(show) {
-            const card = document.getElementById('addUserCard');
-            if (!card) return;
-            const visible = typeof show === 'boolean' ? show : card.style.display === 'none';
-            card.style.display = visible ? 'block' : 'none';
-            if (!visible) {
-                const form = document.getElementById('addUserForm');
-                if (form) form.reset();
-                const status = document.getElementById('addUserStatus');
-                if (status) status.textContent = '';
-            }
-        }
-
-        async function createUser(event) {
-            event.preventDefault();
-            const status = document.getElementById('addUserStatus');
-            const payload = {
-                name: document.getElementById('newUserName').value.trim(),
-                email: document.getElementById('newUserEmail').value.trim(),
-                password: document.getElementById('newUserPassword').value,
-                role: document.getElementById('newUserRole').value,
-                status: document.getElementById('newUserStatus').value
-            };
-            if (status) { status.textContent = 'Creating user...'; status.style.color = 'var(--text-secondary)'; }
+        async function editUser(userId) {
+            const token = localStorage.getItem('auth_token');
+            if (!token) { window.location.href = 'admin-login.html'; return; }
             try {
-                const data = await DGData.api('/api/admin/users', {
-                    method: 'POST',
+                const res = await fetch(`/api/admin/users/${userId}`, { headers: { 'Authorization': `Bearer ${token}` } });
+                const data = await res.json();
+                const u = data.user;
+                if (!u) { alert('User not found'); return; }
+                openEditModal(u);
+            } catch (e) { alert('User load failed'); }
+        }
+
+        async function saveUserEdit(event) {
+            event.preventDefault();
+            const token = localStorage.getItem('auth_token');
+            if (!token) { window.location.href = 'admin-login.html'; return; }
+            if (!editingUserId) return;
+            const payload = {
+                name: document.getElementById('editName').value.trim(),
+                email: document.getElementById('editEmail').value.trim(),
+                role: document.getElementById('editRole').value,
+                status: document.getElementById('editStatus').value
+            };
+            const btn = document.getElementById('saveUserBtn');
+            btn.disabled = true; btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Saving...';
+            try {
+                const upd = await fetch(`/api/admin/users/${editingUserId}`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
                     body: JSON.stringify(payload)
                 });
-                if (status) {
-                    status.textContent = `Created ${data.user && data.user.email ? data.user.email : payload.email}.`;
-                    status.style.color = 'var(--risk-low)';
-                }
-                const form = document.getElementById('addUserForm');
-                if (form) form.reset();
-                await fetchUsers(1);
-            } catch (error) {
-                if (status) { status.textContent = 'Could not create user: ' + error.message; status.style.color = 'var(--risk-extreme)'; }
+                const out = await upd.json();
+                if (!upd.ok || !out.success) { alert(out.message || out.detail || 'Update failed'); return; }
+                closeEditModal();
+                fetchUsers();
+            } catch (e) {
+                alert('Update failed');
+            } finally {
+                btn.disabled = false; btn.innerHTML = '<i class="fas fa-save"></i> Save Changes';
             }
         }
 
-        if (AuthManager.checkAdminAuth()) {
-            document.addEventListener('DOMContentLoaded', () => {
-                fetchUsers(1);
-                const searchInput = document.getElementById('userSearch');
-                if (searchInput) {
-                    let timer = null;
-                    searchInput.addEventListener('input', () => {
-                        clearTimeout(timer);
-                        timer = setTimeout(() => fetchUsers(1), 350);
-                    });
-                    searchInput.addEventListener('keydown', (e) => {
-                        if (e.key === 'Enter') { e.preventDefault(); fetchUsers(1); }
-                    });
-                }
-            });
-        }
+        // Search functionality
+        document.querySelector('input[placeholder="Search users..."]').addEventListener('input', (e) => {
+            searchQuery = e.target.value;
+            currentPage = 1;
+            fetchUsers();
+        });
 
+        document.getElementById('editUserModal').addEventListener('click', (e) => {
+            if (e.target.id === 'editUserModal') closeEditModal();
+        });
+
+        // Load users on page load
+        // fetchUsers(); (already called in DOMContentLoaded)
+
+        function toggleUserMenu() {
+            const dropdown = document.getElementById('userDropdown');
+            if (dropdown) dropdown.style.display = dropdown.style.display === 'none' ? 'block' : 'none';
+        }
+        function toggleNotifications() {
+            const dropdown = document.getElementById('notifDropdown');
+            const badge = document.getElementById('notifBadge');
+            if (dropdown) {
+                if (dropdown.style.display === 'none' || dropdown.style.display === '') {
+                    dropdown.style.display = 'block';
+                    badge.style.display = 'none';
+                } else {
+                    dropdown.style.display = 'none';
+                }
+            }
+        }
         function logout() {
             if (confirm('Are you sure you want to logout?')) {
-                AuthManager.logout();
+                localStorage.removeItem('auth_token');
+                localStorage.removeItem('user_data');
+                localStorage.removeItem('adminToken');
+                localStorage.removeItem('adminUser');
+                sessionStorage.clear();
+                window.location.href = 'admin-login.html';
             }
         }
     </script>
-    <script src="../js/mobile-nav.js"></script>
-    <script src="../js/pwa.js"></script>
-    <script src="../js/ui.js"></script>
+    <script src="../js/mobile-nav.js?v=20261221a"></script>
+    <script src="../js/pwa.js?v=20261221a"></script>
+    <script src="../js/ui.js?v=20261221a"></script>
 </body>
 
 </html>

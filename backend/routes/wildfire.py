@@ -18,6 +18,7 @@ from fastapi.concurrency import run_in_threadpool
 
 from services.wildfire_satellite import (
     SatelliteUpstreamError,
+    ensure_pakistan_coordinates,
     fetch_active_fire_events,
     fetch_imagery_patch,
     geocode_place,
@@ -56,8 +57,9 @@ async def get_satellite_patch(
     patch_km: float = Query(2.5, description="Patch width in kilometres (0.5-20)"),
     zoom: Optional[int] = Query(None, description="Optional XYZ zoom override (8-18)"),
 ):
-    """Fetch a live satellite image patch (Esri World Imagery) for a location."""
+    """Fetch a live satellite image patch (Esri World Imagery) for a location in Pakistan."""
     try:
+        lat, lon = ensure_pakistan_coordinates(lat, lon)
         patch = await run_in_threadpool(
             fetch_imagery_patch, lat=lat, lon=lon, patch_km=patch_km, zoom=zoom
         )
@@ -120,10 +122,10 @@ async def geocode(q: str = Query(..., min_length=2, max_length=120)):
 
 @router.get("/events")
 async def get_fire_events(
-    limit: int = Query(20, ge=1, le=50),
-    days: int = Query(60, ge=1, le=365),
+    limit: int = Query(50, ge=1, le=100),
+    days: int = Query(2, ge=1, le=10),
 ):
-    """Recently detected wildfire events from NASA EONET in Pakistan (for map markers)."""
+    """Live active fire hotspots for Pakistan from NASA FIRMS (fallback: EONET)."""
     try:
         payload = await run_in_threadpool(fetch_active_fire_events, limit=limit, days=days)
     except ValueError as exc:
@@ -162,7 +164,16 @@ async def predict(
         )
 
     context = None
-    if latitude is not None and longitude is not None:
+    if latitude is not None or longitude is not None:
+        if latitude is None or longitude is None:
+            raise HTTPException(
+                status_code=422,
+                detail="Provide both latitude and longitude, or neither.",
+            )
+        try:
+            latitude, longitude = ensure_pakistan_coordinates(latitude, longitude)
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
         context = {
             "latitude": latitude,
             "longitude": longitude,

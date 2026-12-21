@@ -4,14 +4,13 @@
 <head>
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<script src="../js/zoom-lock.js"></script>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <!-- NO-CACHE METATAGS -->
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
     <meta http-equiv="Pragma" content="no-cache">
     <meta http-equiv="Expires" content="0">
     <title>System Logs - DisasterGuard Admin</title>
-    <link rel="stylesheet" href="../css/styles.css">
+    <link rel="stylesheet" href="../css/styles.css?v=20261221a">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
         rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
@@ -19,19 +18,17 @@
     <script>
         // No localStorage clearing - we need the auth token!
     </script>
-    <script src="../js/location.js"></script>
-    <script src="../js/api-config.js"></script>
-    <script src="../js/live-data.js"></script>
-    <script src="../js/main.js"></script>
-    <link rel="stylesheet" href="../css/theme.css">
-    <link rel="stylesheet" href="../css/responsive.css">
+    <script src="../js/location.js?v=20261221a"></script>
+    <script src="../js/api-config.js?v=20261221a"></script>
+    <link rel="stylesheet" href="../css/theme.css?v=20261221a">
+    <link rel="stylesheet" href="../css/responsive.css?v=20261221a">
     <meta name="theme-color" content="#0A4A9C">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="apple-mobile-web-app-title" content="DisasterGuard">
     <meta name="application-name" content="DisasterGuard">
-    <link rel="manifest" href="../manifest.webmanifest">
+    <link rel="manifest" href="../manifest.webmanifest?v=20261221a">
     <link rel="apple-touch-icon" href="../assets/icons/apple-touch-icon.png">
     <link rel="icon" type="image/png" sizes="32x32" href="../assets/icons/favicon-32.png">
     <link rel="apple-touch-startup-image" href="/assets/splash/splash-320x568@2x.png" media="screen and (device-width: 320px) and (device-height: 568px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)">
@@ -53,7 +50,7 @@
     <div class="bg-grid"></div>
     <nav class="navbar">
         <div class="navbar-content">
-            <a href="../index.html" class="logo"><img src="../assets/logo-mark.png" alt="" class="logo-mark" aria-hidden="true"> <span class="logo-word">Disaster<span class="logo-word-accent">Guard</span></span> <span
+            <a href="dashboard.html" class="logo"><img src="../assets/logo-mark.png" alt="" class="logo-mark" aria-hidden="true"> <span class="logo-word">Disaster<span class="logo-word-accent">Guard</span></span> <span
                     style="font-size: 0.6em; background: #72B995; padding: 0.25rem 0.5rem; border-radius: 4px; margin-left: 0.5rem;color: #fff !important;font-weight: 700;letter-spacing: 0.5px;-webkit-text-fill-color: #fff !important;">ADMIN</span>
             </a>
             <div style="display: flex; align-items: center; gap: 1.5rem;">
@@ -81,6 +78,7 @@
                 <li><a href="models.html"><i class="fas fa-brain"></i> Model Management</a></li>
                 <li><a href="config.html"><i class="fas fa-cog"></i> Alert Config</a></li>
                 <li><a href="logs.html" class="active"><i class="fas fa-file-alt"></i> System Logs</a></li>
+                <li><a href="../pages/api-dashboard.html"><i class="fas fa-flask" style="color: var(--accent-secondary);"></i> Demo Requests</a></li>
             </ul>
         </div>
         <div class="sidebar-section">
@@ -92,6 +90,7 @@
         <div class="sidebar-section">
             <p class="sidebar-title">Quick Actions</p>
             <ul class="sidebar-menu">
+                <li><a href="api-dashboard.html"><i class="fas fa-plug" style="color: var(--accent-secondary);"></i> Demo Requests</a></li>
                 <li><a href="../dashboard.html"><i class="fas fa-user"></i> User View</a></li>
                 <li><a href="#" onclick="logout()"><i class="fas fa-sign-out-alt"></i> Logout</a></li>
             </ul>
@@ -102,7 +101,7 @@
             <div>
                 <h1 style="font-size: 2rem; font-weight: 800; margin-bottom: 0.5rem;"><i class="fas fa-file-alt"
                         style="color: var(--accent-primary); margin-right: 0.75rem;"></i>System Logs</h1>
-                <p style="color: var(--text-secondary);">Audit trail of system and account actions stored in PostgreSQL</p>
+                <p style="color: var(--text-secondary);">Application logs and error tracking</p>
             </div>
         </div>
         <div class="card-3d" style="padding: 1rem;">
@@ -113,79 +112,79 @@
         </div>
     </main>
     <script>
-        let auditLogs = [];
-
-        function formatTime(value) {
-            if (!value) return '--';
-            const d = new Date(value);
-            return isNaN(d.getTime()) ? String(value) : d.toLocaleString();
-        }
-
-        function renderLogs() {
-            const container = document.getElementById('logContainer');
-            if (!container) return;
-            if (!auditLogs.length) {
-                container.innerHTML = '<div style="padding: 1rem; color: var(--text-muted);">No audit events recorded yet.</div>';
-                return;
-            }
-            container.innerHTML = auditLogs.map(log => {
-                const action = String(log.action || 'event');
-                let color = '#0A4A9C';
-                if (/fail|error|denied|deleted|remove/i.test(action)) color = '#B85F5F';
-                else if (/warn|pending|locked/i.test(action)) color = '#A9792F';
-                const details = log.details ? ' · ' + log.details : '';
-                const actor = log.user_email ? ' (' + log.user_email + ')' : '';
-                const ip = log.ip_address ? ' ip=' + log.ip_address : '';
-                return `<div style="margin-bottom: 0.5rem; color: ${color}; overflow-wrap: anywhere;">[${DGData.escapeHtml(formatTime(log.created_at))}] [${DGData.escapeHtml(action.toUpperCase())}]${DGData.escapeHtml(actor)}${DGData.escapeHtml(details)}${DGData.escapeHtml(ip)}</div>`;
-            }).join('');
-        }
+        const token = localStorage.getItem('auth_token');
+        if (!token) { window.location.href = 'admin-login.html'; }
+        const headers = token ? { 'Authorization': `Bearer ${token}` } : {};
+        let lastLogs = [];
+        function esc(v){ return String(v ?? '').replace(/[&<>"']/g, m=>({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m])); }
 
         async function refreshLogs() {
             const container = document.getElementById('logContainer');
-            if (container) container.innerHTML = '<div style="padding: 1rem; color: var(--text-muted);">Loading audit logs...</div>';
             try {
-                const data = await DGData.api('/api/admin/logs?limit=200');
-                auditLogs = data.logs || [];
-                renderLogs();
-            } catch (error) {
-                if (container) container.innerHTML = `<div style="padding: 1rem; color: var(--risk-extreme);">${DGData.escapeHtml(error.message)}</div>`;
+                const res = await fetch('/api/admin/logs?limit=100', { headers });
+                const data = await res.json();
+                if (!res.ok || !data.success) throw new Error(data.detail || data.message || 'Logs unavailable');
+                lastLogs = data.logs || [];
+                if (!lastLogs.length) {
+                    container.innerHTML = '<div style="color:#5E7691;">No activity logs yet. Predictions/users activity will appear here.</div>';
+                    return;
+                }
+                container.innerHTML = lastLogs.map(log => {
+                    const level = log.level || 'INFO';
+                    let color = '#0A4A9C';
+                    if (level === 'WARN') color = '#A9792F';
+                    if (level === 'ERROR') color = '#B85F5F';
+                    const time = log.time ? new Date(log.time).toLocaleString() : '--';
+                    return `<div style="margin-bottom:0.5rem;color:${color};">[${esc(time)}] [${esc(level)}] [${esc(log.source||'System')}] ${esc(log.message||'')}</div>`;
+                }).join('');
+            } catch (e) {
+                container.innerHTML = `<div style="color:#B85F5F;">Failed to load live logs: ${esc(e.message || e)}</div>`;
             }
         }
 
         function exportLogs() {
-            if (!auditLogs.length) {
-                alert('No audit logs to export.');
-                return;
-            }
-            const rows = [['Timestamp', 'Action', 'User', 'Details', 'IP Address']];
-            auditLogs.forEach(log => rows.push([
-                log.created_at || '', log.action || '', log.user_email || '', log.details || '', log.ip_address || ''
-            ]));
-            const csv = rows.map(row => row.map(v => '"' + String(v).replace(/"/g, '""') + '"').join(',')).join('\r\n');
-            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-            const url = URL.createObjectURL(blob);
+            const text = lastLogs.map(l => `[${l.time}] [${l.level}] [${l.source}] ${l.message}`).join('\n');
+            const blob = new Blob([text || 'No logs'], { type: 'text/plain' });
             const a = document.createElement('a');
-            a.href = url;
-            a.download = `disasterguard-audit-logs-${new Date().toISOString().slice(0, 10)}.csv`;
-            document.body.appendChild(a);
+            a.href = URL.createObjectURL(blob);
+            a.download = 'disasterguard-admin-logs.txt';
             a.click();
-            a.remove();
-            setTimeout(() => URL.revokeObjectURL(url), 1000);
+            URL.revokeObjectURL(a.href);
         }
 
-        if (AuthManager.checkAdminAuth()) {
-            document.addEventListener('DOMContentLoaded', refreshLogs);
-        }
+        refreshLogs();
+        setInterval(refreshLogs, 15000);
 
+        function toggleUserMenu() {
+            const dropdown = document.getElementById('userDropdown');
+            if (dropdown) dropdown.style.display = dropdown.style.display === 'none' ? 'block' : 'none';
+        }
+        function toggleNotifications() {
+            const dropdown = document.getElementById('notifDropdown');
+            const badge = document.getElementById('notifBadge');
+            if (dropdown) {
+                if (dropdown.style.display === 'none' || dropdown.style.display === '') {
+                    dropdown.style.display = 'block';
+                    badge.style.display = 'none';
+                } else {
+                    dropdown.style.display = 'none';
+                }
+            }
+        }
         function logout() {
             if (confirm('Are you sure you want to logout?')) {
-                AuthManager.logout();
+                localStorage.removeItem('auth_token');
+                localStorage.removeItem('user_data');
+                localStorage.removeItem('adminToken');
+                localStorage.removeItem('adminUser');
+                sessionStorage.clear();
+                window.location.href = 'admin-login.html';
             }
         }
     </script>
-    <script src="../js/mobile-nav.js"></script>
-    <script src="../js/pwa.js"></script>
-    <script src="../js/ui.js"></script>
+    <script src="../js/mobile-nav.js?v=20261221a"></script>
+    <script src="../js/pwa.js?v=20261221a"></script>
+    <script src="../js/ui.js?v=20261221a"></script>
 </body>
 
 </html>

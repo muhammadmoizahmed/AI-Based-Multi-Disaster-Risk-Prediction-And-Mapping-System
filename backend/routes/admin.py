@@ -1,115 +1,80 @@
-"""Admin routes for user management, monitoring, logs and configuration."""
-
-from __future__ import annotations
-
-import time
+"""
+Admin routes for user management and live system monitoring.
+"""
+import os
+from datetime import datetime, timezone
+from time import perf_counter
 from typing import Optional
 
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, Request
 
-from database.db_app_data import (
-    DEFAULT_CONFIG,
-    add_moderator,
-    get_admin_metrics,
-    get_audit_logs,
-    get_config,
-    get_moderators,
-    log_action,
-    remove_moderator,
-    save_config,
-)
-from database.db_config import test_connection
+from database.db_config import USE_SQLITE, get_db_connection
 from database.db_users import (
-    delete_user,
     get_all_users,
-    create_user,
-    get_user_by_email,
     get_user_by_id,
-    search_users,
     update_user,
+    delete_user,
+    search_users,
+    get_user_count,
+    get_user_by_email,
 )
-from services.gemini_service import GEMINI_API_KEY
-from services.email_service import SMTP_EMAIL, SMTP_PASSWORD
-from services.weather_service import is_api_key_configured
 from utils.dependencies import admin_only
-from utils.security import verify_password
+
 
 router = APIRouter(prefix="/api/admin", tags=["Admin"])
 
 
-def _strength_error(password: str) -> Optional[str]:
-    if len(password) < 8:
-        return "Password must be at least 8 characters long"
-    if not any(ch.isupper() for ch in password):
-        return "Password must include at least one uppercase letter"
-    if not any(ch.isdigit() for ch in password):
-        return "Password must include at least one number"
-    if not any(not ch.isalnum() for ch in password):
-        return "Password must include at least one special character"
-    return None
+def _utc_now() -> str:
+    return datetime.now(timezone.utc).isoformat()
 
 
-# ---------------------------------------------------------------------------
-# Users
-# ---------------------------------------------------------------------------
+def _count_table(cursor, table: str) -> int:
+    try:
+        cursor.execute(f"SELECT COUNT(*) FROM {table}")
+        row = cursor.fetchone()
+        if row is None:
+            return 0
+        return int(row[0] if not isinstance(row, dict) else list(row.values())[0])
+    except Exception:
+        return 0
 
-_VALID_ROLES = {"user", "moderator", "admin"}
-_VALID_STATUSES = {"active", "pending", "suspended"}
 
-
-@router.post("/users")
-async def admin_create_user(
-    payload: dict,
-    request: Request,
-    current_user: dict = Depends(admin_only),
-):
-    name = str(payload.get("name") or "").strip()
-    email = str(payload.get("email") or "").strip()
-    password = str(payload.get("password") or "")
-    role = str(payload.get("role") or "user").strip()
-    status = str(payload.get("status") or "active").strip()
-
-    if not name:
-        raise HTTPException(status_code=400, detail="Name is required")
-    if "@" not in email:
-        raise HTTPException(status_code=400, detail="A valid email address is required")
-    if role not in _VALID_ROLES:
-        raise HTTPException(status_code=400, detail="Invalid role")
-    if status not in _VALID_STATUSES:
-        raise HTTPException(status_code=400, detail="Invalid status")
-    if get_user_by_email(email):
-        raise HTTPException(status_code=409, detail="An account with this email already exists")
-    error = _strength_error(password)
-    if error:
-        raise HTTPException(status_code=400, detail=error)
-
-    created = create_user(
-        name=name,
-        email=email,
-        password=password,
-        role=role,
-        phone=str(payload.get("phone") or "").strip(),
-        location=str(payload.get("location") or "").strip(),
-        ip_address=request.client.host if request.client else "",
-        provider="local",
-        status=status,
-    )
-    if not created:
-        raise HTTPException(status_code=500, detail="Could not create user")
-    log_action(current_user, "user_created", f"email={email} role={role}")
-    created_row = get_user_by_email(email) or {}
-    user = get_user_by_id(created_row.get("id")) if created_row.get("id") else created_row
-    user = user or {}
-    user.pop("password", None)
-    return {"success": True, "user": user}
+def _recent_predictions(limit: int = 5) -> list[dict]:
+    rows: list[dict] = []
+    with get_db_connection() as conn:
+        if not conn:
+            return rows
+        cursor = conn.cursor()
+        for table, label in (("wildfire_predictions", "Wildfire"), ("earthquake_predictions", "Earthquake")):
+            try:
+                q = (
+                    f"SELECT id, probability, predicted, prediction_timestamp, '{label}' AS type FROM {table} ORDER BY id DESC LIMIT ?"
+                    if USE_SQLITE
+                    else f"SELECT id, probability, predicted, prediction_timestamp, '{label}' AS type FROM {table} ORDER BY id DESC LIMIT %s"
+                )
+                cursor.execute(q, (limit,))
+                for row in cursor.fetchall():
+                    item = dict(row)
+                    rows.append({
+                        "id": item.get("id"),
+                        "type": item.get("type"),
+                        "probability": item.get("probability"),
+                        "predicted": bool(item.get("predicted")),
+                        "timestamp": str(item.get("prediction_timestamp") or ""),
+                    })
+            except Exception:
+                pass
+    rows.sort(key=lambda r: r.get("timestamp", ""), reverse=True)
+    return rows[:limit]
 
 
 @router.get("/users")
 async def get_admin_users(page: int = 1, search: Optional[str] = None, current_user: dict = Depends(admin_only)):
     try:
-        page = max(1, page)
-        query = (search or "").strip()
-        users = search_users(query) if query else get_all_users()
+        if search:
+            users = search_users(search)
+        else:
+            users = get_all_users()
 
         items_per_page = 10
         start = (page - 1) * items_per_page
@@ -120,252 +85,281 @@ async def get_admin_users(page: int = 1, search: Optional[str] = None, current_u
             "users": paginated_users,
             "total_users": len(users),
             "current_page": page,
-            "total_pages": max(1, (len(users) + items_per_page - 1) // items_per_page),
+            "total_pages": (len(users) + items_per_page - 1) // items_per_page
         }
     except Exception as e:
+        print(f"Error fetching users: {e}")
         return {"success": False, "message": str(e), "users": []}
 
 
 @router.get("/users/{user_id}")
 async def get_single_user(user_id: int, current_user: dict = Depends(admin_only)):
-    user = get_user_by_id(user_id)
-    if not user:
-        raise HTTPException(status_code=404, detail="User not found")
-    return {"success": True, "user": user, "protected": user["id"] == current_user.get("id")}
+    try:
+        user = get_user_by_id(user_id)
+        return {"success": True, "user": user}
+    except Exception as e:
+        return {"success": False, "message": str(e)}
 
 
 @router.put("/users/{user_id}")
-async def update_user_route(
-    user_id: int,
-    request: dict,
-    current_user: dict = Depends(admin_only),
-):
-    existing = get_user_by_id(user_id)
-    if not existing:
-        raise HTTPException(status_code=404, detail="User not found")
-
-    role = request.get("role")
-    status = request.get("status")
-    email = request.get("email")
-    if role is not None and role not in _VALID_ROLES:
-        raise HTTPException(status_code=400, detail="Invalid role")
-    if status is not None and status not in _VALID_STATUSES:
-        raise HTTPException(status_code=400, detail="Invalid status")
-    if email is not None and "@" not in str(email):
-        raise HTTPException(status_code=400, detail="A valid email address is required")
-
-    # An admin must not be able to demote or deactivate their own account.
-    if user_id == current_user.get("id"):
-        if role is not None and role != "admin":
-            raise HTTPException(status_code=400, detail="You cannot change your own admin role")
-        if status is not None and status != "active":
-            raise HTTPException(status_code=400, detail="You cannot deactivate your own account")
-
+async def update_user_route(user_id: int, request: dict, current_user: dict = Depends(admin_only)):
     try:
         success = update_user(
             user_id=user_id,
-            name=request.get("name"),
-            email=email,
-            role=role,
-            phone=request.get("phone"),
-            location=request.get("location"),
-            status=status,
+            name=request.get('name'),
+            email=request.get('email'),
+            role=request.get('role'),
+            phone=request.get('phone'),
+            location=request.get('location'),
+            status=request.get('status')
         )
+        return {"success": success}
     except Exception as e:
-        raise HTTPException(status_code=400, detail=str(e))
-    if not success:
-        raise HTTPException(status_code=400, detail="Could not update user. The email may already be in use.")
-    log_action(current_user, "user_updated", f"id={user_id}")
-    return {"success": True, "user": get_user_by_id(user_id)}
+        return {"success": False, "message": str(e)}
 
 
 @router.delete("/users/{user_id}")
 async def delete_user_endpoint(user_id: int, current_user: dict = Depends(admin_only)):
-    if user_id == current_user.get("id"):
-        raise HTTPException(status_code=400, detail="You cannot delete your own account")
-    if not get_user_by_id(user_id):
-        raise HTTPException(status_code=404, detail="User not found")
-    success = delete_user(user_id)
-    if not success:
-        raise HTTPException(status_code=500, detail="Could not delete user")
-    log_action(current_user, "user_deleted", f"id={user_id}")
-    return {"success": True}
+    try:
+        success = delete_user(user_id)
+        return {"success": success}
+    except Exception as e:
+        return {"success": False, "message": str(e)}
 
-
-# ---------------------------------------------------------------------------
-# Dashboard, logs and configuration
-# ---------------------------------------------------------------------------
 
 @router.get("/metrics")
 async def admin_metrics(current_user: dict = Depends(admin_only)):
+    from database.db_app_data import get_admin_metrics
+
     metrics = get_admin_metrics()
     models = {}
     try:
         from services.earthquake_service import model_info as earthquake_model_info
-        models["earthquake"] = {
-            "available": True,
-            "version": earthquake_model_info()["model"]["version"],
-        }
+        models["earthquake"] = {"available": True, "version": earthquake_model_info()["model"]["version"]}
     except Exception as exc:
         models["earthquake"] = {"available": False, "error": type(exc).__name__}
     try:
         from services.flood_lstm_service import model_info as flood_model_info
-        models["flood_lstm"] = {
-            "available": True,
-            "version": flood_model_info()["model"]["version"],
-        }
+        models["flood_lstm"] = {"available": True, "version": flood_model_info()["model"]["version"]}
     except Exception as exc:
         models["flood_lstm"] = {"available": False, "error": type(exc).__name__}
     return {"success": True, **metrics, "models": models}
 
 
-@router.get("/logs")
-async def admin_logs(
-    limit: int = 100,
-    action: Optional[str] = None,
-    current_user: dict = Depends(admin_only),
-):
-    limit = max(1, min(limit, 500))
-    logs = get_audit_logs(limit=limit, action=action)
-    return {"success": True, "count": len(logs), "logs": logs}
+@router.get("/dashboard")
+async def admin_dashboard(current_user: dict = Depends(admin_only)):
+    """Live admin dashboard stats."""
+    try:
+        from services.earthquake_service import model_info as eq_info
+        from services.wildfire_service import model_info as wf_info
+        from services.flood_lstm_service import model_info as flood_info
+    except Exception:
+        eq_info = wf_info = flood_info = lambda: {}
 
-
-@router.get("/config")
-async def admin_get_config(current_user: dict = Depends(admin_only)):
-    config = get_config()
-    return {"success": True, "config": config, "defaults": DEFAULT_CONFIG}
-
-
-@router.put("/config")
-async def admin_save_config(request: dict, current_user: dict = Depends(admin_only)):
-    config = save_config(request)
-    log_action(current_user, "config_updated", ", ".join(sorted(request.keys())))
-    return {"success": True, "config": config}
-
-
-@router.get("/api-monitor")
-async def admin_api_monitor(current_user: dict = Depends(admin_only)):
-    """Real health checks — no simulated latency or invented endpoints."""
-    checks = []
-
-    def record(name: str, endpoint: str, fn):
-        started = time.perf_counter()
+    def safe(fn):
         try:
-            result = fn()
-            if isinstance(result, dict) and result.get("success") is False:
-                raise RuntimeError(result.get("message", "unhealthy"))
-            status = "online"
-            detail = "OK"
-        except Exception as exc:
-            status = "offline"
-            detail = type(exc).__name__
-        latency = int((time.perf_counter() - started) * 1000)
-        checks.append(
-            {
-                "name": name,
-                "endpoint": endpoint,
-                "status": status,
-                "latency_ms": latency,
-                "detail": detail,
-            }
-        )
+            return fn()
+        except Exception as e:
+            return {"error": str(e)}
 
-    record("Database", "/api/db/test", test_connection)
-    record("Earthquake model", "/api/earthquake/model-info", lambda: (
-        __import__("services.earthquake_service", fromlist=["model_info"]).model_info()
-    ))
-    record("Flood LSTM model", "/api/flood-lstm/model-info", lambda: (
-        __import__("services.flood_lstm_service", fromlist=["model_info"]).model_info()
-    ))
-    record("Weather API", "/api/weather/config", lambda: (
-        {"success": is_api_key_configured()}
-    ))
-    record("Gemini AI", "/api/ai/chat", lambda: {"success": bool(GEMINI_API_KEY)})
-    record("Email delivery", "/api/auth/forgot-password", lambda: (
-        {"success": bool(SMTP_EMAIL and SMTP_PASSWORD)}
-    ))
+    earthquake = safe(eq_info)
+    wildfire = safe(wf_info)
+    flood = safe(flood_info)
+
+    user_count = get_user_count()
+    recent_users = get_all_users()[:5]
+
+    prediction_counts = {"earthquake": 0, "wildfire": 0, "flood": 0}
+    with get_db_connection() as conn:
+        if conn:
+            cursor = conn.cursor()
+            prediction_counts["earthquake"] = _count_table(cursor, "earthquake_predictions")
+            prediction_counts["wildfire"] = _count_table(cursor, "wildfire_predictions")
+            # flood may be file/json based
+    prediction_counts["total"] = sum(prediction_counts.values())
 
     return {
         "success": True,
-        "checks": checks,
-        "online": sum(1 for item in checks if item["status"] == "online"),
-        "total": len(checks),
+        "generated_at": _utc_now(),
+        "users": {"total": user_count, "recent": recent_users},
+        "predictions": prediction_counts,
+        "recent_predictions": _recent_predictions(limit=8),
+        "models": {
+            "earthquake": {
+                "status": "active" if not earthquake.get("error") else "unavailable",
+                "version": (earthquake.get("model") or {}).get("version"),
+                "metrics": earthquake.get("metrics") or {},
+            },
+            "wildfire": {
+                "status": "active" if not wildfire.get("error") else "unavailable",
+                "version": (wildfire.get("model") or {}).get("version"),
+                "name": (wildfire.get("model") or {}).get("name"),
+                "metrics": wildfire.get("metrics") or {},
+            },
+            "flood_lstm": {
+                "status": "active" if not flood.get("error") else "unavailable",
+                "version": (flood.get("model") or {}).get("version"),
+                "metrics": flood.get("metrics") or {},
+            },
+        },
     }
 
 
-# ---------------------------------------------------------------------------
-# Password and moderators
-# ---------------------------------------------------------------------------
+@router.get("/models")
+async def admin_models(current_user: dict = Depends(admin_only)):
+    from services.earthquake_service import model_info as eq_info
+    from services.wildfire_service import model_info as wf_info
+    from services.flood_lstm_service import model_info as flood_info
+
+    def safe(fn):
+        try:
+            return {"success": True, **fn()}
+        except Exception as e:
+            return {"success": False, "error": str(e)}
+
+    return {
+        "success": True,
+        "generated_at": _utc_now(),
+        "models": {
+            "earthquake": safe(eq_info),
+            "wildfire_cnn": safe(wf_info),
+            "flood_lstm": safe(flood_info),
+        },
+    }
+
+
+@router.get("/health")
+async def admin_health(current_user: dict = Depends(admin_only)):
+    """Live health checks for internal APIs/services used by admin pages."""
+    from services.earthquake_service import model_info as eq_info
+    from services.wildfire_service import model_info as wf_info
+    from services.flood_lstm_service import model_info as flood_info
+    from services.wildfire_satellite import fetch_active_fire_events
+
+    checks = []
+
+    def check(name, fn):
+        start = perf_counter()
+        try:
+            result = fn()
+            ms = int((perf_counter() - start) * 1000)
+            checks.append({"name": name, "status": "ok", "latency_ms": ms, "detail": result})
+        except Exception as e:
+            ms = int((perf_counter() - start) * 1000)
+            checks.append({"name": name, "status": "error", "latency_ms": ms, "detail": str(e)})
+
+    check("Earthquake model", lambda: (eq_info().get("model") or {}).get("version"))
+    check("Wildfire CNN model", lambda: (wf_info().get("model") or {}).get("version"))
+    check("Flood LSTM model", lambda: (flood_info().get("model") or {}).get("version"))
+    check("NASA FIRMS hotspots", lambda: {"source": fetch_active_fire_events(limit=1, days=1).get("source")})
+
+    # DB check
+    start = perf_counter()
+    try:
+        with get_db_connection() as conn:
+            cursor = conn.cursor()
+            cursor.execute("SELECT 1")
+            cursor.fetchone()
+        checks.append({"name": "Database", "status": "ok", "latency_ms": int((perf_counter()-start)*1000), "detail": "connected"})
+    except Exception as e:
+        checks.append({"name": "Database", "status": "error", "latency_ms": int((perf_counter()-start)*1000), "detail": str(e)})
+
+    ok = sum(1 for c in checks if c["status"] == "ok")
+    return {
+        "success": True,
+        "generated_at": _utc_now(),
+        "summary": {"ok": ok, "total": len(checks), "all_ok": ok == len(checks)},
+        "checks": checks,
+    }
+
+
+@router.get("/logs")
+async def admin_logs(limit: int = 50, current_user: dict = Depends(admin_only)):
+    limit = max(1, min(int(limit), 200))
+    logs = []
+    with get_db_connection() as conn:
+        if conn:
+            cursor = conn.cursor()
+            for table, label in (("wildfire_predictions", "Wildfire prediction"), ("earthquake_predictions", "Earthquake prediction")):
+                try:
+                    q = (f"SELECT id, probability, predicted, prediction_timestamp FROM {table} ORDER BY id DESC LIMIT ?" if USE_SQLITE
+                         else f"SELECT id, probability, predicted, prediction_timestamp FROM {table} ORDER BY id DESC LIMIT %s")
+                    cursor.execute(q, (limit,))
+                    for row in cursor.fetchall():
+                        item = dict(row)
+                        prob = item.get('probability')
+                        logs.append({"time": str(item.get("prediction_timestamp") or ""), "level": "INFO", "source": label,
+                                     "message": f"{label} #{item.get('id')} predicted={bool(item.get('predicted'))} probability={prob}"})
+                except Exception:
+                    pass
+            try:
+                q = ("SELECT id, name, email, role, created_at FROM users ORDER BY id DESC LIMIT ?" if USE_SQLITE
+                     else "SELECT id, name, email, role, created_at FROM users ORDER BY id DESC LIMIT %s")
+                cursor.execute(q, (limit,))
+                for row in cursor.fetchall():
+                    item = dict(row)
+                    logs.append({"time": str(item.get("created_at") or ""), "level": "INFO", "source": "User",
+                                 "message": f"User #{item.get('id')} {item.get('email')} role={item.get('role')} registered"})
+            except Exception:
+                pass
+    logs.sort(key=lambda x: x.get("time", ""), reverse=True)
+    return {"success": True, "count": len(logs[:limit]), "logs": logs[:limit], "generated_at": _utc_now()}
+
+
+CONFIG_PATH = os.path.join(os.path.dirname(__file__), '..', 'data', 'admin_config.json')
+
+
+@router.get("/config")
+async def get_admin_config(current_user: dict = Depends(admin_only)):
+    import json
+    defaults = {
+        "earthquake": {"magnitude_threshold": 4.0, "alert_radius_km": 100, "sensitivity": "medium"},
+        "flood": {"rainfall_threshold_mm": 100, "river_level_threshold_m": 5.0, "sensitivity": "medium"},
+        "wildfire": {"temperature_threshold_c": 35, "wind_speed_threshold_kmh": 25, "sensitivity": "medium"},
+        "firms": {"map_key_configured": bool((os.getenv('FIRMS_MAP_KEY') or os.getenv('firms_map_key'))), "source": os.getenv('FIRMS_SOURCE', 'VIIRS_SNPP_NRT'), "days": int(os.getenv('FIRMS_DAYS', '2'))}
+    }
+    try:
+        if os.path.exists(CONFIG_PATH):
+            with open(CONFIG_PATH, 'r', encoding='utf-8') as f:
+                saved = json.load(f)
+            if isinstance(saved, dict):
+                defaults.update(saved)
+    except Exception:
+        pass
+    return {"success": True, "config": defaults}
+
+
+@router.put("/config")
+async def save_admin_config(request: dict, current_user: dict = Depends(admin_only)):
+    import json
+    os.makedirs(os.path.dirname(CONFIG_PATH), exist_ok=True)
+    with open(CONFIG_PATH, 'w', encoding='utf-8') as f:
+        json.dump(request, f, indent=2)
+    return {"success": True, "message": "Config saved", "config": request}
+
 
 @router.post("/change-password")
-async def admin_change_password(
-    data: dict,
-    request: Request,
-    current_user: dict = Depends(admin_only),
-):
-    # Accept both snake_case and the camelCase payload used by the admin UI.
-    current_password = data.get("current_password") or data.get("currentPassword") or ""
-    new_password = data.get("new_password") or data.get("newPassword") or ""
-    if not verify_password(current_password, current_user.get("password")):
-        raise HTTPException(status_code=400, detail="Current password is incorrect")
-    error = _strength_error(new_password)
-    if error:
-        raise HTTPException(status_code=400, detail=error)
-    if not update_user(email=current_user["email"], password=new_password):
-        raise HTTPException(status_code=500, detail="Could not change password")
-    log_action(
-        current_user,
-        "admin_password_changed",
-        ip_address=request.client.host if request.client else None,
-    )
-    return {"success": True, "message": "Password changed successfully"}
-
-
-@router.get("/moderators")
-async def admin_moderators(current_user: dict = Depends(admin_only)):
-    moderators = get_moderators()
-    return {"success": True, "count": len(moderators), "moderators": moderators}
-
-
-@router.post("/moderators")
-async def admin_add_moderator(
-    request: dict,
-    current_user: dict = Depends(admin_only),
-):
-    email = str(request.get("email") or "").strip()
-    if not email:
-        raise HTTPException(status_code=400, detail="email is required")
-    user = get_user_by_email(email)
-    if not user:
-        password = request.get("password")
-        error = _strength_error(str(password or ""))
-        if error:
-            raise HTTPException(status_code=400, detail=error)
-        created = create_user(
-            name=str(request.get("name") or email.split("@")[0]),
-            email=email,
-            password=password,
-            role="moderator",
-            status="active",
-        )
-        if not created:
-            raise HTTPException(status_code=500, detail="Could not create moderator")
-        log_action(current_user, "moderator_added", email)
-        return {"success": True, "message": "Moderator created", "email": email}
-    if user.get("role") == "admin":
-        raise HTTPException(status_code=400, detail="Admin accounts cannot be converted to moderators")
-    if not add_moderator(email):
-        raise HTTPException(status_code=500, detail="Could not add moderator")
-    log_action(current_user, "moderator_added", email)
-    return {"success": True, "message": "Moderator added", "email": email}
-
-
-@router.delete("/moderators/{user_id}")
-async def admin_remove_moderator(
-    user_id: int,
-    current_user: dict = Depends(admin_only),
-):
-    if not remove_moderator(user_id):
-        raise HTTPException(status_code=404, detail="Moderator not found")
-    log_action(current_user, "moderator_removed", f"id={user_id}")
-    return {"success": True}
+async def admin_change_password(request: dict, current_user: dict = Depends(admin_only)):
+    from utils.security import hash_password
+    current = request.get("current_password") or request.get("currentPassword") or ""
+    new = request.get("new_password") or request.get("newPassword") or ""
+    confirm = request.get("confirm_password") or request.get("confirmPassword") or new
+    if not current or not new:
+        return {"success": False, "message": "Current and new password required"}
+    if new != confirm:
+        return {"success": False, "message": "Passwords do not match"}
+    if len(new) < 8:
+        return {"success": False, "message": "Password must be at least 8 characters"}
+    email = current_user.get("email")
+    stored = get_user_by_email(email)
+    if not stored or hash_password(current) != stored.get("password"):
+        return {"success": False, "message": "Current password is incorrect"}
+    try:
+        with get_db_connection() as conn:
+            cursor = conn.cursor()
+            q = "UPDATE users SET password=? WHERE email=?" if USE_SQLITE else "UPDATE users SET password=%s WHERE email=%s"
+            cursor.execute(q, (hash_password(new), email))
+            conn.commit()
+        return {"success": True, "message": "Password updated"}
+    except Exception as e:
+        return {"success": False, "message": str(e)}

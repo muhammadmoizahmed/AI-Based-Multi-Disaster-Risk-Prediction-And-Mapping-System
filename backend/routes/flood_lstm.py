@@ -3,7 +3,7 @@
 from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel, Field
-from typing import List
+from typing import List, Optional
 
 from services.flood_lstm_service import (
     get_city_history,
@@ -12,6 +12,7 @@ from services.flood_lstm_service import (
     overview,
     predict_by_city_auto,
     predict_sequence,
+    predict_what_if,
 )
 from utils.dependencies import get_optional_user
 
@@ -23,6 +24,12 @@ class SequenceRequest(BaseModel):
         ...,
         description="14 chronological observations, each with 7 numeric features in the trained order.",
     )
+
+
+class FloodWhatIfRequest(BaseModel):
+    rainfall_mm: float = Field(..., ge=0, le=100000)
+    river_level_m: float = Field(..., ge=0, le=100000)
+    month: Optional[int] = Field(None, ge=1, le=12)
 
 
 @router.get("/model-info")
@@ -58,6 +65,19 @@ async def get_overview(
 ):
     try:
         return await run_in_threadpool(overview, limit, live)
+    except Exception as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+
+
+@router.post("/what-if")
+async def predict_flood_what_if(req: FloodWhatIfRequest):
+    """Weather-only flood simulation from user-entered rain and river level."""
+    try:
+        return await run_in_threadpool(
+            predict_what_if, req.rainfall_mm, req.river_level_m, req.month
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
     except Exception as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
 
