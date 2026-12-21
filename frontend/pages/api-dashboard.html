@@ -203,8 +203,21 @@
                             <button class="btn btn-primary" type="button" onclick="sendFloodRequest()">
                                 <i class="fas fa-paper-plane"></i> Send request
                             </button>
-                            <button class="btn btn-secondary" type="button" onclick="runDemo('flood')">
-                                <i class="fas fa-play"></i> Demo
+                        </div>
+                        <div style="margin-top: 0.75rem; padding: 0.75rem; background: rgba(15, 107, 192, 0.05); border: 1px solid rgba(14, 59, 110, 0.08); border-radius: var(--radius-md);">
+                            <p style="font-weight: 700; font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 0.5rem;">Try your own values (what-if)</p>
+                            <div style="display: flex; gap: 0.6rem; flex-wrap: wrap; margin-bottom: 0.6rem;">
+                                <div style="flex: 1 1 120px;">
+                                    <label for="floodRainMm" style="display: block; font-size: 0.75rem; color: var(--text-secondary); margin-bottom: 0.2rem;">Rainfall (mm)</label>
+                                    <input id="floodRainMm" class="input-field" type="number" min="0" step="0.1" value="0" style="width: 100%; padding: 0.5rem 0.6rem;">
+                                </div>
+                                <div style="flex: 1 1 120px;">
+                                    <label for="floodRiverM" style="display: block; font-size: 0.75rem; color: var(--text-secondary); margin-bottom: 0.2rem;">River level (m)</label>
+                                    <input id="floodRiverM" class="input-field" type="number" min="0" step="0.01" value="0.8" style="width: 100%; padding: 0.5rem 0.6rem;">
+                                </div>
+                            </div>
+                            <button class="btn btn-secondary" type="button" onclick="sendFloodWhatIf()">
+                                <i class="fas fa-flask"></i> Predict with my values
                             </button>
                         </div>
                         <div style="margin-top: 0.75rem; padding: 0.7rem; background: rgba(37, 178, 76, 0.06); border-radius: var(--radius-md);">
@@ -273,9 +286,6 @@
                             <button class="btn btn-primary" type="button" onclick="sendQuakeRequest()">
                                 <i class="fas fa-paper-plane"></i> Send request
                             </button>
-                            <button class="btn btn-secondary" type="button" onclick="runDemo('earthquake')">
-                                <i class="fas fa-play"></i> Demo
-                            </button>
                         </div>
                         <div style="margin-top: 0.75rem; padding: 0.7rem; background: rgba(37, 178, 76, 0.06); border-radius: var(--radius-md);">
                             <label for="quakeOpenCity" style="display: block; font-size: 0.78rem; color: var(--text-secondary); margin-bottom: 0.35rem;">Open a city on the Earthquake page</label>
@@ -337,7 +347,7 @@
                         </div>
                     </div>
                     <button class="btn btn-primary" type="button" onclick="sendQuakePredict()">
-                        <i class="fas fa-paper-plane"></i> POST event
+                        <i class="fas fa-paper-plane"></i> Predict with these values
                     </button>
                 </div>
             </div>
@@ -367,9 +377,6 @@
                         <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
                             <button class="btn btn-primary" id="apiWildfirePredictBtn" type="button" onclick="apiSendWildfire()" disabled>
                                 <i class="fas fa-paper-plane"></i> Send photo to CNN
-                            </button>
-                            <button class="btn btn-secondary" type="button" onclick="runDemo('wildfire')">
-                                <i class="fas fa-play"></i> Demo
                             </button>
                         </div>
                         <div style="margin-top: 0.75rem; padding: 0.7rem; background: rgba(37, 178, 76, 0.06); border-radius: var(--radius-md);">
@@ -477,7 +484,8 @@
                 <li>Pick a model tab and enter input (city, or a satellite photo for the wildfire CNN).</li>
                 <li>Press <strong>Send request</strong> - the real API on this server is called, nothing is faked.</li>
                 <li>Check the green status chip, the plain-language summary and the JSON response.</li>
-                <li>Use the <strong>Demo</strong> button for sample data, or the <strong>Custom Request</strong> tab to send any method, URL, headers and JSON body yourself.</li>
+                <li>Enter your own values: flood rainfall/river level (what-if), a custom earthquake event, or upload your own photo for the CNN.</li>
+                <li>Use the <strong>Custom Request</strong> tab to send any method, URL, headers and JSON body yourself.</li>
             </ol>
         </div>
     </main>
@@ -1026,23 +1034,60 @@
             );
         }
 
-        // ===== Demo mode: fill sample data, send it and show the result =====
-        async function runDemo(kind) {
-            if (kind === 'flood') {
-                document.getElementById('floodCity').value = 'Karachi';
-                apiSetField('floodOpenCity', 'Karachi');
-                document.getElementById('floodLive').checked = false;
-                await sendFloodRequest();
-            } else if (kind === 'earthquake') {
-                document.getElementById('quakeCity').value = 'Islamabad';
-                quakePrefillFromCity();
-                document.getElementById('quakeLive').checked = false;
-                await sendQuakeRequest();
-            } else if (kind === 'wildfire') {
-                apiSetField('apiWildfireCity', 'Lahore');
-                apiSetField('wildfireOpenCity', 'Lahore');
-                await apiLoadWildfireSatellite();
-                if (apiWildfireInput) await apiSendWildfire();
+        // ===== Flood what-if: predict with the user's own rainfall / river level =====
+        async function sendFloodWhatIf() {
+            const city = document.getElementById('floodCity')?.value;
+            const rain = Number(document.getElementById('floodRainMm')?.value);
+            const river = Number(document.getElementById('floodRiverM')?.value);
+            if (!city) return;
+            if (!Number.isFinite(rain) || !Number.isFinite(river)) {
+                apiSetText('floodResponseSummary', 'Please enter valid numbers for rainfall and river level.');
+                return;
+            }
+            try {
+                const data = await (await fetch(`/api/flood-lstm/history?city=${encodeURIComponent(city)}&limit=14`)).json();
+                const records = (data.records || []).slice().reverse();
+                if (records.length < 14) {
+                    apiSetText('floodResponseSummary', `Not enough history for ${city} (${records.length}/14). Pick a city without "(short history)".`);
+                    return;
+                }
+                let previous = null;
+                const sequence = records.map((r, index) => {
+                    const d = new Date(r.date);
+                    const gap = previous ? Math.round((d - previous) / 86400000) : 0;
+                    previous = d;
+                    const month = d.getMonth() + 1;
+                    const isLast = index === records.length - 1;
+                    return [
+                        isLast ? rain : (Number(r.rainfall_mm) || 0),
+                        isLast ? river : (Number(r.river_level_m) || 0),
+                        Number(r.latitude) || 0,
+                        Number(r.longitude) || 0,
+                        gap,
+                        Math.round(Math.sin(2 * Math.PI * month / 12) * 10000) / 10000,
+                        Math.round(Math.cos(2 * Math.PI * month / 12) * 10000) / 10000
+                    ];
+                });
+                const result = await apiRun({
+                    method: 'POST',
+                    url: '/api/flood-lstm/predict',
+                    body: { sequence: sequence },
+                    previewId: 'floodRequestPreview',
+                    metaId: 'floodResponseMeta',
+                    jsonId: 'floodResponseJson'
+                });
+                renderFloodSummary(result);
+                if (result.ok) {
+                    const p = (result.data && result.data.prediction) || {};
+                    apiSetText(
+                        'floodResponseSummary',
+                        `Your values (${rain} mm rain, ${river} m river at ${city}): ` +
+                        `${String(p.risk_level || 'unknown').toUpperCase()} risk · ${(Number(p.flood_probability || 0) * 100).toFixed(1)}% flood probability` +
+                        `${p.flood_predicted ? ' · FLOOD PREDICTED' : ' · no flood predicted'}`
+                    );
+                }
+            } catch (e) {
+                apiSetText('floodResponseSummary', 'Could not build the what-if request: ' + String(e.message || e));
             }
         }
 
@@ -1064,8 +1109,18 @@
 
         // ===== Wire up =====
         document.getElementById('quakeCity').addEventListener('change', quakePrefillFromCity);
-        document.getElementById('floodCity').addEventListener('change', () => {
-            apiSetField('floodOpenCity', document.getElementById('floodCity')?.value || '');
+        document.getElementById('floodCity').addEventListener('change', async () => {
+            const city = document.getElementById('floodCity')?.value || '';
+            apiSetField('floodOpenCity', city);
+            // Prefill the what-if values from the city's latest observation.
+            try {
+                const data = await (await fetch(`/api/flood-lstm/history?city=${encodeURIComponent(city)}&limit=1`)).json();
+                const record = (data.records || [])[0];
+                if (record) {
+                    apiSetField('floodRainMm', record.rainfall_mm != null ? record.rainfall_mm : 0);
+                    apiSetField('floodRiverM', record.river_level_m != null ? record.river_level_m : 0);
+                }
+            } catch (e) {}
         });
         document.getElementById('floodSequence').value = JSON.stringify(
             Array.from({ length: 14 }, (_, i) => [0, 0.8, 24.8607, 67.0011, i === 0 ? 0 : 30, 0.5, 0.866]),
