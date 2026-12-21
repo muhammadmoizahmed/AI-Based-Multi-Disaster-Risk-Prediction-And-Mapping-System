@@ -606,6 +606,27 @@ style.textContent = `
 `;
 document.head.appendChild(style);
 
+// Keep the navbar brand inside the app while signed in: clicking the
+// DisasterGuard logo must not send an authenticated user back to the public
+// landing page. The landing page stays reachable after logout.
+document.addEventListener('click', (event) => {
+    const link = event.target.closest('a[href]');
+    if (!link) return;
+    let url;
+    try {
+        url = new URL(link.getAttribute('href'), window.location.href);
+    } catch (error) {
+        return;
+    }
+    const isLanding = url.pathname === '/' || url.pathname.endsWith('/index.html');
+    if (!isLanding) return;
+    const current = window.location.pathname;
+    if (current === '/' || current.endsWith('/index.html')) return;  // already on the landing page
+    if (!localStorage.getItem('auth_token')) return;  // logged out: normal landing navigation
+    event.preventDefault();
+    window.location.href = current.indexOf('/admin/') !== -1 ? '/admin/dashboard.html' : '/dashboard.html';
+});
+
 // Social Login Function
 async function socialLogin(provider) {
     if (provider === 'google') {
