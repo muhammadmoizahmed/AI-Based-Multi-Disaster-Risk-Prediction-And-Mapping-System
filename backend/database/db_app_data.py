@@ -87,7 +87,7 @@ def _email_alert_recipients(alert_type, message, severity, location, user_id) ->
         user = get_user_by_id(user_id)
         recipients = [user] if user else []
     else:
-        recipients = [u for u in get_all_users() if str(u.get("status") or "active").lower() == "active"]
+        recipients = [u for u in get_all_users() if u and u.get("email")]
     for user in recipients:
         email = (user or {}).get("email")
         if not email:
@@ -104,6 +104,7 @@ def create_alert(
     severity: str = "moderate",
     location: str = "",
     user_id: Optional[int] = None,
+    notify: bool = True,
 ) -> bool:
     with get_db_connection() as conn:
         if not conn:
@@ -122,12 +123,173 @@ def create_alert(
             return False
         finally:
             cursor.close()
-    if os.getenv("ALERT_EMAILS_ENABLED", "true").lower() in {"1", "true", "yes"}:
+    if notify and os.getenv("ALERT_EMAILS_ENABLED", "true").lower() in {"1", "true", "yes"}:
         threading.Thread(
             target=_email_alert_recipients,
             args=(type, message, severity, location, user_id),
             daemon=True,
         ).start()
+    return True
+
+
+RISK_ALERT_WINDOW_HOURS = 24
+RISK_REFRESH_SECONDS = 30 * 60
+_LAST_RISK_REFRESH = 0.0
+_risk_refresh_lock = threading.Lock()
+_risk_refresh_run = threading.Lock()
+
+
+def _recent_alert_exists(alert_type: str, location: str, message: str, hours: int = RISK_ALERT_WINDOW_HOURS) -> bool:
+    """Whether the same alert was already raised recently (dedupe)."""
+    with get_db_connection() as conn:
+        if not conn:
+            return False
+        cursor = conn.cursor()
+        try:
+            p = _ph(None)
+            if USE_SQLITE:
+                cursor.execute(
+                    f"""SELECT 1 FROM alerts
+                        WHERE type = {p} AND location = {p} AND message = {p}
+                          AND created_at >= datetime('now', {p}) LIMIT 1""",
+                    (alert_type, location, message, f'-{int(hours)} hours'),
+                )
+            else:
+                cursor.execute(
+                    f"""SELECT 1 FROM alerts
+                        WHERE type = {p} AND location = {p} AND message = {p}
+                          AND created_at >= NOW() - INTERVAL '{int(hours)} hours' LIMIT 1""",
+                    (alert_type, location, message),
+                )
+            return cursor.fetchone() is not None
+        except Exception:
+            logger.exception("Alert dedupe check failed")
+            return False
+        finally:
+            cursor.close()
+
+
+def _raise_alert(alert_type: str, message: str, severity: str, location: str) -> Optional[dict]:
+    """Create one deduplicated alert and return it (or None if a duplicate)."""
+    if _recent_alert_exists(alert_type, location, message):
+        return None
+    if not create_alert(alert_type, message, severity, location, notify=False):
+        return None
+    return {"type": alert_type, "message": message, "severity": severity, "location": location}
+
+
+def _email_alert_digest(alerts: list) -> None:
+    """Email one digest of new alerts to every user address in the database."""
+    if not alerts:
+        return
+    try:
+        from services.email_service import send_alert_digest_email, smtp_configured
+    except ImportError:
+        from backend.services.email_service import send_alert_digest_email, smtp_configured
+    if not smtp_configured():
+        return
+    try:
+        from database.db_users import get_all_users
+    except ImportError:
+        from backend.database.db_users import get_all_users
+    for user in get_all_users():
+        email = (user or {}).get("email")
+        if not email:
+            continue
+        try:
+            send_alert_digest_email(email, user.get("name") or "there", alerts)
+        except Exception:
+            logger.exception("Alert digest email failed for %s", email)
+
+
+def refresh_risk_alerts() -> dict:
+    """Raise alerts from live flood, earthquake and wildfire risk.
+
+    Duplicates are skipped for ``RISK_ALERT_WINDOW_HOURS`` and all new alerts
+    are sent as one digest email to every user address in the database. Only one
+    refresh runs at a time so parallel triggers cannot create duplicates.
+    """
+    if not _risk_refresh_run.acquire(blocking=False):
+        return {"new_alerts": 0, "alerts": [], "skipped": "refresh already running"}
+    try:
+        return _refresh_risk_alerts_locked()
+    finally:
+        _risk_refresh_run.release()
+
+
+def _refresh_risk_alerts_locked() -> dict:
+    new_alerts = []
+    try:
+        from services.flood_lstm_service import overview
+
+        for city in overview(limit=50, live=True).get("cities", []):
+            level = str(city.get("risk_level") or "").lower()
+            if level not in {"high", "extreme"}:
+                continue
+            name = str(city.get("city") or "")
+            alert = _raise_alert("flood", f"Elevated flood risk in {name} ({level})", level, name)
+            if alert:
+                new_alerts.append(alert)
+    except Exception:
+        logger.exception("Could not refresh flood alerts")
+
+    try:
+        from services.usgs_earthquake_service import fetch_usgs_events
+
+        # Pakistan region only (bounding box around the country).
+        for event in fetch_usgs_events(
+            minmagnitude=4.5,
+            minlatitude=23.5,
+            maxlatitude=37.5,
+            minlongitude=60.5,
+            maxlongitude=77.5,
+            limit=20,
+        ).get("events", []):
+            magnitude = float(event.get("magnitude") or 0)
+            place = event.get("place") or "Pakistan region"
+            severity = "high" if magnitude >= 5.5 else "moderate"
+            alert = _raise_alert("earthquake", f"M{magnitude:.1f} earthquake: {place}", severity, place)
+            if alert:
+                new_alerts.append(alert)
+    except Exception:
+        logger.exception("Could not refresh earthquake alerts")
+
+    try:
+        from services.wildfire_satellite import fetch_active_fire_events
+
+        for event in fetch_active_fire_events(limit=20, days=7).get("events", []):
+            title = str(event.get("title") or "Wildfire event")
+            alert = _raise_alert("wildfire", f"Wildfire detected: {title}", "high", title)
+            if alert:
+                new_alerts.append(alert)
+    except Exception:
+        logger.exception("Could not refresh wildfire alerts")
+
+    if new_alerts:
+        threading.Thread(target=_email_alert_digest, args=(new_alerts,), daemon=True).start()
+    logger.info("Risk alerts refreshed: %s new", len(new_alerts))
+    return {"new_alerts": len(new_alerts), "alerts": new_alerts}
+
+
+def _run_risk_refresh() -> None:
+    global _LAST_RISK_REFRESH
+    try:
+        refresh_risk_alerts()
+    except Exception:
+        logger.exception("Risk alert refresh failed")
+        with _risk_refresh_lock:
+            _LAST_RISK_REFRESH = 0.0
+
+
+def schedule_risk_refresh() -> bool:
+    """Kick off a background risk-alert refresh at most once per interval."""
+    global _LAST_RISK_REFRESH
+    now = time.time()
+    with _risk_refresh_lock:
+        if now - _LAST_RISK_REFRESH < RISK_REFRESH_SECONDS:
+            return False
+        _LAST_RISK_REFRESH = now
+    threading.Thread(target=_run_risk_refresh, daemon=True).start()
     return True
 
 

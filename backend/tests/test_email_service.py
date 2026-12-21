@@ -24,6 +24,26 @@ def test_send_alert_email_requires_recipient(monkeypatch):
     assert email_service.send_alert_email("", "Ali", "flood", "msg") is False
 
 
+def test_send_alert_digest_lists_alerts(monkeypatch):
+    captured = {}
+
+    def fake_send(to, subject, body):
+        captured.update({"to": to, "subject": subject, "body": body})
+        return True
+
+    monkeypatch.setattr(email_service, "send_email", fake_send)
+    alerts = [
+        {"type": "flood", "message": "Elevated flood risk in Swat (high)", "severity": "high", "location": "Swat"},
+        {"type": "earthquake", "message": "M5.2 earthquake: Hindu Kush", "severity": "moderate", "location": "Hindu Kush"},
+    ]
+    assert email_service.send_alert_digest_email("ali@example.com", "Ali", alerts) is True
+    assert captured["to"] == "ali@example.com"
+    assert "2 new risk alert" in captured["subject"]
+    assert "Swat" in captured["body"]
+    assert "Hindu Kush" in captured["body"]
+    assert "HIGH" in captured["body"]
+
+
 def test_smtp_configured_reads_env(monkeypatch):
     monkeypatch.setattr(email_service, "SMTP_EMAIL", "bot@example.com")
     monkeypatch.setattr(email_service, "SMTP_PASSWORD", "secret")

@@ -5,6 +5,7 @@ from fastapi import FastAPI, HTTPException
 from fastapi.responses import RedirectResponse, FileResponse
 from fastapi.middleware.cors import CORSMiddleware
 import os
+import threading
 
 # Import routers from routes module
 from routes.auth import router as auth_router
@@ -47,6 +48,24 @@ def load_models_on_startup():
         _preload_wildfire()
     except Exception as exc:  # pragma: no cover - logged for operators
         logger.error("Wildfire CNN model failed to load: %s", exc)
+    threading.Thread(target=_risk_alert_loop, daemon=True).start()
+
+
+def _risk_alert_loop():
+    """Keep live risk alerts fresh: retries the scheduled refresh every 5 minutes."""
+    import logging
+    import time
+
+    logger = logging.getLogger("disasterguard")
+    time.sleep(20)  # let the models finish loading
+    while True:
+        try:
+            from database.db_app_data import schedule_risk_refresh
+
+            schedule_risk_refresh()
+        except Exception:  # pragma: no cover - the loop must never die
+            logger.exception("Risk alert refresh failed")
+        time.sleep(5 * 60)
 
 
 @app.get("/health")

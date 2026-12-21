@@ -122,6 +122,34 @@ def send_test_email(to_email: str, name: str) -> bool:
     return send_email(to_email, "DisasterGuard email test", email_body)
 
 
+def send_alert_digest_email(to_email: str, name: str, alerts: list) -> bool:
+    """Send one digest email listing several new risk alerts."""
+    if not to_email or not alerts:
+        return False
+    colors = {"extreme": "#D98282", "high": "#E69A70", "moderate": "#E9BD69", "low": "#72B995"}
+    rows = []
+    for alert in alerts:
+        severity = str(alert.get("severity") or "moderate").lower()
+        color = colors.get(severity, "#0F6BC0")
+        location = alert.get("location") or ""
+        rows.append(
+            f'<li style="margin-bottom: 10px;">'
+            f'<span style="color:{color}; font-weight:700;">[{severity.upper()}]</span> '
+            f'<strong>{alert.get("type", "alert").capitalize()}</strong> - {alert.get("message", "")}'
+            + (f' <span style="color:#5E7691;">({location})</span>' if location else '')
+            + '</li>'
+        )
+    email_body = f"""
+    <h2>DisasterGuard risk alerts</h2>
+    <p>Hi {name or 'there'},</p>
+    <p>{len(alerts)} new risk alert(s) were detected from live data:</p>
+    <ul>{''.join(rows)}</ul>
+    <p>Open DisasterGuard for details, maps and safety guidance.</p>
+    <p>Best regards,<br>DisasterGuard Team</p>
+    """
+    return send_email(to_email, f"DisasterGuard: {len(alerts)} new risk alert(s)", email_body)
+
+
 def smtp_configured() -> bool:
     """Whether SMTP credentials are present in the environment."""
     return bool(SMTP_EMAIL and SMTP_PASSWORD)

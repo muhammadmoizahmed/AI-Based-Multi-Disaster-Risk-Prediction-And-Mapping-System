@@ -13,6 +13,7 @@ from database.db_app_data import (
     log_action,
     mark_alert_read,
     mark_all_alerts_read,
+    schedule_risk_refresh,
     seed_alerts_from_live_data,
 )
 from database.db_users import get_user_by_email, update_user
@@ -167,6 +168,7 @@ async def alerts(
     current_user: dict = Depends(get_current_user),
 ):
     seed_alerts_from_live_data()
+    schedule_risk_refresh()
     items = get_alerts(current_user["id"], limit=limit)
     return {
         "success": True,
