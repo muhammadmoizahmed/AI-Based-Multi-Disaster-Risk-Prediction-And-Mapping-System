@@ -181,11 +181,25 @@ async def serve_frontend(path: str):
     # Special handling for /admin or /admin/
     if path == "admin" or path == "admin/":
         return RedirectResponse(url="/admin/admin-login.html")
-    
+
+    # Backward-compatible alias for admin login
+    if path in ("admin/login.html", "admin/login", "admin/login/"):
+        return RedirectResponse(url="/admin/admin-login.html")
+
+    # Unknown API paths must return JSON 404, not the SPA HTML
+    if path == "api" or path.startswith("api/"):
+        from fastapi.responses import JSONResponse
+        return JSONResponse(status_code=404, content={"detail": "Not Found"})
+
     file_path = os.path.join(frontend_dir, path)
     
     if os.path.isfile(file_path):
         return FileResponse(file_path, headers=_NO_CACHE_HEADERS)
+
+    # Unknown admin pages should 404, not silently show the landing page
+    if path.startswith("admin/") and path.endswith(".html"):
+        from fastapi import HTTPException
+        raise HTTPException(status_code=404, detail="Not found")
     
     index_path = os.path.join(frontend_dir, "index.html")
     if os.path.isfile(index_path):
