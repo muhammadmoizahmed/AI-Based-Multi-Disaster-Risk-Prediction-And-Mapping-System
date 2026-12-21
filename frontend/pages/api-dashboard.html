@@ -211,6 +211,7 @@
                         <p style="font-size: 0.8rem; color: var(--text-secondary); margin: 0;">Response</p>
                         <div id="floodResponseMeta"></div>
                     </div>
+                    <p id="floodResponseSummary" style="font-size: 0.9rem; font-weight: 700; margin: 0 0 0.4rem;"></p>
                     <pre id="floodResponseJson" class="api-json">Send a request to see the response here.</pre>
                 </div>
 
@@ -266,6 +267,7 @@
                         <p style="font-size: 0.8rem; color: var(--text-secondary); margin: 0;">Response</p>
                         <div id="quakeResponseMeta"></div>
                     </div>
+                    <p id="quakeResponseSummary" style="font-size: 0.9rem; font-weight: 700; margin: 0 0 0.4rem;"></p>
                     <pre id="quakeResponseJson" class="api-json">Send a request to see the response here.</pre>
                 </div>
 
@@ -351,6 +353,7 @@
                         <p style="font-size: 0.8rem; color: var(--text-secondary); margin: 0;">Response</p>
                         <div id="wildfireResponseMeta"></div>
                     </div>
+                    <p id="wildfireResponseSummary" style="font-size: 0.9rem; font-weight: 700; margin: 0 0 0.4rem;"></p>
                     <pre id="wildfireResponseJson" class="api-json">Load or upload a photo, then send it to the CNN.</pre>
                 </div>
             </div>
@@ -476,7 +479,10 @@
             apiLastStatus = status;
             apiLastMs = ms;
             if (meta) meta.innerHTML = apiMetaHtml(ok, status, ms);
-            if (jsonEl) jsonEl.textContent = JSON.stringify(data, null, 2);
+            if (jsonEl) {
+                jsonEl.textContent = JSON.stringify(data, null, 2);
+                if (jsonEl.scrollIntoView) jsonEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            }
             apiUpdateStats();
             apiSetStatus(ok ? 'API connected · last request OK' : 'API error · check the response', ok ? '#72B995' : '#D98282');
             apiSetUpdated();
@@ -588,17 +594,29 @@
         }
 
         // ===== Flood =====
-        function sendFloodRequest() {
+        async function sendFloodRequest() {
             const city = document.getElementById('floodCity')?.value;
             const live = document.getElementById('floodLive')?.checked ? 'true' : 'false';
             if (!city) return;
-            apiRun({
+            const result = await apiRun({
                 method: 'GET',
                 url: `/api/flood-lstm/predict-by-city?city=${encodeURIComponent(city)}&live=${live}`,
                 previewId: 'floodRequestPreview',
                 metaId: 'floodResponseMeta',
                 jsonId: 'floodResponseJson'
             });
+            renderFloodSummary(result);
+        }
+
+        function renderFloodSummary(result) {
+            const p = (result.data && result.data.prediction) || {};
+            const probability = Number(p.flood_probability);
+            apiSetText(
+                'floodResponseSummary',
+                result.ok && Number.isFinite(probability)
+                    ? `Flood risk: ${String(p.risk_level || 'unknown').toUpperCase()} · ${(probability * 100).toFixed(1)}% flood probability${p.flood_predicted ? ' · FLOOD PREDICTED' : ' · no flood predicted'}`
+                    : (result.ok ? '' : 'Request failed - see the error below.')
+            );
         }
 
         async function floodFillSequence() {
@@ -634,7 +652,7 @@
             }
         }
 
-        function sendFloodSequence() {
+        async function sendFloodSequence() {
             const area = document.getElementById('floodSequence');
             let sequence;
             try {
@@ -643,7 +661,7 @@
                 area.value = 'Invalid JSON: ' + e.message + '\n\n' + area.value;
                 return;
             }
-            apiRun({
+            const result = await apiRun({
                 method: 'POST',
                 url: '/api/flood-lstm/predict',
                 body: { sequence: sequence },
@@ -651,23 +669,36 @@
                 metaId: 'floodResponseMeta',
                 jsonId: 'floodResponseJson'
             });
+            renderFloodSummary(result);
         }
 
         // ===== Earthquake =====
-        function sendQuakeRequest() {
+        async function sendQuakeRequest() {
             const city = document.getElementById('quakeCity')?.value;
             const live = document.getElementById('quakeLive')?.checked ? 'true' : 'false';
             if (!city) return;
-            apiRun({
+            const result = await apiRun({
                 method: 'GET',
                 url: `/api/earthquake/risk-by-city?city=${encodeURIComponent(city)}&live=${live}`,
                 previewId: 'quakeRequestPreview',
                 metaId: 'quakeResponseMeta',
                 jsonId: 'quakeResponseJson'
             });
+            renderQuakeSummary(result);
         }
 
-        function sendQuakePredict() {
+        function renderQuakeSummary(result) {
+            const p = (result.data && result.data.prediction) || {};
+            const probability = Number(p.damage_probability);
+            apiSetText(
+                'quakeResponseSummary',
+                result.ok && Number.isFinite(probability)
+                    ? `Earthquake damage risk: ${String(p.risk_level || 'unknown').toUpperCase()} · ${(probability * 100).toFixed(1)}% damage probability${p.damage_predicted ? ' · damage likely' : ' · no damage predicted'}`
+                    : (result.ok ? '' : 'Request failed - see the error below.')
+            );
+        }
+
+        async function sendQuakePredict() {
             const body = {
                 magnitude: Number(document.getElementById('quakeMag')?.value),
                 depth_km: Number(document.getElementById('quakeDepth')?.value),
@@ -678,7 +709,7 @@
             };
             const date = document.getElementById('quakeDate')?.value;
             if (date) body.date = date;
-            apiRun({
+            const result = await apiRun({
                 method: 'POST',
                 url: '/api/earthquake/predict',
                 body: body,
@@ -686,6 +717,7 @@
                 metaId: 'quakeResponseMeta',
                 jsonId: 'quakeResponseJson'
             });
+            renderQuakeSummary(result);
         }
 
         // ===== Wildfire =====
@@ -770,7 +802,7 @@
                     }
                 });
             }
-            await apiRun({
+            const result = await apiRun({
                 method: 'POST',
                 url: '/api/wildfire/predict',
                 formData: formData,
@@ -778,6 +810,14 @@
                 metaId: 'wildfireResponseMeta',
                 jsonId: 'wildfireResponseJson'
             });
+            const p = (result.data && result.data.prediction) || {};
+            const probability = Number(p.post_fire_probability);
+            apiSetText(
+                'wildfireResponseSummary',
+                result.ok && Number.isFinite(probability)
+                    ? `Burn-scar chance: ${(probability * 100).toFixed(1)}% · ${p.burn_scar_detected ? 'BURN SCAR FOUND' : 'no burn scar found'}`
+                    : (result.ok ? '' : 'Request failed - see the error below.')
+            );
         }
 
         // ===== Wire up =====
