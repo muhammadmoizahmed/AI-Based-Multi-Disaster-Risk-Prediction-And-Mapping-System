@@ -236,7 +236,7 @@
                         </div>
                         <div style="margin-top: 0.75rem; padding: 0.75rem; background: rgba(15, 107, 192, 0.05); border: 1px solid rgba(14, 59, 110, 0.08); border-radius: var(--radius-md);">
                             <p style="font-weight: 700; font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 0.25rem;">Try your own values (what-if)</p>
-                            <p style="font-size: 0.76rem; color: var(--text-muted); margin-bottom: 0.55rem;">Your rainfall and river level are applied to the city's last 14 observations.</p>
+                            <p style="font-size: 0.76rem; color: var(--text-muted); margin-bottom: 0.55rem;">Only your values are used - the city's past observations are not.</p>
                             <div style="display: flex; gap: 0.6rem; flex-wrap: wrap; margin-bottom: 0.6rem;">
                                 <div style="flex: 1 1 120px;">
                                     <label for="floodRainMm" style="display: block; font-size: 0.75rem; color: var(--text-secondary); margin-bottom: 0.2rem;">Rainfall (mm)</label>
@@ -286,9 +286,6 @@
                     <textarea id="floodSequence" class="input-field" spellcheck="false"
                         style="width: 100%; min-height: 150px; font-family: Consolas, monospace; font-size: 0.78rem; padding: 0.7rem;"></textarea>
                     <div style="display: flex; gap: 0.5rem; flex-wrap: wrap; margin-top: 0.6rem;">
-                        <button class="btn btn-secondary" type="button" onclick="floodFillSequence()">
-                            <i class="fas fa-download"></i> Fill from city history
-                        </button>
                         <button class="btn btn-primary" type="button" onclick="sendFloodSequence()">
                             <i class="fas fa-paper-plane"></i> POST sequence
                         </button>
@@ -746,39 +743,6 @@
             );
         }
 
-        async function floodFillSequence() {
-            const city = document.getElementById('floodCity')?.value;
-            const area = document.getElementById('floodSequence');
-            if (!city || !area) return;
-            try {
-                const data = await (await fetch(`/api/flood-lstm/history?city=${encodeURIComponent(city)}&limit=14`)).json();
-                const records = (data.records || []).slice().reverse();
-                if (records.length < 14) {
-                    area.value = `Not enough history for ${city} (${records.length}/14 records). Pick a city without "(short history)".`;
-                    return;
-                }
-                let previous = null;
-                const sequence = records.map(r => {
-                    const d = new Date(r.date);
-                    const gap = previous ? Math.round((d - previous) / 86400000) : 0;
-                    previous = d;
-                    const month = d.getMonth() + 1;
-                    return [
-                        Number(r.rainfall_mm) || 0,
-                        Number(r.river_level_m) || 0,
-                        Number(r.latitude) || 0,
-                        Number(r.longitude) || 0,
-                        gap,
-                        Math.round(Math.sin(2 * Math.PI * month / 12) * 10000) / 10000,
-                        Math.round(Math.cos(2 * Math.PI * month / 12) * 10000) / 10000
-                    ];
-                });
-                area.value = JSON.stringify(sequence, null, 2);
-            } catch (e) {
-                area.value = 'Could not load city history.';
-            }
-        }
-
         async function sendFloodSequence() {
             const area = document.getElementById('floodSequence');
             let sequence;
@@ -974,51 +938,35 @@
                 apiSetText('floodResponseSummary', 'Please enter valid numbers for rainfall and river level.');
                 return;
             }
-            try {
-                const data = await (await fetch(`/api/flood-lstm/history?city=${encodeURIComponent(city)}&limit=14`)).json();
-                const records = (data.records || []).slice().reverse();
-                if (records.length < 14) {
-                    apiSetText('floodResponseSummary', `Not enough history for ${city} (${records.length}/14). Pick a city without "(short history)".`);
-                    return;
-                }
-                let previous = null;
-                const sequence = records.map((r) => {
-                    const d = new Date(r.date);
-                    const gap = previous ? Math.round((d - previous) / 86400000) : 0;
-                    previous = d;
-                    const month = d.getMonth() + 1;
-                    // "What if this rain / river level lasted for the whole window?"
-                    return [
-                        rain,
-                        river,
-                        Number(r.latitude) || 0,
-                        Number(r.longitude) || 0,
-                        gap,
-                        Math.round(Math.sin(2 * Math.PI * month / 12) * 10000) / 10000,
-                        Math.round(Math.cos(2 * Math.PI * month / 12) * 10000) / 10000
-                    ];
-                });
-                const result = await apiRun({
-                    method: 'POST',
-                    url: '/api/flood-lstm/predict',
-                    body: { sequence: sequence },
-                    previewId: 'floodRequestPreview',
-                    metaId: 'floodResponseMeta',
-                    jsonId: 'floodResponseJson'
-                });
-                renderFloodSummary(result);
-                if (result.ok) {
-                    const p = (result.data && result.data.prediction) || {};
-                    apiSetText(
-                        'floodResponseSummary',
-                        `If the last 14 observations had ${rain} mm rain and ${river} m river level at ${city}: ` +
-                        `${String(p.risk_level || 'unknown').toUpperCase()} risk · ${(Number(p.flood_probability || 0) * 100).toFixed(1)}% flood probability` +
-                        `${p.flood_predicted ? ' · FLOOD PREDICTED' : ' · no flood predicted'}`
-                    );
-                }
-            } catch (e) {
-                apiSetText('floodResponseSummary', 'Could not build the what-if request: ' + String(e.message || e));
+            const hit = floodCities.find(c => c.city === city) || {};
+            const lat = Number(hit.latitude);
+            const lon = Number(hit.longitude);
+            if (!Number.isFinite(lat) || !Number.isFinite(lon)) {
+                apiSetText('floodResponseSummary', 'Could not find coordinates for ' + city + '.');
+                return;
             }
+            // Built only from the values entered here - the city's past observations are not used.
+            const month = new Date().getMonth() + 1;
+            const monthSin = Math.round(Math.sin(2 * Math.PI * month / 12) * 10000) / 10000;
+            const monthCos = Math.round(Math.cos(2 * Math.PI * month / 12) * 10000) / 10000;
+            const sequence = Array.from({ length: 14 }, () => [rain, river, lat, lon, 1, monthSin, monthCos]);
+            const result = await apiRun({
+                method: 'POST',
+                url: '/api/flood-lstm/predict',
+                body: { sequence: sequence },
+                previewId: 'floodRequestPreview',
+                metaId: 'floodResponseMeta',
+                jsonId: 'floodResponseJson'
+            });
+            const p = (result.data && result.data.prediction) || {};
+            apiSetText(
+                'floodResponseSummary',
+                result.ok
+                    ? `${city} · ${rain} mm rain, ${river} m river level (your data only): ` +
+                      `${String(p.risk_level || 'unknown').toUpperCase()} risk · ${(Number(p.flood_probability || 0) * 100).toFixed(1)}% flood probability` +
+                      `${p.flood_predicted ? ' · FLOOD PREDICTED' : ' · no flood predicted'}`
+                    : 'Request failed - see the error below.'
+            );
         }
 
         // ===== Open the matching monitoring page with a city =====
@@ -1039,18 +987,8 @@
 
         // ===== Wire up =====
         document.getElementById('quakeCity').addEventListener('change', quakePrefillFromCity);
-        document.getElementById('floodCity').addEventListener('change', async () => {
-            const city = document.getElementById('floodCity')?.value || '';
-            apiSetField('floodOpenCity', city);
-            // Prefill the what-if values from the city's latest observation.
-            try {
-                const data = await (await fetch(`/api/flood-lstm/history?city=${encodeURIComponent(city)}&limit=1`)).json();
-                const record = (data.records || [])[0];
-                if (record) {
-                    apiSetField('floodRainMm', record.rainfall_mm != null ? record.rainfall_mm : 0);
-                    apiSetField('floodRiverM', record.river_level_m != null ? record.river_level_m : 0);
-                }
-            } catch (e) {}
+        document.getElementById('floodCity').addEventListener('change', () => {
+            apiSetField('floodOpenCity', document.getElementById('floodCity')?.value || '');
         });
         document.getElementById('floodSequence').value = JSON.stringify(
             Array.from({ length: 14 }, (_, i) => [0, 0.8, 24.8607, 67.0011, i === 0 ? 0 : 30, 0.5, 0.866]),
