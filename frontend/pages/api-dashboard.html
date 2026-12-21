@@ -222,22 +222,9 @@
 
                 <div class="api-row">
                     <div>
-                        <label for="floodCity" style="display: block; font-size: 0.8rem; color: var(--text-secondary); margin-bottom: 0.3rem;">City</label>
-                        <select id="floodCity" class="input-field" style="width: 100%; padding: 0.65rem 0.8rem; margin-bottom: 0.35rem;">
-                            <option value="">Loading cities...</option>
-                        </select>
-                        <p id="floodCityNote" style="font-size: 0.74rem; color: var(--text-muted); margin: 0 0 0.7rem;">Loading supported cities...</p>
-                        <label style="display: flex; align-items: center; gap: 0.5rem; font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 0.85rem;">
-                            <input type="checkbox" id="floodLive"> Use live weather data
-                        </label>
-                        <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
-                            <button class="btn btn-primary" type="button" onclick="sendFloodRequest()">
-                                <i class="fas fa-paper-plane"></i> Send request
-                            </button>
-                        </div>
-                        <div style="margin-top: 0.75rem; padding: 0.75rem; background: rgba(15, 107, 192, 0.05); border: 1px solid rgba(14, 59, 110, 0.08); border-radius: var(--radius-md);">
+                        <div style="padding: 0.75rem; background: rgba(15, 107, 192, 0.05); border: 1px solid rgba(14, 59, 110, 0.08); border-radius: var(--radius-md);">
                             <p style="font-weight: 700; font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 0.25rem;">Weather-only simulation (what-if)</p>
-                            <p style="font-size: 0.76rem; color: var(--text-muted); margin-bottom: 0.55rem;">Uses only your rainfall and river level - no city history and no city location. The same values give the same result for every city; the city dropdown above is only for the live-data request.</p>
+                            <p style="font-size: 0.76rem; color: var(--text-muted); margin-bottom: 0.55rem;">Uses only your rainfall and river level - no city history and no city location. The same values give the same result for every city.</p>
                             <div style="display: flex; gap: 0.6rem; flex-wrap: wrap; margin-bottom: 0.35rem;">
                                 <div style="flex: 1 1 120px;">
                                     <label for="floodRainMm" style="display: block; font-size: 0.75rem; color: var(--text-secondary); margin-bottom: 0.2rem;">Rainfall (mm)</label>
@@ -306,19 +293,12 @@
 
                 <div class="api-row">
                     <div>
-                        <label for="quakeCity" style="display: block; font-size: 0.8rem; color: var(--text-secondary); margin-bottom: 0.3rem;">City</label>
-                        <select id="quakeCity" class="input-field" style="width: 100%; padding: 0.65rem 0.8rem; margin-bottom: 0.7rem;">
+                        <label for="quakeCity" style="display: block; font-size: 0.8rem; color: var(--text-secondary); margin-bottom: 0.3rem;">Prefill from a city (optional)</label>
+                        <select id="quakeCity" class="input-field" style="width: 100%; padding: 0.65rem 0.8rem; margin-bottom: 0.35rem;">
                             <option value="">Loading cities...</option>
                         </select>
-                        <label style="display: flex; align-items: center; gap: 0.5rem; font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 0.85rem;">
-                            <input type="checkbox" id="quakeLive"> Use live USGS events
-                        </label>
-                        <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
-                            <button class="btn btn-primary" type="button" onclick="sendQuakeRequest()">
-                                <i class="fas fa-paper-plane"></i> Send request
-                            </button>
-                        </div>
-                        <div style="margin-top: 0.75rem; padding: 0.7rem; background: rgba(37, 178, 76, 0.06); border-radius: var(--radius-md);">
+                        <p style="font-size: 0.74rem; color: var(--text-muted); margin: 0 0 0.75rem;">Selecting a city fills its latitude, longitude, province and city name in the custom event form below. Nothing is sent until you press <strong>Predict with these values</strong>.</p>
+                        <div style="padding: 0.7rem; background: rgba(37, 178, 76, 0.06); border-radius: var(--radius-md);">
                             <label for="quakeOpenCity" style="display: block; font-size: 0.78rem; color: var(--text-secondary); margin-bottom: 0.35rem;">Open a city on the Earthquake page</label>
                             <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
                                 <input id="quakeOpenCity" class="input-field" type="text" value="Islamabad" style="flex: 1 1 140px; padding: 0.5rem 0.65rem;">
@@ -448,10 +428,10 @@
         <div class="card-3d" style="padding: 1.5rem;">
             <h3 style="font-weight: 700; margin-bottom: 0.75rem;"><i class="fas fa-circle-info" style="color: var(--accent-primary); margin-right: 0.5rem;"></i>How to use this dashboard</h3>
             <ol style="margin: 0; padding-left: 1.3rem; color: var(--text-secondary); font-size: 0.88rem; line-height: 1.8;">
-                <li>Pick a model tab and enter input (city, or a satellite photo for the wildfire CNN).</li>
-                <li>Press <strong>Send request</strong> / <strong>Run weather simulation</strong> - the real API on this server is called, nothing is faked.</li>
+                <li>Pick a model tab and enter input (flood rainfall/river level, a custom earthquake event, or a satellite photo for the wildfire CNN).</li>
+                <li>Press <strong>Run weather simulation</strong>, <strong>Predict with these values</strong> or <strong>Send photo to CNN</strong> - the real API on this server is called, nothing is faked.</li>
                 <li>Check the green status chip, the plain-language summary and the JSON response. Each request shows only its own result.</li>
-                <li>Enter your own values: flood rainfall/river level (weather-only simulation), a custom earthquake event, or upload your own photo for the CNN.</li>
+                <li>Flood also accepts a raw 14-step sequence, and the wildfire tab accepts your own uploaded photo.</li>
             </ol>
         </div>
     </main>
@@ -484,7 +464,6 @@
         let apiRequestCount = 0;
         let apiLastStatus = null;
         let apiLastMs = null;
-        let floodCities = [];
         let quakeCities = [];
         let apiWildfireInput = null; // { blob, filename, context }
 
@@ -693,33 +672,6 @@
             if (icon) icon.classList.remove('fa-spin');
         }
 
-        async function loadFloodCities() {
-            const select = document.getElementById('floodCity');
-            if (!select) return;
-            try {
-                const data = await (await fetch('/api/flood-lstm/cities')).json();
-                const all = data.cities || [];
-                floodCities = all.filter(c => c.history_available);
-                const hidden = all.filter(c => !c.history_available).map(c => c.city);
-                if (floodCities.length) {
-                    const preferred = floodCities.find(c => c.city === 'Karachi') ? 'Karachi' : floodCities[0].city;
-                    select.innerHTML = floodCities.map(c =>
-                        `<option value="${c.city}"${c.city === preferred ? ' selected' : ''}>${c.city}</option>`
-                    ).join('');
-                } else {
-                    select.innerHTML = '<option value="">No city has enough history</option>';
-                }
-                apiSetText(
-                    'floodCityNote',
-                    `${floodCities.length} cities have enough history (14+ records).` +
-                    (hidden.length ? ` Hidden (too few records): ${hidden.join(', ')}.` : '')
-                );
-            } catch (e) {
-                select.innerHTML = '<option value="">Cities unavailable</option>';
-                apiSetText('floodCityNote', 'Could not load the supported city list.');
-            }
-        }
-
         async function loadQuakeCities() {
             const select = document.getElementById('quakeCity');
             if (!select) return;
@@ -757,20 +709,6 @@
         }
 
         // ===== Flood =====
-        async function sendFloodRequest() {
-            const city = document.getElementById('floodCity')?.value;
-            const live = document.getElementById('floodLive')?.checked ? 'true' : 'false';
-            if (!city) return;
-            const result = await apiRun({
-                method: 'GET',
-                url: `/api/flood-lstm/predict-by-city?city=${encodeURIComponent(city)}&live=${live}`,
-                previewId: 'floodRequestPreview',
-                metaId: 'floodResponseMeta',
-                jsonId: 'floodResponseJson'
-            });
-            renderFloodSummary(result, city + ': ');
-        }
-
         function renderFloodSummary(result, prefix) {
             const p = (result.data && result.data.prediction) || {};
             const probability = Number(p.flood_probability);
@@ -807,20 +745,6 @@
         }
 
         // ===== Earthquake =====
-        async function sendQuakeRequest() {
-            const city = document.getElementById('quakeCity')?.value;
-            const live = document.getElementById('quakeLive')?.checked ? 'true' : 'false';
-            if (!city) return;
-            const result = await apiRun({
-                method: 'GET',
-                url: `/api/earthquake/risk-by-city?city=${encodeURIComponent(city)}&live=${live}`,
-                previewId: 'quakeRequestPreview',
-                metaId: 'quakeResponseMeta',
-                jsonId: 'quakeResponseJson'
-            });
-            renderQuakeSummary(result, city + ': ');
-        }
-
         function renderQuakeSummary(result, prefix) {
             const p = (result.data && result.data.prediction) || {};
             const probability = Number(p.damage_probability);
@@ -1049,7 +973,7 @@
         function openModelPage(kind) {
             let url = '';
             if (kind === 'flood') {
-                const city = (document.getElementById('floodOpenCity')?.value || document.getElementById('floodCity')?.value || '').trim();
+                const city = (document.getElementById('floodOpenCity')?.value || '').trim();
                 url = 'flood.html?city=' + encodeURIComponent(city);
             } else if (kind === 'earthquake') {
                 const city = (document.getElementById('quakeOpenCity')?.value || document.getElementById('quakeCity')?.value || '').trim();
@@ -1063,9 +987,6 @@
 
         // ===== Wire up =====
         document.getElementById('quakeCity').addEventListener('change', quakePrefillFromCity);
-        document.getElementById('floodCity').addEventListener('change', () => {
-            apiSetField('floodOpenCity', document.getElementById('floodCity')?.value || '');
-        });
         document.getElementById('floodSequence').value = JSON.stringify(
             Array.from({ length: 14 }, (_, i) => [0, 0.8, 24.8607, 67.0011, i === 0 ? 0 : 30, 0.5, 0.866]),
             null,
@@ -1076,12 +997,20 @@
             apiSetText('statApiBase', window.location.origin);
             apiUpdateStats();
             apiRenderPreview(document.getElementById('floodRequestPreview'), {
-                method: 'GET',
-                url: '/api/flood-lstm/predict-by-city?city=Karachi&live=false'
+                method: 'POST',
+                url: '/api/flood-lstm/what-if',
+                body: {
+                    rainfall_mm: apiReadNumber('floodRainMm'),
+                    river_level_m: apiReadNumber('floodRiverM'),
+                    month: new Date().getMonth() + 1
+                }
             });
+            const dateInput = document.getElementById('quakeDate');
+            if (dateInput) dateInput.value = new Date().toISOString().slice(0, 10);
             apiRenderPreview(document.getElementById('quakeRequestPreview'), {
-                method: 'GET',
-                url: '/api/earthquake/risk-by-city?city=Islamabad&live=false'
+                method: 'POST',
+                url: '/api/earthquake/predict',
+                body: buildQuakeEventBody()
             });
             apiRenderPreview(document.getElementById('wildfireRequestPreview'), {
                 method: 'POST',
@@ -1089,11 +1018,8 @@
                 formFields: [['file', 'satellite photo (PNG) + location fields']]
             });
             refreshModelInfo();
-            loadFloodCities();
             loadQuakeCities();
             quakePrefillFromCity();
-            const dateInput = document.getElementById('quakeDate');
-            if (dateInput) dateInput.value = new Date().toISOString().slice(0, 10);
         });
 
         function toggleUserMenu() {
