@@ -736,10 +736,14 @@
         function renderFloodSummary(result) {
             const p = (result.data && result.data.prediction) || {};
             const probability = Number(p.flood_probability);
+            const threshold = Number(p.threshold_used || 0.5);
             apiSetText(
                 'floodResponseSummary',
                 result.ok && Number.isFinite(probability)
-                    ? `Flood risk: ${String(p.risk_level || 'unknown').toUpperCase()} · ${(probability * 100).toFixed(1)}% flood probability${p.flood_predicted ? ' · FLOOD PREDICTED' : ' · no flood predicted'}`
+                    ? `${(probability * 100).toFixed(1)}% flood chance · ` +
+                      (p.flood_predicted
+                          ? `FLOOD PREDICTED (above the ${(threshold * 100).toFixed(0)}% threshold)`
+                          : `no flood predicted (below the ${(threshold * 100).toFixed(0)}% threshold)`)
                     : (result.ok ? '' : 'Request failed - see the error below.')
             );
         }
@@ -782,10 +786,14 @@
         function renderQuakeSummary(result) {
             const p = (result.data && result.data.prediction) || {};
             const probability = Number(p.damage_probability);
+            const threshold = Number(p.threshold_used || 0.5);
             apiSetText(
                 'quakeResponseSummary',
                 result.ok && Number.isFinite(probability)
-                    ? `Earthquake damage risk: ${String(p.risk_level || 'unknown').toUpperCase()} · ${(probability * 100).toFixed(1)}% damage probability${p.damage_predicted ? ' · damage likely' : ' · no damage predicted'}`
+                    ? `${(probability * 100).toFixed(1)}% damage chance · ` +
+                      (p.damage_predicted
+                          ? `DAMAGE LIKELY (above the ${(threshold * 100).toFixed(0)}% threshold)`
+                          : `no damage predicted (below the ${(threshold * 100).toFixed(0)}% threshold)`)
                     : (result.ok ? '' : 'Request failed - see the error below.')
             );
         }
@@ -921,10 +929,14 @@
             });
             const p = (result.data && result.data.prediction) || {};
             const probability = Number(p.post_fire_probability);
+            const threshold = Number(p.threshold_used || 0.5);
             apiSetText(
                 'wildfireResponseSummary',
                 result.ok && Number.isFinite(probability)
-                    ? `Burn-scar chance: ${(probability * 100).toFixed(1)}% · ${p.burn_scar_detected ? 'BURN SCAR FOUND' : 'no burn scar found'}`
+                    ? `${(probability * 100).toFixed(1)}% burn-scar chance · ` +
+                      (p.burn_scar_detected
+                          ? `BURN SCAR FOUND (above the ${(threshold * 100).toFixed(0)}% threshold)`
+                          : `no burn scar found (below the ${(threshold * 100).toFixed(0)}% threshold)`)
                     : (result.ok ? '' : 'Request failed - see the error below.')
             );
         }
@@ -960,12 +972,15 @@
                 jsonId: 'floodResponseJson'
             });
             const p = (result.data && result.data.prediction) || {};
+            const chance = (Number(p.flood_probability || 0) * 100).toFixed(1);
+            const threshold = (Number(p.threshold_used || 0.5) * 100).toFixed(0);
             apiSetText(
                 'floodResponseSummary',
                 result.ok
-                    ? `${city} · ${rain} mm rain, ${river} m river level (your data only): ` +
-                      `${String(p.risk_level || 'unknown').toUpperCase()} risk · ${(Number(p.flood_probability || 0) * 100).toFixed(1)}% flood probability` +
-                      `${p.flood_predicted ? ' · FLOOD PREDICTED' : ' · no flood predicted'} (threshold ${(Number(p.threshold_used || 0.5) * 100).toFixed(0)}%)`
+                    ? `${city} · ${rain} mm rain, ${river} m river level (your data only): ${chance}% flood chance · ` +
+                      (p.flood_predicted
+                          ? `FLOOD PREDICTED (above the ${threshold}% threshold)`
+                          : `no flood predicted (below the ${threshold}% threshold)`)
                     : 'Request failed - see the error below.'
             );
         }
