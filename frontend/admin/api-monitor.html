@@ -53,7 +53,7 @@
     <!-- Admin Navigation -->
     <nav class="navbar">
         <div class="navbar-content">
-            <a href="../index.html" class="logo">
+            <a href="dashboard.html" class="logo">
                 <img src="../assets/logo-mark.png" alt="" class="logo-mark" aria-hidden="true">
                 <span class="logo-word">Disaster<span class="logo-word-accent">Guard</span></span>
                 <span
@@ -133,78 +133,8 @@
         </div>
 
         <!-- API Status Cards -->
-        <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.5rem; margin-bottom: 2rem;">
-            <div class="card-3d" style="padding: 1.5rem; border-left: 4px solid var(--risk-low);">
-                <div style="display: flex; justify-content: space-between; align-items: start; margin-bottom: 1rem;">
-                    <div>
-                        <h4 style="font-weight: 700; margin-bottom: 0.25rem;">USGS Earthquake</h4>
-                        <span style="font-size: 0.8rem; color: var(--text-muted);">Seismic Data</span>
-                    </div>
-                    <span class="status-badge" style="background: var(--risk-low);">Online</span>
-                </div>
-                <div style="display: flex; justify-content: space-between; font-size: 0.9rem;">
-                    <span style="color: var(--text-muted);">Latency:</span>
-                    <span style="font-weight: 600;" id="usgsLatency">189ms</span>
-                </div>
-                <div style="display: flex; justify-content: space-between; font-size: 0.9rem; margin-top: 0.5rem;">
-                    <span style="color: var(--text-muted);">Requests:</span>
-                    <span style="font-weight: 600;" id="usgsRequests">1,247/hr</span>
-                </div>
-            </div>
-
-            <div class="card-3d" style="padding: 1.5rem; border-left: 4px solid var(--risk-low);">
-                <div style="display: flex; justify-content: space-between; align-items: start; margin-bottom: 1rem;">
-                    <div>
-                        <h4 style="font-weight: 700; margin-bottom: 0.25rem;">NASA EONET</h4>
-                        <span style="font-size: 0.8rem; color: var(--text-muted);">Wildfire Events</span>
-                    </div>
-                    <span class="status-badge" style="background: var(--risk-low);">Online</span>
-                </div>
-                <div style="display: flex; justify-content: space-between; font-size: 0.9rem;">
-                    <span style="color: var(--text-muted);">Latency:</span>
-                    <span style="font-weight: 600;" id="nasaLatency">312ms</span>
-                </div>
-                <div style="display: flex; justify-content: space-between; font-size: 0.9rem; margin-top: 0.5rem;">
-                    <span style="color: var(--text-muted);">Requests:</span>
-                    <span style="font-weight: 600;" id="nasaRequests">892/hr</span>
-                </div>
-            </div>
-
-            <div class="card-3d" style="padding: 1.5rem; border-left: 4px solid var(--risk-moderate);">
-                <div style="display: flex; justify-content: space-between; align-items: start; margin-bottom: 1rem;">
-                    <div>
-                        <h4 style="font-weight: 700; margin-bottom: 0.25rem;">OpenWeather</h4>
-                        <span style="font-size: 0.8rem; color: var(--text-muted);">Weather Data</span>
-                    </div>
-                    <span class="status-badge" style="background: var(--risk-moderate);">Slow</span>
-                </div>
-                <div style="display: flex; justify-content: space-between; font-size: 0.9rem;">
-                    <span style="color: var(--text-muted);">Latency:</span>
-                    <span style="font-weight: 600; color: var(--risk-moderate);" id="weatherLatency">1,247ms</span>
-                </div>
-                <div style="display: flex; justify-content: space-between; font-size: 0.9rem; margin-top: 0.5rem;">
-                    <span style="color: var(--text-muted);">Requests:</span>
-                    <span style="font-weight: 600;" id="weatherRequests">2,156/hr</span>
-                </div>
-            </div>
-
-            <div class="card-3d" style="padding: 1.5rem; border-left: 4px solid var(--risk-low);">
-                <div style="display: flex; justify-content: space-between; align-items: start; margin-bottom: 1rem;">
-                    <div>
-                        <h4 style="font-weight: 700; margin-bottom: 0.25rem;">GDACS</h4>
-                        <span style="font-size: 0.8rem; color: var(--text-muted);">Global Disasters</span>
-                    </div>
-                    <span class="status-badge" style="background: var(--risk-low);">Online</span>
-                </div>
-                <div style="display: flex; justify-content: space-between; font-size: 0.9rem;">
-                    <span style="color: var(--text-muted);">Latency:</span>
-                    <span style="font-weight: 600;" id="gdacsLatency">423ms</span>
-                </div>
-                <div style="display: flex; justify-content: space-between; font-size: 0.9rem; margin-top: 0.5rem;">
-                    <span style="color: var(--text-muted);">Requests:</span>
-                    <span style="font-weight: 600;" id="gdacsRequests">634/hr</span>
-                </div>
-            </div>
+        <div id="healthCards" style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.5rem; margin-bottom: 2rem;">
+            <div class="card-3d" style="padding:1.5rem;color:var(--text-muted);">Loading live health checks...</div>
         </div>
 
         <!-- Charts Row -->
@@ -245,181 +175,88 @@
     </main>
 
     <script>
-        // Generate random latency between min and max
-        function randomLatency(min, max) {
-            return Math.floor(Math.random() * (max - min + 1)) + min;
-        }
+        const token = localStorage.getItem('auth_token');
+        if (!token) { window.location.href = 'admin-login.html'; }
+        const authHeaders = token ? { 'Authorization': `Bearer ${token}` } : {};
+        const history = [];
+        function esc(v){ return String(v ?? '').replace(/[&<>"']/g, m=>({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m])); }
 
-        // Generate random requests count
-        function randomRequests() {
-            return Math.floor(Math.random() * 3000) + 500;
-        }
-
-        // Generate random status (mostly 200, occasionally others)
-        function randomStatus() {
-            const rand = Math.random();
-            if (rand > 0.95) return 500;
-            if (rand > 0.90) return 429;
-            if (rand > 0.85) return 404;
-            return 200;
-        }
-
-        // Update all API cards with random data
-        function updateAPICards() {
-            document.getElementById('usgsLatency').textContent = randomLatency(150, 400) + 'ms';
-            document.getElementById('usgsRequests').textContent = randomRequests().toLocaleString() + '/hr';
-
-            document.getElementById('nasaLatency').textContent = randomLatency(250, 600) + 'ms';
-            document.getElementById('nasaRequests').textContent = randomRequests().toLocaleString() + '/hr';
-
-            document.getElementById('weatherLatency').textContent = randomLatency(800, 1800) + 'ms';
-            document.getElementById('weatherRequests').textContent = randomRequests().toLocaleString() + '/hr';
-
-            document.getElementById('gdacsLatency').textContent = randomLatency(300, 700) + 'ms';
-            document.getElementById('gdacsRequests').textContent = randomRequests().toLocaleString() + '/hr';
-
-            // Update overall stats
-            const uptime = (95 + Math.random() * 4).toFixed(1);
-            const avgLat = randomLatency(180, 500);
-            document.getElementById('overallStatus').textContent = uptime + '%';
-            document.getElementById('avgLatency').textContent = avgLat + 'ms';
-        }
-
-        // Generate API logs
-        function generateLogs() {
-            const endpoints = [
-                '/api/earthquake/recent',
-                '/api/wildfire/active',
-                '/api/flood/predict',
-                '/api/weather/current',
-                '/api/alerts/all',
-                '/api/risk/assessment',
-                '/api/heatmap/data'
-            ];
-            const tbody = document.getElementById('apiLogs');
-            tbody.innerHTML = '';
-
-            for (let i = 0; i < 10; i++) {
-                const time = new Date();
-                time.setMinutes(time.getMinutes() - i * 3);
-                const endpoint = endpoints[Math.floor(Math.random() * endpoints.length)];
-                const status = randomStatus();
-                const latency = randomLatency(100, 2000);
-
-                let statusColor = status === 200 ? 'var(--risk-low)' :
-                    status === 429 ? 'var(--risk-moderate)' : 'var(--risk-extreme)';
-
-                tbody.innerHTML += `
-                    <tr style="border-bottom: 1px solid rgba(14, 59, 110, 0.07);">
-                        <td style="padding: 0.75rem 1rem;">${time.toLocaleTimeString()}</td>
-                        <td style="padding: 0.75rem 1rem; font-family: monospace;">${endpoint}</td>
-                        <td style="padding: 0.75rem 1rem;"><span style="color: var(--accent-primary);">GET</span></td>
-                        <td style="padding: 0.75rem 1rem;"><span style="color: ${statusColor}; font-weight: 600;">${status}</span></td>
-                        <td style="padding: 0.75rem 1rem;">${latency}ms</td>
-                    </tr>
-                `;
-            }
-        }
-
-        // Initialize Latency Chart
-        const ctx1 = document.getElementById('latencyChart').getContext('2d');
-        const latencyChart = new Chart(ctx1, {
+        const latencyChart = new Chart(document.getElementById('latencyChart'), {
             type: 'line',
-            data: {
-                labels: Array.from({ length: 24 }, (_, i) => `${i}:00`),
-                datasets: [
-                    {
-                        label: 'USGS Earthquake',
-                        data: Array.from({ length: 24 }, () => randomLatency(150, 400)),
-                        borderColor: '#0F6BC0',
-                        backgroundColor: 'rgba(15, 107, 192, 0.12)',
-                        tension: 0.4
-                    },
-                    {
-                        label: 'NASA EONET',
-                        data: Array.from({ length: 24 }, () => randomLatency(250, 600)),
-                        borderColor: '#25B24C',
-                        backgroundColor: 'rgba(37, 178, 76, 0.12)',
-                        tension: 0.4
-                    },
-                    {
-                        label: 'OpenWeather',
-                        data: Array.from({ length: 24 }, () => randomLatency(800, 1800)),
-                        borderColor: '#E9A18D',
-                        backgroundColor: 'rgba(233, 161, 141, 0.14)',
-                        tension: 0.4
-                    },
-                    {
-                        label: 'GDACS',
-                        data: Array.from({ length: 24 }, () => randomLatency(300, 700)),
-                        borderColor: '#E9BD69',
-                        backgroundColor: 'rgba(233, 189, 105, 0.14)',
-                        tension: 0.4
-                    }
-                ]
-            },
-            options: {
-                responsive: true,
-                plugins: {
-                    legend: { labels: { color: '#0E3B6E' } }
-                },
-                scales: {
-                    y: {
-                        ticks: { color: '#5E7691' },
-                        grid: { color: 'rgba(14, 59, 110, 0.10)' }
-                    },
-                    x: {
-                        ticks: { color: '#5E7691' },
-                        grid: { color: 'rgba(14, 59, 110, 0.10)' }
-                    }
-                }
-            }
+            data: { labels: [], datasets: [] },
+            options: { responsive: true, plugins: { legend: { labels: { color: '#0E3B6E' } } }, scales: { y: { ticks: { color: '#5E7691' }, grid: { color: 'rgba(14,59,110,0.10)' } }, x: { ticks: { color: '#5E7691' }, grid: { color: 'rgba(14,59,110,0.10)' } } } }
         });
-
-        // Initialize Distribution Chart
-        const ctx2 = document.getElementById('distributionChart').getContext('2d');
-        const distributionChart = new Chart(ctx2, {
+        const distributionChart = new Chart(document.getElementById('distributionChart'), {
             type: 'doughnut',
-            data: {
-                labels: ['USGS', 'NASA', 'Weather', 'GDACS'],
-                datasets: [{
-                    data: [35, 25, 25, 15],
-                    backgroundColor: ['#0F6BC0', '#25B24C', '#E9A18D', '#E9BD69'],
-                    borderWidth: 0
-                }]
-            },
-            options: {
-                responsive: true,
-                plugins: {
-                    legend: {
-                        position: 'bottom',
-                        labels: { color: '#0E3B6E' }
-                    }
-                }
-            }
+            data: { labels: [], datasets: [{ data: [], backgroundColor: ['#0F6BC0', '#25B24C', '#E9A18D', '#E9BD69', '#6A7FDB', '#72B995'], borderWidth: 0 }] },
+            options: { responsive: true, plugins: { legend: { position: 'bottom', labels: { color: '#0E3B6E' } } } }
         });
 
-        // Refresh all data
-        function refreshAllData() {
-            updateAPICards();
-            generateLogs();
-
-            // Update charts with new random data
-            latencyChart.data.datasets.forEach(dataset => {
-                dataset.data = Array.from({ length: 24 }, () => randomLatency(100, 2000));
-            });
-            latencyChart.update();
+        function renderChecks(checks){
+            const box = document.getElementById('healthCards');
+            box.innerHTML = checks.map(c => {
+                const ok = c.status === 'ok';
+                const color = ok ? 'var(--risk-low)' : '#D98282';
+                return `<div class="card-3d" style="padding:1.5rem;border-left:4px solid ${color};">
+                    <div style="display:flex;justify-content:space-between;align-items:start;margin-bottom:1rem;">
+                        <div><h4 style="font-weight:700;margin-bottom:0.25rem;">${esc(c.name)}</h4><span style="font-size:0.8rem;color:var(--text-muted);">Live check</span></div>
+                        <span class="status-badge" style="background:${ok?'var(--risk-low)':'#D98282'};color:#fff;">${ok?'Online':'Error'}</span>
+                    </div>
+                    <div style="display:flex;justify-content:space-between;font-size:0.9rem;"><span style="color:var(--text-muted);">Latency:</span><span style="font-weight:600;">${esc(c.latency_ms)}ms</span></div>
+                    <div style="font-size:0.82rem;color:var(--text-secondary);margin-top:0.75rem;word-break:break-word;">${ok ? esc(typeof c.detail==='string'?c.detail:JSON.stringify(c.detail)) : esc(c.detail)}</div>
+                </div>`;
+            }).join('');
+            const avg = checks.length ? Math.round(checks.reduce((s,c)=>s+(c.latency_ms||0),0)/checks.length) : 0;
+            const okCount = checks.filter(c=>c.status==='ok').length;
+            document.getElementById('avgLatency').textContent = avg + 'ms';
+            document.getElementById('overallStatus').textContent = checks.length ? Math.round((okCount/checks.length)*100) + '%' : '--';
         }
 
-        // Auto-refresh every 5 seconds
-        setInterval(() => {
-            updateAPICards();
-            generateLogs();
-        }, 5000);
+        function renderCharts(checks){
+            const ts = new Date().toLocaleTimeString();
+            history.push({ ts, checks });
+            if (history.length > 12) history.shift();
+            const names = checks.map(c=>c.name);
+            const colors = ['#0F6BC0','#25B24C','#E9A18D','#E9BD69','#6A7FDB','#72B995'];
+            latencyChart.data.labels = history.map(h=>h.ts);
+            latencyChart.data.datasets = names.map((name,i)=>({
+                label:name,
+                data: history.map(h => (h.checks.find(c=>c.name===name)||{}).latency_ms || 0),
+                borderColor: colors[i%colors.length],
+                backgroundColor: 'transparent',
+                tension: 0.35
+            }));
+            latencyChart.update();
+            distributionChart.data.labels = names;
+            distributionChart.data.datasets[0].data = checks.map(c=>Math.max(1, c.latency_ms||1));
+            distributionChart.update();
+        }
 
-        // Initial load
-        updateAPICards();
-        generateLogs();
+        async function refreshAllData(){
+            try {
+                const res = await fetch('/api/admin/health', { headers: authHeaders });
+                const data = await res.json();
+                if(!res.ok || !data.success) throw new Error(data.detail || 'Health unavailable');
+                const checks = data.checks || [];
+                renderChecks(checks);
+                renderCharts(checks);
+                const tbody = document.getElementById('apiLogs');
+                tbody.innerHTML = checks.map(c => {
+                    const ok = c.status === 'ok';
+                    return `<tr style="border-bottom: 1px solid rgba(14, 59, 110, 0.07);">
+                        <td style="padding: 0.75rem 1rem;">${new Date().toLocaleTimeString()}</td>
+                        <td style="padding: 0.75rem 1rem; font-family: monospace;">${esc(c.name)}</td>
+                        <td style="padding: 0.75rem 1rem;"><span style="color: var(--accent-primary);">GET</span></td>
+                        <td style="padding: 0.75rem 1rem;"><span style="color:${ok?'var(--risk-low)':'#D98282'};font-weight:600;">${ok?200:500}</span></td>
+                        <td style="padding: 0.75rem 1rem;">${esc(c.latency_ms)}ms</td>
+                    </tr>`;
+                }).join('');
+            } catch (e) {
+                document.getElementById('healthCards').innerHTML = `<div class="card-3d" style="padding:1.5rem;color:#D98282;">Live health load failed: ${esc(e.message||e)}</div>`;
+            }
+        }
+        refreshAllData();
+        setInterval(refreshAllData, 15000);
 
         function toggleUserMenu() {
             const dropdown = document.getElementById('userDropdown');

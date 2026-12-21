@@ -50,7 +50,7 @@
     <div class="bg-grid"></div>
     <nav class="navbar">
         <div class="navbar-content">
-            <a href="../index.html" class="logo"><img src="../assets/logo-mark.png" alt="" class="logo-mark" aria-hidden="true"> <span class="logo-word">Disaster<span class="logo-word-accent">Guard</span></span> <span
+            <a href="dashboard.html" class="logo"><img src="../assets/logo-mark.png" alt="" class="logo-mark" aria-hidden="true"> <span class="logo-word">Disaster<span class="logo-word-accent">Guard</span></span> <span
                     style="font-size: 0.6em; background: #72B995; padding: 0.25rem 0.5rem; border-radius: 4px; margin-left: 0.5rem;color: #fff !important;font-weight: 700;letter-spacing: 0.5px;-webkit-text-fill-color: #fff !important;">ADMIN</span>
             </a>
             <div style="display: flex; align-items: center; gap: 1.5rem;">
@@ -110,49 +110,48 @@
         </div>
     </main>
     <script>
-        const logLevels = ['INFO', 'WARN', 'ERROR', 'DEBUG'];
-        const logMessages = [
-            'API request completed successfully',
-            'Database connection established',
-            'Model prediction completed',
-            'Cache refreshed',
-            'User authentication successful',
-            'Background job started',
-            'Data sync completed',
-            'Alert triggered for Karachi region',
-            'Flood risk threshold exceeded',
-            'Earthquake data updated from USGS'
-        ];
+        const token = localStorage.getItem('auth_token');
+        if (!token) { window.location.href = 'admin-login.html'; }
+        const headers = token ? { 'Authorization': `Bearer ${token}` } : {};
+        let lastLogs = [];
+        function esc(v){ return String(v ?? '').replace(/[&<>"']/g, m=>({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m])); }
 
-        function generateLogs() {
+        async function refreshLogs() {
             const container = document.getElementById('logContainer');
-            container.innerHTML = '';
-
-            for (let i = 0; i < 50; i++) {
-                const time = new Date();
-                time.setSeconds(time.getSeconds() - i * 30);
-                const level = logLevels[Math.floor(Math.random() * logLevels.length)];
-                const message = logMessages[Math.floor(Math.random() * logMessages.length)];
-
-                let color = '#0A4A9C';
-                if (level === 'WARN') color = '#A9792F';
-                if (level === 'ERROR') color = '#B85F5F';
-                if (level === 'DEBUG') color = '#5E7691';
-
-                container.innerHTML += `<div style="margin-bottom: 0.5rem; color: ${color};">[${time.toISOString()}] [${level}] ${message}</div>`;
+            try {
+                const res = await fetch('/api/admin/logs?limit=100', { headers });
+                const data = await res.json();
+                if (!res.ok || !data.success) throw new Error(data.detail || data.message || 'Logs unavailable');
+                lastLogs = data.logs || [];
+                if (!lastLogs.length) {
+                    container.innerHTML = '<div style="color:#5E7691;">No activity logs yet. Predictions/users activity will appear here.</div>';
+                    return;
+                }
+                container.innerHTML = lastLogs.map(log => {
+                    const level = log.level || 'INFO';
+                    let color = '#0A4A9C';
+                    if (level === 'WARN') color = '#A9792F';
+                    if (level === 'ERROR') color = '#B85F5F';
+                    const time = log.time ? new Date(log.time).toLocaleString() : '--';
+                    return `<div style="margin-bottom:0.5rem;color:${color};">[${esc(time)}] [${esc(level)}] [${esc(log.source||'System')}] ${esc(log.message||'')}</div>`;
+                }).join('');
+            } catch (e) {
+                container.innerHTML = `<div style="color:#B85F5F;">Failed to load live logs: ${esc(e.message || e)}</div>`;
             }
         }
 
-        function refreshLogs() {
-            generateLogs();
-        }
-
         function exportLogs() {
-            alert('Logs exported! (This would download logs in production)');
+            const text = lastLogs.map(l => `[${l.time}] [${l.level}] [${l.source}] ${l.message}`).join('\n');
+            const blob = new Blob([text || 'No logs'], { type: 'text/plain' });
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = 'disasterguard-admin-logs.txt';
+            a.click();
+            URL.revokeObjectURL(a.href);
         }
 
-        generateLogs();
-        setInterval(generateLogs, 10000);
+        refreshLogs();
+        setInterval(refreshLogs, 15000);
 
         function toggleUserMenu() {
             const dropdown = document.getElementById('userDropdown');

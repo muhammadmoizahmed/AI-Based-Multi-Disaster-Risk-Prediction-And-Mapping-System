@@ -53,7 +53,7 @@
     <!-- Admin Navigation -->
     <nav class="navbar">
         <div class="navbar-content">
-            <a href="../index.html" class="logo">
+            <a href="dashboard.html" class="logo">
                 <img src="../assets/logo-mark.png" alt="" class="logo-mark" aria-hidden="true">
                 <span class="logo-word">Disaster<span class="logo-word-accent">Guard</span></span>
                 <span
@@ -147,89 +147,24 @@
             </div>
         </div>
 
-        <!-- Add Moderator Section -->
-        <div class="card-3d" style="margin-bottom: 2rem;">
-            <div style="padding: 1.5rem; border-bottom: 1px solid rgba(14, 59, 110, 0.07);">
-                <h3 style="font-weight: 700;"><i class="fas fa-user-plus" style="color: var(--accent-secondary); margin-right: 0.5rem;"></i>Add Moderator</h3>
+        <!-- Live Users -->
+        <div class="card-3d" style="padding: 1.5rem;">
+            <div style="margin-bottom: 1.5rem; display:flex; justify-content:space-between; align-items:center; gap:1rem; flex-wrap:wrap;">
+                <h3 style="font-weight: 700;"><i class="fas fa-users-cog" style="color: var(--accent-tertiary); margin-right: 0.5rem;"></i>Live Users / Admin Access</h3>
+                <a class="btn btn-secondary" href="users.html"><i class="fas fa-users"></i> Open User Management</a>
             </div>
-            <div style="padding: 1.5rem;">
-                <form id="addModeratorForm" onsubmit="addModerator(event)">
-                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin-bottom: 1.5rem;">
-                        <div>
-                            <label style="display: block; margin-bottom: 0.5rem; font-weight: 600;">Moderator Name</label>
-                            <input type="text" id="modName" class="input-field" placeholder="Enter full name" required style="width: 100%; padding: 0.75rem 1rem;">
-                        </div>
-                        <div>
-                            <label style="display: block; margin-bottom: 0.5rem; font-weight: 600;">Email Address</label>
-                            <input type="email" id="modEmail" class="input-field" placeholder="Enter email address" required style="width: 100%; padding: 0.75rem 1rem;">
-                        </div>
-                        <div>
-                            <label style="display: block; margin-bottom: 0.5rem; font-weight: 600;">Password</label>
-                            <input type="password" id="modPassword" class="input-field" placeholder="Set password" required style="width: 100%; padding: 0.75rem 1rem;">
-                        </div>
-                        <div>
-                            <label style="display: block; margin-bottom: 0.5rem; font-weight: 600;">Confirm Password</label>
-                            <input type="password" id="modConfirmPassword" class="input-field" placeholder="Confirm password" required style="width: 100%; padding: 0.75rem 1rem;">
-                        </div>
-                    </div>
-                    <div style="display: flex; gap: 1rem;">
-                        <button type="submit" class="btn btn-primary"><i class="fas fa-user-plus"></i> Add Moderator</button>
-                        <button type="button" class="btn btn-secondary" onclick="resetModeratorForm()"><i class="fas fa-times"></i> Cancel</button>
-                    </div>
-                </form>
-            </div>
-        </div>
-
-        <!-- Existing Moderators List -->
-        <div class="card-3d" style="margin-bottom: 2rem;">
-            <div style="padding: 1.5rem; border-bottom: 1px solid rgba(14, 59, 110, 0.07);">
-                <h3 style="font-weight: 700;"><i class="fas fa-users-cog" style="color: var(--accent-tertiary); margin-right: 0.5rem;"></i>Existing Moderators</h3>
-            </div>
+            <p style="color:var(--text-secondary); margin-bottom:1rem;">Real registered users backend se load hote hain. Role/status User Management se manage karo.</p>
             <div style="overflow-x: auto;">
-                <table class="data-table">
+                <table style="width: 100%; border-collapse: collapse;">
                     <thead>
-                        <tr>
-                            <th>Name</th>
-                            <th>Email</th>
-                            <th>Added On</th>
-                            <th>Status</th>
-                            <th>Actions</th>
+                        <tr style="border-bottom: 1px solid var(--glass-border);">
+                            <th style="text-align: left; padding: 1rem; color: var(--text-muted); font-weight: 600;">Name</th>
+                            <th style="text-align: left; padding: 1rem; color: var(--text-muted); font-weight: 600;">Email</th>
+                            <th style="text-align: left; padding: 1rem; color: var(--text-muted); font-weight: 600;">Role</th>
+                            <th style="text-align: left; padding: 1rem; color: var(--text-muted); font-weight: 600;">Created</th>
                         </tr>
                     </thead>
-                    <tbody id="moderatorsTableBody">
-                        <tr>
-                            <td>
-                                <div style="display: flex; align-items: center; gap: 0.75rem;">
-                                    <div style="width: 32px; height: 32px; background: linear-gradient(135deg, #0F6BC0, #25B24C); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 0.8rem; font-weight: 700;">HR</div>
-                                    <span>Hamid Raza</span>
-                                </div>
-                            </td>
-                            <td>hamid@email.com</td>
-                            <td>April 15, 2025</td>
-                            <td><span class="status-badge active">Active</span></td>
-                            <td>
-                                <button class="btn btn-secondary" style="padding: 0.5rem 1rem;" onclick="removeModerator(1)">
-                                    <i class="fas fa-trash"></i> Remove
-                                </button>
-                            </td>
-                        </tr>
-                        <tr>
-                            <td>
-                                <div style="display: flex; align-items: center; gap: 0.75rem;">
-                                    <div style="width: 32px; height: 32px; background: var(--gradient-secondary); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 0.8rem; font-weight: 700;">SK</div>
-                                    <span>Sara Khan</span>
-                                </div>
-                            </td>
-                            <td>sara@email.com</td>
-                            <td>April 10, 2025</td>
-                            <td><span class="status-badge active">Active</span></td>
-                            <td>
-                                <button class="btn btn-secondary" style="padding: 0.5rem 1rem;" onclick="removeModerator(2)">
-                                    <i class="fas fa-trash"></i> Remove
-                                </button>
-                            </td>
-                        </tr>
-                    </tbody>
+                    <tbody id="moderatorsTableBody"><tr><td colspan="4" style="padding:1rem;color:var(--text-muted);">Loading...</td></tr></tbody>
                 </table>
             </div>
         </div>
@@ -355,16 +290,18 @@
                 return;
             }
 
-            // API call to change password
+            const token = localStorage.getItem('auth_token');
+        if (!token) { window.location.href = 'admin-login.html'; }
             fetch('/api/admin/change-password', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
-                    ...APIManager.getHeaders()
+                    ...(token ? { 'Authorization': `Bearer ${token}` } : {})
                 },
                 body: JSON.stringify({
-                    currentPassword: currentPassword,
-                    newPassword: newPassword
+                    current_password: currentPassword,
+                    new_password: newPassword,
+                    confirm_password: confirmPassword
                 })
             })
             .then(response => response.json())
@@ -373,7 +310,7 @@
                     alert('Password changed successfully!');
                     resetPasswordForm();
                 } else {
-                    alert('Error: ' + data.message);
+                    alert('Error: ' + (data.message || 'Failed to update password'));
                 }
             })
             .catch(error => {
@@ -387,142 +324,25 @@
             document.getElementById('passwordChangeForm').reset();
         }
 
-        // Add Moderator
-        function addModerator(event) {
-            event.preventDefault();
-            const name = document.getElementById('modName').value;
-            const email = document.getElementById('modEmail').value;
-            const password = document.getElementById('modPassword').value;
-            const confirmPassword = document.getElementById('modConfirmPassword').value;
-
-            if (password !== confirmPassword) {
-                alert('Passwords do not match!');
-                return;
-            }
-
-            if (password.length < 8) {
-                alert('Password must be at least 8 characters long!');
-                return;
-            }
-
-            // API call to add moderator
-            fetch('/api/admin/add-moderator', {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    ...APIManager.getHeaders()
-                },
-                body: JSON.stringify({
-                    name: name,
-                    email: email,
-                    password: password
-                })
-            })
-            .then(response => response.json())
-            .then(data => {
-                if (data.success) {
-                    alert('Moderator added successfully!');
-                    resetModeratorForm();
-                    loadModerators();
-                } else {
-                    alert('Error: ' + data.message);
-                }
-            })
-            .catch(error => {
-                console.error('Error:', error);
-                alert('Error adding moderator. Please try again.');
-            });
-        }
-
-        // Reset Moderator Form
-        function resetModeratorForm() {
-            document.getElementById('addModeratorForm').reset();
-        }
-
-        // Remove Moderator
-        function removeModerator(id) {
-            if (confirm('Are you sure you want to remove this moderator?')) {
-                fetch(`/api/admin/remove-moderator/${id}`, {
-                    method: 'DELETE',
-                    headers: APIManager.getHeaders()
-                })
-                .then(response => response.json())
-                .then(data => {
-                    if (data.success) {
-                        alert('Moderator removed successfully!');
-                        loadModerators();
-                    } else {
-                        alert('Error: ' + data.message);
-                    }
-                })
-                .catch(error => {
-                    console.error('Error:', error);
-                    alert('Error removing moderator. Please try again.');
-                });
-            }
-        }
-
-        // Load Moderators
-        function loadModerators() {
-            fetch('/api/admin/moderators', {
-                headers: APIManager.getHeaders()
-            })
-                .then(response => response.json())
-                .then(data => {
-                    renderModerators(data.moderators || []);
-                })
-                .catch(error => {
-                    console.error('Error:', error);
-                });
-        }
-
-        // Render Moderators Table
-        function renderModerators(moderators) {
+        async function loadModerators() {
             const tbody = document.getElementById('moderatorsTableBody');
-            
-            if (moderators.length === 0) {
-                tbody.innerHTML = `
-                    <tr>
-                        <td colspan="5" style="text-align: center; padding: 2rem; color: var(--text-muted);">
-                            No moderators found
-                        </td>
-                    </tr>
-                `;
-                return;
+            const token = localStorage.getItem('auth_token');
+            try {
+                const res = await fetch('/api/admin/users?page=1', { headers: token ? { 'Authorization': `Bearer ${token}` } : {} });
+                const data = await res.json();
+                const users = data.users || [];
+                if (!users.length) { tbody.innerHTML = `<tr><td colspan="4" style="padding:1rem;color:var(--text-muted);">No users found.</td></tr>`; return; }
+                tbody.innerHTML = users.map(u => `
+                    <tr style="border-bottom: 1px solid rgba(14, 59, 110, 0.07);">
+                        <td style="padding: 1rem; font-weight:500;">${u.name || '--'}</td>
+                        <td style="padding: 1rem; color: var(--text-secondary);">${u.email || '--'}</td>
+                        <td style="padding: 1rem;"><span style="background:${u.role==='admin'?'rgba(114,185,149,0.2)':'rgba(102,126,234,0.2)'};color:${u.role==='admin'?'#3d8b63':'#667eea'};padding:0.25rem 0.75rem;border-radius:20px;font-size:0.85rem;">${u.role||'user'}</span></td>
+                        <td style="padding: 1rem; color: var(--text-secondary);">${u.created_at ? new Date(u.created_at).toLocaleDateString() : '--'}</td>
+                    </tr>`).join('');
+            } catch (e) {
+                tbody.innerHTML = `<tr><td colspan="4" style="padding:1rem;color:#D98282;">Failed to load users.</td></tr>`;
             }
-
-            tbody.innerHTML = moderators.map(mod => {
-                const initials = mod.name.split(' ').map(n => n[0]).join('').toUpperCase();
-                const addedDate = new Date(mod.created_at).toLocaleDateString();
-                
-                return `
-                    <tr>
-                        <td>
-                            <div style="display: flex; align-items: center; gap: 0.75rem;">
-                                <div style="width: 32px; height: 32px; background: linear-gradient(135deg, #0F6BC0, #25B24C); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 0.8rem; font-weight: 700;">
-                                    ${initials}
-                                </div>
-                                <span>${mod.name}</span>
-                            </div>
-                        </td>
-                        <td>${mod.email}</td>
-                        <td>${addedDate}</td>
-                        <td><span class="status-badge active">Active</span></td>
-                        <td>
-                            <button class="btn btn-secondary" style="padding: 0.5rem 1rem;" onclick="removeModerator(${mod.id})">
-                                <i class="fas fa-trash"></i> Remove
-                            </button>
-                        </td>
-                    </tr>
-                `;
-            }).join('');
         }
-
-        function toggleUserMenu() {
-            const dropdown = document.getElementById('userDropdown');
-            if (dropdown) dropdown.style.display = dropdown.style.display === 'none' ? 'block' : 'none';
-        }
-
         // Close dropdown when clicking outside
         document.addEventListener('click', (e) => {
             if (!e.target.closest('.navbar') && !e.target.closest('#userDropdown')) {
@@ -539,7 +359,6 @@
             }
         }
 
-        // Load moderators on page load
         loadModerators();
     </script>
     <script src="../js/mobile-nav.js"></script>

@@ -17,6 +17,7 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <!-- NO-CACHE METATAGS ONLY (DON'T CLEAR LOCALSTORAGE) -->
     <script>
+        (function(){ const t=localStorage.getItem('auth_token'); if(!t){ window.location.href='admin-login.html'; } })();
         // No localStorage clearing - we need the auth token!
     </script>
     <script src="../js/location.js"></script>
@@ -53,7 +54,7 @@
     <!-- Admin Navigation -->
     <nav class="navbar">
         <div class="navbar-content">
-            <a href="../index.html" class="logo">
+            <a href="dashboard.html" class="logo">
                 <img src="../assets/logo-mark.png" alt="" class="logo-mark" aria-hidden="true">
                 <span class="logo-word">Disaster<span class="logo-word-accent">Guard</span></span> <span
                     style="font-size: 0.6em; background: #72B995; padding: 0.25rem 0.5rem; border-radius: 4px; margin-left: 0.5rem;color: #fff !important;font-weight: 700;letter-spacing: 0.5px;-webkit-text-fill-color: #fff !important;">ADMIN</span>
@@ -134,8 +135,7 @@
                     <div style="font-size: 0.8rem; color: var(--text-muted);">Active Models</div>
                 </div>
                 <div class="card-3d" style="padding: 1rem 1.5rem; text-align: center;">
-                    <div style="font-size: 1.5rem; font-weight: 800; color: var(--accent-secondary);" id="avgAccuracy">
-                        94.2%</div>
+                    <div style="font-size: 1.5rem; font-weight: 800; color: var(--accent-secondary);" id="avgAccuracy">--</div>
                     <div style="font-size: 0.8rem; color: var(--text-muted);">Avg Accuracy</div>
                 </div>
             </div>
@@ -179,12 +179,7 @@
                         <div style="font-weight: 600;" id="floodRec">94.1%</div>
                     </div>
                 </div>
-                <div style="margin-top: 1rem; display: flex; gap: 0.5rem;">
-                    <button class="btn btn-primary" style="flex: 1; padding: 0.5rem;"><i class="fas fa-play"></i>
-                        Test</button>
-                    <button class="btn btn-secondary" style="flex: 1; padding: 0.5rem;"><i class="fas fa-download"></i>
-                        Export</button>
-                </div>
+
             </div>
 
             <!-- Earthquake CNN Model -->
@@ -223,12 +218,7 @@
                         <div style="font-weight: 600;" id="quakeRec">83.3%</div>
                     </div>
                 </div>
-                <div style="margin-top: 1rem; display: flex; gap: 0.5rem;">
-                    <button class="btn btn-primary" style="flex: 1; padding: 0.5rem;"><i class="fas fa-play"></i>
-                        Test</button>
-                    <button class="btn btn-secondary" style="flex: 1; padding: 0.5rem;"><i class="fas fa-download"></i>
-                        Export</button>
-                </div>
+
             </div>
 
             <!-- Wildfire Detection Model -->
@@ -240,38 +230,30 @@
                             <i class="fas fa-fire" style="font-size: 1.5rem; color: white;"></i>
                         </div>
                         <div>
-                            <h4 style="font-weight: 700;">Fire Detect</h4>
-                            <span style="font-size: 0.8rem; color: var(--text-muted);">v3.0.0</span>
+                            <h4 style="font-weight: 700;">Wildfire CNN</h4>
+                            <span id="fireVersion" style="font-size: 0.8rem; color: var(--text-muted);">loading...</span>
                         </div>
                     </div>
-                    <span class="status-badge" style="background: var(--risk-low);">Active</span>
+                    <span id="fireStatus" class="status-badge" style="background: var(--risk-moderate);">Loading</span>
                 </div>
                 <div style="margin-bottom: 1rem;">
                     <div style="display: flex; justify-content: space-between; margin-bottom: 0.5rem;">
                         <span style="font-size: 0.9rem; color: var(--text-muted);">Accuracy</span>
-                        <span style="font-weight: 600;" id="fireAcc">91.3%</span>
+                        <span style="font-weight: 600;" id="fireAcc">--</span>
                     </div>
                     <div style="height: 6px; background: rgba(14, 59, 110, 0.10); border-radius: 3px; overflow: hidden;">
-                        <div id="fireAccBar"
-                            style="height: 100%; width: 91.3%; background: var(--accent-tertiary); border-radius: 3px; transition: width 0.3s;">
-                        </div>
+                        <div id="fireAccBar" style="height: 100%; width: 0%; background: var(--accent-tertiary); border-radius: 3px; transition: width 0.3s;"></div>
                     </div>
                 </div>
                 <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; font-size: 0.85rem;">
                     <div style="background: rgba(14, 59, 110, 0.07); padding: 0.5rem; border-radius: var(--radius-sm);">
                         <div style="color: var(--text-muted);">Precision</div>
-                        <div style="font-weight: 600;" id="firePrec">88.9%</div>
+                        <div style="font-weight: 600;" id="firePrec">--</div>
                     </div>
                     <div style="background: rgba(14, 59, 110, 0.07); padding: 0.5rem; border-radius: var(--radius-sm);">
                         <div style="color: var(--text-muted);">Recall</div>
-                        <div style="font-weight: 600;" id="fireRec">92.7%</div>
+                        <div style="font-weight: 600;" id="fireRec">--</div>
                     </div>
-                </div>
-                <div style="margin-top: 1rem; display: flex; gap: 0.5rem;">
-                    <button class="btn btn-primary" style="flex: 1; padding: 0.5rem;"><i class="fas fa-play"></i>
-                        Test</button>
-                    <button class="btn btn-secondary" style="flex: 1; padding: 0.5rem;"><i class="fas fa-download"></i>
-                        Export</button>
                 </div>
             </div>
         </div>
@@ -288,35 +270,6 @@
             </div>
         </div>
 
-        <!-- Training Jobs Table -->
-        <div class="card-3d" style="padding: 1.5rem;">
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
-                <h3 style="font-weight: 700;">Recent Training Jobs</h3>
-                <button class="btn btn-primary" onclick="startNewTraining()"><i class="fas fa-plus"></i> New
-                    Training</button>
-            </div>
-            <table style="width: 100%; border-collapse: collapse;">
-                <thead>
-                    <tr style="border-bottom: 1px solid rgba(14, 59, 110, 0.10);">
-                        <th style="text-align: left; padding: 1rem; color: var(--text-muted); font-weight: 600;">Job ID
-                        </th>
-                        <th style="text-align: left; padding: 1rem; color: var(--text-muted); font-weight: 600;">Model
-                        </th>
-                        <th style="text-align: left; padding: 1rem; color: var(--text-muted); font-weight: 600;">Status
-                        </th>
-                        <th style="text-align: left; padding: 1rem; color: var(--text-muted); font-weight: 600;">
-                            Progress</th>
-                        <th style="text-align: left; padding: 1rem; color: var(--text-muted); font-weight: 600;">Started
-                        </th>
-                        <th style="text-align: left; padding: 1rem; color: var(--text-muted); font-weight: 600;">ETA
-                        </th>
-                    </tr>
-                </thead>
-                <tbody id="trainingJobs">
-                    <!-- Populated by JS -->
-                </tbody>
-            </table>
-        </div>
     </main>
 
     <!-- Deploy Modal -->
@@ -356,115 +309,54 @@
     </div>
 
     <script>
-        // Generate random accuracy between min and max
-        function randomAcc(min, max) {
-            return (Math.random() * (max - min) + min).toFixed(1);
+        function toNum(v){
+            if (typeof v === 'number') return Number.isFinite(v) ? v : null;
+            if (typeof v === 'string' && v.trim() !== '' && !Number.isNaN(Number(v))) return Number(v);
+            return null;
         }
+        function fmtPct(v){ const n = toNum(v); return n != null ? (n*100).toFixed(1)+'%' : '--'; }
+        function fmtNum(v){ const n = toNum(v); return n != null ? Number((n*100).toFixed(1)) : null; }
 
-        // Update model cards with real Flood LSTM metrics when available.
         function updateModelCards() {
             const flood = window.floodMetrics;
-            const floodAcc = flood ? (flood.accuracy * 100).toFixed(1) : randomAcc(88, 95);
-            document.getElementById('floodAcc').textContent = floodAcc + '%';
-            document.getElementById('floodAccBar').style.width = floodAcc + '%';
-            document.getElementById('floodPrec').textContent = flood
-                ? (flood.precision * 100).toFixed(1) + '%'
-                : randomAcc(85, 93) + '%';
-            document.getElementById('floodRec').textContent = flood
-                ? (flood.recall * 100).toFixed(1) + '%'
-                : randomAcc(89, 96) + '%';
+            const floodAcc = fmtNum(flood?.accuracy);
+            document.getElementById('floodAcc').textContent = fmtPct(flood?.accuracy);
+            document.getElementById('floodAccBar').style.width = floodAcc != null ? floodAcc + '%' : '0%';
+            document.getElementById('floodPrec').textContent = fmtPct(flood?.precision);
+            document.getElementById('floodRec').textContent = fmtPct(flood?.recall);
 
-            const quakeMetrics = window.quakeMetrics;
-            const quakeAcc = quakeMetrics ? (quakeMetrics.accuracy * 100).toFixed(1) : randomAcc(92, 98);
-            document.getElementById('quakeAcc').textContent = quakeAcc + '%';
-            document.getElementById('quakeAccBar').style.width = quakeAcc + '%';
-            document.getElementById('quakePrec').textContent = quakeMetrics
-                ? (quakeMetrics.precision * 100).toFixed(1) + '%'
-                : randomAcc(90, 96) + '%';
-            document.getElementById('quakeRec').textContent = quakeMetrics
-                ? (quakeMetrics.recall * 100).toFixed(1) + '%'
-                : randomAcc(93, 98) + '%';
+            const quake = window.quakeMetrics;
+            const quakeAcc = fmtNum(quake?.accuracy);
+            document.getElementById('quakeAcc').textContent = fmtPct(quake?.accuracy);
+            document.getElementById('quakeAccBar').style.width = quakeAcc != null ? quakeAcc + '%' : '0%';
+            document.getElementById('quakePrec').textContent = fmtPct(quake?.precision);
+            document.getElementById('quakeRec').textContent = fmtPct(quake?.recall);
 
-            const fireAcc = randomAcc(85, 94);
-            document.getElementById('fireAcc').textContent = fireAcc + '%';
-            document.getElementById('fireAccBar').style.width = fireAcc + '%';
-            document.getElementById('firePrec').textContent = randomAcc(82, 92) + '%';
-            document.getElementById('fireRec').textContent = randomAcc(87, 95) + '%';
+            const fire = window.fireMetrics || {};
+            const fireAcc = fmtNum(fire.accuracy);
+            document.getElementById('fireAcc').textContent = fmtPct(fire.accuracy);
+            document.getElementById('fireAccBar').style.width = fireAcc != null ? fireAcc + '%' : '0%';
+            document.getElementById('firePrec').textContent = fmtPct(fire.precision);
+            document.getElementById('fireRec').textContent = fmtPct(fire.recall);
 
-            // Update average
-            const avg = ((parseFloat(floodAcc) + parseFloat(quakeAcc) + parseFloat(fireAcc)) / 3).toFixed(1);
-            document.getElementById('avgAccuracy').textContent = avg + '%';
+            const vals = [floodAcc, quakeAcc, fireAcc].filter(v => typeof v === 'number' && Number.isFinite(v));
+            const avg = vals.length ? (vals.reduce((a,b)=>a+b,0) / vals.length) : null;
+            document.getElementById('avgAccuracy').textContent = (avg != null && Number.isFinite(avg)) ? avg.toFixed(1) + '%' : '--';
+            updateCharts();
         }
 
-        // Generate training jobs
-        function generateTrainingJobs() {
-            const models = ['Flood LSTM', 'Quake XGBoost', 'Fire Detect', 'Risk Ensemble'];
-            const statuses = [
-                { text: 'Running', color: 'var(--accent-primary)' },
-                { text: 'Completed', color: 'var(--risk-low)' },
-                { text: 'Queued', color: 'var(--accent-quaternary)' },
-                { text: 'Failed', color: 'var(--risk-extreme)' }
-            ];
-            const tbody = document.getElementById('trainingJobs');
-            tbody.innerHTML = '';
 
-            for (let i = 0; i < 6; i++) {
-                const jobId = 'JOB-' + Math.floor(Math.random() * 9000 + 1000);
-                const model = models[Math.floor(Math.random() * models.length)];
-                const status = statuses[Math.floor(Math.random() * statuses.length)];
-                const progress = Math.floor(Math.random() * 100);
-                const time = new Date();
-                time.setHours(time.getHours() - i * 2);
-
-                tbody.innerHTML += `
-                    <tr style="border-bottom: 1px solid rgba(14, 59, 110, 0.07);">
-                        <td style="padding: 0.75rem 1rem; font-family: monospace;">${jobId}</td>
-                        <td style="padding: 0.75rem 1rem;">${model}</td>
-                        <td style="padding: 0.75rem 1rem;"><span style="color: ${status.color}; font-weight: 600;">${status.text}</span></td>
-                        <td style="padding: 0.75rem 1rem;">
-                            <div style="display: flex; align-items: center; gap: 0.5rem;">
-                                <div style="flex: 1; height: 6px; background: rgba(14, 59, 110, 0.10); border-radius: 3px;">
-                                    <div style="height: 100%; width: ${progress}%; background: ${status.color}; border-radius: 3px;"></div>
-                                </div>
-                                <span style="font-size: 0.8rem;">${progress}%</span>
-                            </div>
-                        </td>
-                        <td style="padding: 0.75rem 1rem; color: var(--text-muted);">${time.toLocaleString()}</td>
-                        <td style="padding: 0.75rem 1rem; color: var(--text-muted);">${status.text === 'Running' ? '45 min' : '-'}</td>
-                    </tr>
-                `;
-            }
-        }
-
-        // Accuracy Trend Chart
         const ctx1 = document.getElementById('accuracyChart').getContext('2d');
         const accuracyChart = new Chart(ctx1, {
-            type: 'line',
+            type: 'bar',
             data: {
-                labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
-                datasets: [
-                    {
-                        label: 'Flood LSTM',
-                        data: Array.from({ length: 7 }, () => randomAcc(88, 95)),
-                        borderColor: '#0F6BC0',
-                        backgroundColor: 'rgba(15, 107, 192, 0.12)',
-                        tension: 0.4
-                    },
-                    {
-                        label: 'Quake CNN',
-                        data: Array.from({ length: 7 }, () => randomAcc(92, 98)),
-                        borderColor: '#25B24C',
-                        backgroundColor: 'rgba(37, 178, 76, 0.12)',
-                        tension: 0.4
-                    },
-                    {
-                        label: 'Fire Detect',
-                        data: Array.from({ length: 7 }, () => randomAcc(85, 94)),
-                        borderColor: '#E9A18D',
-                        backgroundColor: 'rgba(233, 161, 141, 0.14)',
-                        tension: 0.4
-                    }
-                ]
+                labels: ['Flood LSTM', 'Earthquake', 'Wildfire CNN'],
+                datasets: [{
+                    label: 'Current Accuracy %',
+                    data: [0, 0, 0],
+                    backgroundColor: ['#0F6BC0', '#25B24C', '#E9A18D'],
+                    borderRadius: 6
+                }]
             },
             options: {
                 responsive: true,
@@ -484,36 +376,39 @@
             }
         });
 
-        // Usage Chart
         const ctx2 = document.getElementById('usageChart').getContext('2d');
         const usageChart = new Chart(ctx2, {
             type: 'bar',
             data: {
-                labels: ['Flood LSTM', 'Quake CNN', 'Fire Detect'],
+                labels: ['Flood LSTM', 'Earthquake', 'Wildfire CNN'],
                 datasets: [{
-                    label: 'Predictions (24h)',
-                    data: [15420, 12890, 9876],
+                    label: 'Model F1 % (from model-info)',
+                    data: [0, 0, 0],
                     backgroundColor: ['#0F6BC0', '#25B24C', '#E9A18D'],
                     borderRadius: 6
                 }]
             },
             options: {
                 responsive: true,
-                plugins: {
-                    legend: { display: false }
-                },
+                plugins: { legend: { display: false } },
                 scales: {
-                    y: {
-                        ticks: { color: '#5E7691' },
-                        grid: { color: 'rgba(14, 59, 110, 0.10)' }
-                    },
-                    x: {
-                        ticks: { color: '#5E7691' },
-                        grid: { display: false }
-                    }
+                    y: { beginAtZero:true, ticks: { color: '#5E7691' }, grid: { color: 'rgba(14, 59, 110, 0.10)' } },
+                    x: { ticks: { color: '#5E7691' }, grid: { display: false } }
                 }
             }
         });
+        function updateCharts(){
+            const f = fmtNum(window.floodMetrics?.accuracy) || 0;
+            const q = fmtNum(window.quakeMetrics?.accuracy) || 0;
+            const w = fmtNum(window.fireMetrics?.accuracy) || 0;
+            accuracyChart.data.datasets[0].data = [f,q,w];
+            accuracyChart.update();
+            const ff = fmtNum(window.floodMetrics?.f1) || 0;
+            const qf = fmtNum(window.quakeMetrics?.f1) || 0;
+            const wf = fmtNum(window.fireMetrics?.f1) || 0;
+            usageChart.data.datasets[0].data = [ff,qf,wf];
+            usageChart.update();
+        }
 
         // Modal functions
         function showDeployModal() {
@@ -525,25 +420,13 @@
         }
 
         function deployModel() {
-            alert('Model deployment started! (This would connect to backend in production)');
+            alert('Deployment is manual. Use backend/ml artifacts and restart backend after replacing model files.');
             closeDeployModal();
         }
 
-        function startNewTraining() {
-            alert('New training job initiated! (This would connect to ML pipeline in production)');
-            generateTrainingJobs();
-        }
-
-        // Refresh all models
-        function refreshAllModels() {
+        async function refreshAllModels() {
+            await Promise.allSettled([loadFloodModelMetrics(), loadEarthquakeModelMetrics(), loadWildfireModelMetrics(), loadWildfireLiveStatus()]);
             updateModelCards();
-            generateTrainingJobs();
-
-            // Update charts
-            accuracyChart.data.datasets.forEach(dataset => {
-                dataset.data = Array.from({ length: 7 }, () => randomAcc(85, 98));
-            });
-            accuracyChart.update();
         }
 
         async function loadEarthquakeModelMetrics() {
@@ -608,16 +491,36 @@
             }
         }
 
-        // Auto-refresh every 8 seconds
-        setInterval(() => {
-            updateModelCards();
-        }, 8000);
+
+        async function loadWildfireModelMetrics() {
+            try {
+                const response = await fetch('/api/wildfire/model-info');
+                if (!response.ok) return;
+                const info = await response.json();
+                const metrics = info.metrics || {};
+                window.fireMetrics = { accuracy: metrics.accuracy, precision: metrics.precision, recall: metrics.recall, f1: metrics.f1 };
+                const version = document.getElementById('fireVersion');
+                if (version) version.textContent = `v${info.model?.version || '--'} | F1 ${((metrics.f1||0)*100).toFixed(1)}%`;
+                const status = document.getElementById('fireStatus');
+                if (status) { status.textContent = 'Active'; status.style.background = 'var(--risk-low)'; }
+                updateModelCards();
+            } catch (error) {
+                console.warn('Wildfire model info unavailable:', error);
+                const status = document.getElementById('fireStatus');
+                if (status) { status.textContent = 'Unavailable'; status.style.background = 'var(--risk-extreme)'; }
+            }
+        }
+        async function loadWildfireLiveStatus() {
+            try {
+                const res = await fetch('/api/wildfire/events?limit=1&days=2');
+                if (!res.ok) return;
+                await res.json();
+            } catch (e) { /* ignore */ }
+        }
 
         // Initial load
-        loadEarthquakeModelMetrics();
-        loadFloodModelMetrics();
-        updateModelCards();
-        generateTrainingJobs();
+        if (!localStorage.getItem('auth_token')) { window.location.href = 'admin-login.html'; }
+        refreshAllModels();
 
         function toggleUserMenu() {
             const dropdown = document.getElementById('userDropdown');

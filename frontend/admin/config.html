@@ -50,7 +50,7 @@
     <div class="bg-grid"></div>
     <nav class="navbar">
         <div class="navbar-content">
-            <a href="../index.html" class="logo"><img src="../assets/logo-mark.png" alt="" class="logo-mark" aria-hidden="true"> <span class="logo-word">Disaster<span class="logo-word-accent">Guard</span></span> <span
+            <a href="dashboard.html" class="logo"><img src="../assets/logo-mark.png" alt="" class="logo-mark" aria-hidden="true"> <span class="logo-word">Disaster<span class="logo-word-accent">Guard</span></span> <span
                     style="font-size: 0.6em; background: #72B995; padding: 0.25rem 0.5rem; border-radius: 4px; margin-left: 0.5rem;color: #fff !important;font-weight: 700;letter-spacing: 0.5px;-webkit-text-fill-color: #fff !important;">ADMIN</span>
             </a>
             <div style="display: flex; align-items: center; gap: 1.5rem;">
@@ -147,19 +147,7 @@
                     </label>
                     <label style="display: flex; align-items: center; gap: 1rem; cursor: pointer;">
                         <input type="checkbox" checked style="width: 20px; height: 20px;">
-                        <span>SMS Alerts</span>
-                    </label>
-                    <label style="display: flex; align-items: center; gap: 1rem; cursor: pointer;">
-                        <input type="checkbox" checked style="width: 20px; height: 20px;">
                         <span>Push Notifications</span>
-                    </label>
-                    <label style="display: flex; align-items: center; gap: 1rem; cursor: pointer;">
-                        <input type="checkbox" style="width: 20px; height: 20px;">
-                        <span>Slack Integration</span>
-                    </label>
-                    <label style="display: flex; align-items: center; gap: 1rem; cursor: pointer;">
-                        <input type="checkbox" style="width: 20px; height: 20px;">
-                        <span>Discord Webhook</span>
                     </label>
                 </div>
             </div>
@@ -210,9 +198,40 @@
         </div>
     </main>
     <script>
-        function saveConfig() {
-            alert('Configuration saved! (This would persist to backend in production)');
+        const token = localStorage.getItem('auth_token');
+        if (!token) { window.location.href = 'admin-login.html'; }
+        const headers = { 'Content-Type': 'application/json', ...(token ? { 'Authorization': `Bearer ${token}` } : {}) };
+        async function loadConfig(){
+            try {
+                const res = await fetch('/api/admin/config', { headers });
+                const data = await res.json();
+                if(!data.success) return;
+                const c=data.config||{};
+                const set=(sel,val)=>{ const el=document.querySelector(sel); if(el&&val!==undefined&&val!==null) el.value=val; };
+                set('input[type="number"]', null);
+                const nums=document.querySelectorAll('input[type="number"]');
+                if(nums[0]) nums[0].value=c.earthquake?.magnitude_threshold ?? 4.0;
+                if(nums[1]) nums[1].value=c.earthquake?.alert_radius_km ?? 100;
+                if(nums[2]) nums[2].value=c.flood?.rainfall_threshold_mm ?? 100;
+                if(nums[3]) nums[3].value=c.flood?.river_level_threshold_m ?? 5.0;
+                if(nums[4]) nums[4].value=c.wildfire?.temperature_threshold_c ?? 35;
+                if(nums[5]) nums[5].value=c.wildfire?.wind_speed_threshold_kmh ?? 25;
+            } catch(e){ console.warn('Config load failed', e); }
         }
+        async function saveConfig() {
+            const nums=document.querySelectorAll('input[type="number"]');
+            const payload = {
+                earthquake:{magnitude_threshold:parseFloat(nums[0].value), alert_radius_km:parseFloat(nums[1].value), sensitivity:document.querySelectorAll('select')[0].value.toLowerCase()},
+                flood:{rainfall_threshold_mm:parseFloat(nums[2].value), river_level_threshold_m:parseFloat(nums[3].value), sensitivity:document.querySelectorAll('select')[1].value.toLowerCase()},
+                wildfire:{temperature_threshold_c:parseFloat(nums[4].value), wind_speed_threshold_kmh:parseFloat(nums[5].value), sensitivity:document.querySelectorAll('select')[2].value.toLowerCase()}
+            };
+            try {
+                const res = await fetch('/api/admin/config', { method:'PUT', headers, body: JSON.stringify(payload) });
+                const data = await res.json();
+                alert(data.success ? 'Configuration saved.' : ('Error: ' + (data.message||'save failed')));
+            } catch(e){ alert('Save failed: '+e.message); }
+        }
+        loadConfig();
         function toggleUserMenu() {
             const dropdown = document.getElementById('userDropdown');
             if (dropdown) dropdown.style.display = dropdown.style.display === 'none' ? 'block' : 'none';
