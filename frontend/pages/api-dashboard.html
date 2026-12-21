@@ -378,7 +378,7 @@
                         <input id="apiWildfireCity" class="input-field" type="text" value="Lahore" autocomplete="off"
                             placeholder="Pakistan city or place (e.g. Lahore, Swat)" maxlength="120"
                             style="width: 100%; padding: 0.65rem 0.8rem; margin-bottom: 0.35rem;">
-                        <p style="font-size: 0.74rem; color: var(--text-muted); margin: 0 0 0.7rem;">Pakistan places only (2+ characters). Photo: PNG, JPEG or WebP, up to 10 MB; the CNN resizes it to 96×96 RGB. Satellite patches are 2.5 km wide.</p>
+                        <p style="font-size: 0.74rem; color: var(--text-muted); margin: 0 0 0.7rem;">Pakistan places only (2+ characters). Photo: PNG, JPEG or WebP, up to 10 MB; the CNN resizes it to 96×96 RGB. Satellite patches are 2.5 km wide. A loaded or uploaded photo is sent to the CNN automatically and the result appears under Response.</p>
                         <div style="display: flex; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 0.85rem;">
                             <button class="btn btn-secondary" id="apiWildfireSatBtn" type="button" onclick="apiLoadWildfireSatellite()">
                                 <i class="fas fa-satellite"></i> Load photo
@@ -387,11 +387,6 @@
                                 <i class="fas fa-upload"></i> Upload
                             </button>
                             <input id="apiWildfireFile" type="file" accept="image/png,image/jpeg,image/webp" style="display: none;">
-                        </div>
-                        <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
-                            <button class="btn btn-primary" id="apiWildfirePredictBtn" type="button" onclick="apiSendWildfire()" disabled>
-                                <i class="fas fa-paper-plane"></i> Send photo to CNN
-                            </button>
                         </div>
                         <div style="margin-top: 0.75rem; padding: 0.7rem; background: rgba(37, 178, 76, 0.06); border-radius: var(--radius-md);">
                             <label for="wildfireOpenCity" style="display: block; font-size: 0.78rem; color: var(--text-secondary); margin-bottom: 0.35rem;">Open a city on the Wildfire page</label>
@@ -420,7 +415,7 @@
                         <div id="wildfireResponseMeta"></div>
                     </div>
                     <p id="wildfireResponseSummary" style="font-size: 0.9rem; font-weight: 700; margin: 0 0 0.4rem;"></p>
-                    <pre id="wildfireResponseJson" class="api-json">Load or upload a photo, then send it to the CNN.</pre>
+                    <pre id="wildfireResponseJson" class="api-json">Load or upload a photo - it is sent to the CNN automatically and the result appears here.</pre>
                 </div>
             </div>
 
@@ -429,7 +424,7 @@
             <h3 style="font-weight: 700; margin-bottom: 0.75rem;"><i class="fas fa-circle-info" style="color: var(--accent-primary); margin-right: 0.5rem;"></i>How to use this dashboard</h3>
             <ol style="margin: 0; padding-left: 1.3rem; color: var(--text-secondary); font-size: 0.88rem; line-height: 1.8;">
                 <li>Pick a model tab and enter input (flood rainfall/river level, a custom earthquake event, or a satellite photo for the wildfire CNN).</li>
-                <li>Press <strong>Run weather simulation</strong>, <strong>Predict with these values</strong> or <strong>Send photo to CNN</strong> - the real API on this server is called, nothing is faked.</li>
+                <li>Press <strong>Run weather simulation</strong> or <strong>Predict with these values</strong> - the real API on this server is called, nothing is faked. A wildfire photo is sent to the CNN automatically when you load or upload it.</li>
                 <li>Check the green status chip, the plain-language summary and the JSON response. Each request shows only its own result.</li>
                 <li>Flood also accepts a raw 14-step sequence, and the wildfire tab accepts your own uploaded photo.</li>
             </ol>
@@ -809,13 +804,14 @@
             if (wrap) wrap.style.display = 'block';
             if (img) img.src = src;
             apiSetText('apiWildfireImageMeta', metaText || '');
-            const btn = document.getElementById('apiWildfirePredictBtn');
-            if (btn) btn.disabled = !apiWildfireInput;
         }
 
         async function apiLoadWildfireSatellite() {
             const city = document.getElementById('apiWildfireCity')?.value.trim();
-            if (!city) return;
+            if (!city) {
+                apiSetText('wildfireResponseSummary', 'Enter a Pakistan city or place first.');
+                return;
+            }
             const preview = document.getElementById('wildfireRequestPreview');
             apiRenderPreview(preview, {
                 method: 'GET',
@@ -825,7 +821,6 @@
             const jsonEl = document.getElementById('wildfireResponseJson');
             if (meta) meta.innerHTML = '<span style="color: var(--text-muted); font-size: 0.8rem;">Loading satellite photo…</span>';
             if (jsonEl) jsonEl.textContent = '';
-            const started = performance.now();
             try {
                 const geoRes = await fetch('/api/wildfire/geocode?q=' + encodeURIComponent(city));
                 const geo = await geoRes.json();
@@ -852,35 +847,30 @@
                     }
                 };
                 apiShowWildfireImage(sat.image.data_url, `${hit.short_name || city} · ${sat.location.patch_km} km area · ${sat.image.width}×${sat.image.height}`);
-                const ms = Math.round(performance.now() - started);
-                if (meta) meta.innerHTML = apiMetaHtml(true, satRes.status, ms);
-                if (jsonEl) jsonEl.textContent = JSON.stringify({ geocode: hit, satellite: { location: sat.location, imagery: sat.imagery, image: { width: sat.image.width, height: sat.image.height, bytes: sat.image.bytes } } }, null, 2);
+                // Send the loaded photo straight to the CNN so the response shows the prediction.
+                await apiSendWildfire();
             } catch (err) {
-                const ms = Math.round(performance.now() - started);
+                const message = String(err.message || err);
                 apiWildfireInput = null;
-                const btn = document.getElementById('apiWildfirePredictBtn');
-                if (btn) btn.disabled = true;
-                if (meta) meta.innerHTML = apiMetaHtml(false, 0, ms);
-                if (jsonEl) jsonEl.textContent = JSON.stringify({ error: 'Satellite photo could not load', detail: String(err.message || err) }, null, 2);
+                if (meta) meta.innerHTML = '<span class="status-badge critical">PHOTO ERROR</span>';
+                if (jsonEl) jsonEl.textContent = JSON.stringify({ error: 'Satellite photo could not load', detail: message }, null, 2);
+                apiSetText('wildfireResponseSummary', message);
             }
         }
 
-        document.getElementById('apiWildfireFile').addEventListener('change', (event) => {
+        document.getElementById('apiWildfireFile').addEventListener('change', async (event) => {
             const file = event.target.files && event.target.files[0];
             if (!file) return;
             apiWildfireInput = { blob: file, filename: file.name, context: null };
             const url = URL.createObjectURL(file);
             apiShowWildfireImage(url, `Uploaded photo: ${file.name}`);
-            const preview = document.getElementById('wildfireRequestPreview');
-            apiRenderPreview(preview, {
-                method: 'POST',
-                url: '/api/wildfire/predict',
-                formFields: [['file', `${file.name} (${file.type || 'image/png'}, ${(file.size / 1024).toFixed(1)} KB)`]]
-            });
+            // Send the uploaded photo straight to the CNN so the response shows the prediction.
+            await apiSendWildfire();
         });
 
         async function apiSendWildfire() {
             if (!apiWildfireInput) return;
+            apiSetText('wildfireResponseSummary', 'Sending photo to the CNN…');
             const formData = new FormData();
             formData.append('file', apiWildfireInput.blob, apiWildfireInput.filename || 'satellite_patch.png');
             const formFields = [[
