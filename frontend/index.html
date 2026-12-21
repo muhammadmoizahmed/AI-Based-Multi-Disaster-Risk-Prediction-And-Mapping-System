@@ -139,14 +139,18 @@
         .mobile-phone-screen {
             position: relative;
             height: 100%;
-            padding: 2.05rem 0.9rem 0.8rem;
+            padding: 0;
             border-radius: 30px;
             overflow: hidden;
-            display: flex;
-            flex-direction: column;
-            gap: 0.6rem;
-            color: #fff;
-            background: linear-gradient(180deg, #0B3F7A 0%, #0E5AA6 58%, #0A4A9C 100%);
+            background: #F7FAFE;
+        }
+
+        .mobile-phone-screen img {
+            display: block;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            object-position: top center;
         }
 
         .mobile-phone-status {
@@ -400,7 +404,6 @@
             </a>
             <ul class="nav-links">
                 <li><a href="#features">Features</a></li>
-                <li><a href="#demo">Demo</a></li>
                 <li><a href="#mobile-app">Mobile App</a></li>
                 <li><a href="#about">About Us</a></li>
                 <li><a href="#contact">Contact</a></li>
@@ -521,56 +524,6 @@
         </div>
     </section>
 
-    <!-- Dashboard Preview Section -->
-    <section class="features" id="demo" style="scroll-margin-top: 90px;">
-        <div class="section-header">
-            <h2>Powerful Dashboard Interface</h2>
-            <p>Real-time risk assessment with interactive maps, detailed analytics, and instant alerts.</p>
-        </div>
-        <div style="max-width: 1200px; margin: 0 auto;">
-            <div class="card-3d" style="padding: 2rem;">
-                <!-- Mock Dashboard -->
-                <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.5rem; margin-bottom: 2rem;">
-                    <div class="card-3d risk-card" id="demoFloodCard" style="border-left: 4px solid var(--accent-primary);">
-                        <div class="risk-header">
-                            <span class="risk-title"><i class="fas fa-water" style="margin-right: 0.5rem;"></i>Flood Risk</span>
-                            <span id="demoFloodBadge" class="risk-badge">--</span>
-                        </div>
-                        <div id="demoFloodScore" class="risk-score" style="color: var(--accent-primary);">--</div>
-                        <div class="risk-bar">
-                            <div id="demoFloodBar" class="risk-bar-fill" style="width: 0%; background: var(--accent-primary);"></div>
-                        </div>
-                        <small id="demoFloodLocation" style="color: var(--text-secondary);">Loading live data...</small>
-                    </div>
-                    <div class="card-3d risk-card" id="demoQuakeCard" style="border-left: 4px solid var(--accent-secondary);">
-                        <div class="risk-header">
-                            <span class="risk-title"><i class="fas fa-globe-asia" style="margin-right: 0.5rem;"></i>Earthquake Risk</span>
-                            <span id="demoQuakeBadge" class="risk-badge">--</span>
-                        </div>
-                        <div id="demoQuakeScore" class="risk-score" style="color: var(--accent-secondary);">--</div>
-                        <div class="risk-bar">
-                            <div id="demoQuakeBar" class="risk-bar-fill" style="width: 0%; background: var(--accent-secondary);"></div>
-                        </div>
-                        <small id="demoQuakeLocation" style="color: var(--text-secondary);">Loading live data...</small>
-                    </div>
-                    <div class="card-3d risk-card" style="border-left: 4px solid var(--accent-tertiary);">
-                        <div class="risk-header">
-                            <span class="risk-title"><i class="fas fa-fire" style="margin-right: 0.5rem;"></i>Wildfire Risk</span>
-                            <span class="risk-badge">N/A</span>
-                        </div>
-                        <div class="risk-score" style="color: var(--accent-tertiary);">--</div>
-                        <div class="risk-bar">
-                            <div class="risk-bar-fill" style="width: 0%;"></div>
-                        </div>
-                        <small style="color: var(--text-secondary);">Wildfire module not connected</small>
-                    </div>
-                </div>
-                <!-- Interactive Map -->
-                <div class="map-container" id="map" style="width: 100%; height: 450px; border-radius: var(--radius-md);"></div>
-            </div>
-        </div>
-    </section>
-
     <!-- How It Works -->
     <section class="features" style="background: var(--bg-primary);">
         <div class="section-header">
@@ -597,122 +550,6 @@
                 <div style="width: 60px; height: 60px; background: var(--gradient-primary); border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 1rem; font-size: 1.5rem; font-weight: 800;">4</div>
                 <h3>Early Alerts</h3>
                 <p style="color: var(--text-secondary); font-size: 0.9rem;">Instant notifications when risk thresholds cross</p>
-            </div>
-        </div>
-    </section>
-
-    <!-- Mobile App Section -->
-    <section class="mobile-app" id="mobile-app" style="scroll-margin-top: 90px;">
-        <div class="mobile-app-inner">
-            <div class="mobile-app-copy">
-                <span class="mobile-app-eyebrow">
-                    <i class="fas fa-mobile-screen-button" aria-hidden="true"></i>
-                    Mobile app
-                </span>
-                <h2>Install DisasterGuard on your phone</h2>
-                <p>Get live disaster monitoring in a full-screen app on your home screen. Install it directly from this page — no app store required.</p>
-                <ul class="mobile-app-points">
-                    <li><i class="fas fa-bell" aria-hidden="true"></i><span>Live alerts and risk updates</span></li>
-                    <li><i class="fas fa-map-location-dot" aria-hidden="true"></i><span>Flood, earthquake and wildfire maps</span></li>
-                    <li><i class="fas fa-bolt" aria-hidden="true"></i><span>Fast, app-like full-screen experience</span></li>
-                    <li><i class="fas fa-wifi" aria-hidden="true"></i><span>App shell available offline</span></li>
-                </ul>
-                <div class="mobile-app-actions">
-                    <button type="button" class="btn btn-primary" id="mobileInstallBtn">
-                        <i class="fas fa-download" aria-hidden="true"></i>
-                        <span id="mobileInstallBtnLabel">Install mobile app</span>
-                    </button>
-                    <button type="button" class="btn btn-secondary" id="mobileInstallHelpBtn">
-                        <i class="fas fa-circle-info" aria-hidden="true"></i>
-                        How to install
-                    </button>
-                </div>
-                <p class="mobile-install-status" id="mobileInstallStatus" role="status" aria-live="polite">Works on Android, iPhone and desktop Chrome.</p>
-            </div>
-            <div class="mobile-app-visual">
-                <div class="mobile-phone" aria-hidden="true">
-                    <div class="mobile-phone-screen">
-                        <div class="mobile-phone-status">
-                            <span>9:41</span>
-                            <span><i class="fas fa-signal"></i><i class="fas fa-wifi"></i><i class="fas fa-battery-full"></i></span>
-                        </div>
-                        <div class="mobile-phone-brand">
-                            <img src="assets/logo-mark.png" alt="">
-                            <span>DisasterGuard</span>
-                        </div>
-                        <div class="mobile-phone-hero">
-                            <small>Live monitoring</small>
-                            <strong>Flood · Earthquake<br>Wildfire</strong>
-                            <span class="mobile-phone-live"><i class="fas fa-circle"></i> Real-time data</span>
-                        </div>
-                        <div class="mobile-phone-row">
-                            <i class="fas fa-water"></i>
-                            <span>Flood risk</span>
-                            <em>Live</em>
-                        </div>
-                        <div class="mobile-phone-row">
-                            <i class="fas fa-house-crack"></i>
-                            <span>Earthquake</span>
-                            <em>Alerts</em>
-                        </div>
-                        <div class="mobile-phone-row">
-                            <i class="fas fa-fire"></i>
-                            <span>Wildfire</span>
-                            <em>Map</em>
-                        </div>
-                        <div class="mobile-phone-tabbar">
-                            <i class="fas fa-house is-active"></i>
-                            <i class="fas fa-map"></i>
-                            <i class="fas fa-bell"></i>
-                            <i class="fas fa-user"></i>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-        <div class="mobile-app-help" id="mobile-app-help" hidden>
-            <div class="mobile-help-card">
-                <h4><i class="fas fa-desktop" aria-hidden="true"></i> Desktop (Chrome / Edge)</h4>
-                <ol>
-                    <li>Open this website in <strong>Chrome</strong> or <strong>Edge</strong>.</li>
-                    <li>Click the <strong>install icon</strong> in the address bar, or the <strong>three-dot menu</strong>.</li>
-                    <li>Choose <strong>Install DisasterGuard</strong> (or "Install page as app").</li>
-                    <li>Confirm <strong>Install</strong> - it opens as a desktop app.</li>
-                </ol>
-            </div>
-            <div class="mobile-help-card">
-                <h4><i class="fab fa-android" aria-hidden="true"></i> Android</h4>
-                <ol>
-                    <li>Open this website in <strong>Chrome</strong>.</li>
-                    <li>Tap the <strong>three-dot menu</strong> in the top-right corner.</li>
-                    <li>Choose <strong>Install app</strong> or <strong>Add to Home screen</strong>.</li>
-                    <li>Confirm <strong>Install</strong> and open it from your home screen.</li>
-                </ol>
-            </div>
-            <div class="mobile-help-card">
-                <h4><i class="fab fa-apple" aria-hidden="true"></i> iPhone &amp; iPad</h4>
-                <ol>
-                    <li>Open this website in <strong>Safari</strong>.</li>
-                    <li>Tap the <strong>Share</strong> button.</li>
-                    <li>Choose <strong>Add to Home Screen</strong>.</li>
-                    <li>Tap <strong>Add</strong> and launch it from your home screen.</li>
-                </ol>
-            </div>
-        </div>
-    </section>
-
-    <!-- CTA Section -->
-    <section class="hero" style="min-height: auto; padding: 4rem 2rem;">
-        <div class="hero-content" style="text-align: center;">
-            <div class="hero-text" style="max-width: 600px; margin: 0 auto;">
-                <h2>Ready to Protect Your Community?</h2>
-                <p style="margin-bottom: 2rem;">Join thousands of users who trust DisasterGuard for early warning and disaster preparedness.</p>
-                <div class="hero-buttons" style="justify-content: center;">
-                    <a href="register.html" class="btn btn-primary" style="padding: 1rem 2rem; font-size: 1.1rem;">
-                        <i class="fas fa-user-plus"></i>
-                        Create Free Account
-                    </a>
-                </div>
             </div>
         </div>
     </section>
@@ -766,11 +603,30 @@
 
     <!-- Contact Section -->
     <section class="features" id="contact" style="padding: 3rem 2rem; scroll-margin-top: 90px;">
-        <div class="section-header">
-            <h2>Contact Us</h2>
-            <p>Questions, feedback or collaboration? Send us a message and we will get back to you by email.</p>
-        </div>
-        <div style="max-width: 640px; margin: 0 auto;">
+        <div style="max-width: 1100px; margin: 0 auto; display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 2.5rem; align-items: center;">
+            <div>
+                <span class="mobile-app-eyebrow">
+                    <i class="fas fa-envelope-open-text" aria-hidden="true"></i>
+                    Contact
+                </span>
+                <h2 style="font-size: 2rem; margin: 0.75rem 0;">Contact Us</h2>
+                <p style="color: var(--text-secondary); line-height: 1.7;">
+                    Questions, feedback or collaboration? Fill in the form and we will get back to you by email.
+                </p>
+                <ul style="list-style: none; margin-top: 1.5rem; color: var(--text-secondary); display: grid; gap: 0.85rem;">
+                    <li><i class="fas fa-envelope" style="color: var(--accent-primary); margin-right: 0.6rem;"></i>
+                        <a href="mailto:disasterguards@gmail.com" style="color: var(--text-secondary);">disasterguards@gmail.com</a></li>
+                    <li><i class="fas fa-location-dot" style="color: var(--accent-secondary); margin-right: 0.6rem;"></i>Pakistan</li>
+                    <li><i class="fas fa-clock" style="color: var(--accent-tertiary); margin-right: 0.6rem;"></i>We usually reply within 1-2 days</li>
+                </ul>
+                <div style="margin-top: 1.75rem; display: flex; gap: 1rem; align-items: center;">
+                    <img src="assets/logo-mark.png" alt="" style="width: 60px; height: 60px; border-radius: 16px; box-shadow: var(--shadow-3d);">
+                    <div>
+                        <strong>DisasterGuard Team</strong><br>
+                        <small style="color: var(--text-muted);">AI-based multi-disaster risk prediction</small>
+                    </div>
+                </div>
+            </div>
             <form id="contactForm" class="card-3d" style="padding: 2rem; display: flex; flex-direction: column; gap: 1rem;">
                 <input id="contactName" class="input-field" type="text" placeholder="Your name" maxlength="120" required>
                 <input id="contactEmail" class="input-field" type="email" placeholder="Your email" maxlength="200" required>
@@ -819,6 +675,77 @@
         });
     </script>
 
+    <!-- Mobile App Section (last before the footer) -->
+    <section class="mobile-app" id="mobile-app" style="scroll-margin-top: 90px;">
+        <div class="mobile-app-inner">
+            <div class="mobile-app-copy">
+                <span class="mobile-app-eyebrow">
+                    <i class="fas fa-mobile-screen-button" aria-hidden="true"></i>
+                    Mobile app
+                </span>
+                <h2>Install DisasterGuard on your phone</h2>
+                <p>Get live disaster monitoring in a full-screen app on your home screen. Install it directly from this page - no app store required.</p>
+                <ul class="mobile-app-points">
+                    <li><i class="fas fa-bell" aria-hidden="true"></i><span>Live alerts and risk updates</span></li>
+                    <li><i class="fas fa-map-location-dot" aria-hidden="true"></i><span>Flood, earthquake and wildfire maps</span></li>
+                    <li><i class="fas fa-bolt" aria-hidden="true"></i><span>Fast, app-like full-screen experience</span></li>
+                    <li><i class="fas fa-wifi" aria-hidden="true"></i><span>App shell available offline</span></li>
+                </ul>
+                <div class="mobile-app-actions" style="justify-content: center;">
+                    <button type="button" class="btn btn-primary" id="mobileInstallBtn">
+                        <i class="fas fa-download" aria-hidden="true"></i>
+                        <span id="mobileInstallBtnLabel">Install mobile app</span>
+                    </button>
+                    <button type="button" class="btn btn-secondary" id="mobileInstallHelpBtn">
+                        <i class="fas fa-circle-info" aria-hidden="true"></i>
+                        How to install
+                    </button>
+                </div>
+                <p class="mobile-install-status" id="mobileInstallStatus" role="status" aria-live="polite">Works on Android, iPhone and desktop Chrome.</p>
+                <p style="text-align: center; color: var(--text-secondary); margin-top: 0.75rem;">
+                    New here?
+                    <a href="register.html" style="color: var(--accent-primary); font-weight: 600;">Create a free account</a>
+                </p>
+            </div>
+            <div class="mobile-app-visual">
+                <div class="mobile-phone" aria-hidden="true">
+                    <div class="mobile-phone-screen">
+                        <img src="assets/app-preview.png" alt="">
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="mobile-app-help" id="mobile-app-help" hidden>
+            <div class="mobile-help-card">
+                <h4><i class="fas fa-desktop" aria-hidden="true"></i> Desktop (Chrome / Edge)</h4>
+                <ol>
+                    <li>Open this website in <strong>Chrome</strong> or <strong>Edge</strong>.</li>
+                    <li>Click the <strong>install icon</strong> in the address bar, or the <strong>three-dot menu</strong>.</li>
+                    <li>Choose <strong>Install DisasterGuard</strong> (or "Install page as app").</li>
+                    <li>Confirm <strong>Install</strong> - it opens as a desktop app.</li>
+                </ol>
+            </div>
+            <div class="mobile-help-card">
+                <h4><i class="fab fa-android" aria-hidden="true"></i> Android</h4>
+                <ol>
+                    <li>Open this website in <strong>Chrome</strong>.</li>
+                    <li>Tap the <strong>three-dot menu</strong> in the top-right corner.</li>
+                    <li>Choose <strong>Install app</strong> or <strong>Add to Home screen</strong>.</li>
+                    <li>Confirm <strong>Install</strong> and open it from your home screen.</li>
+                </ol>
+            </div>
+            <div class="mobile-help-card">
+                <h4><i class="fab fa-apple" aria-hidden="true"></i> iPhone &amp; iPad</h4>
+                <ol>
+                    <li>Open this website in <strong>Safari</strong>.</li>
+                    <li>Tap the <strong>Share</strong> button.</li>
+                    <li>Choose <strong>Add to Home Screen</strong>.</li>
+                    <li>Tap <strong>Add</strong> and launch it from your home screen.</li>
+                </ol>
+            </div>
+        </div>
+    </section>
+
     <!-- Footer -->
     <footer style="background: var(--bg-secondary); padding: 3rem 2rem; border-top: 1px solid rgba(14, 59, 110, 0.07);">
         <div style="max-width: 1400px; margin: 0 auto; display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; gap: 3rem;">
@@ -835,7 +762,6 @@
                 <h4 style="font-weight: 600; margin-bottom: 1rem;">Product</h4>
                 <ul style="list-style: none; color: var(--text-secondary); font-size: 0.9rem;">
                     <li style="margin-bottom: 0.5rem;"><a href="#features" style="color: var(--text-secondary); text-decoration: none;">Features</a></li>
-                    <li style="margin-bottom: 0.5rem;"><a href="#demo" style="color: var(--text-secondary); text-decoration: none;">Demo</a></li>
                     <li style="margin-bottom: 0.5rem;"><a href="#mobile-app" style="color: var(--text-secondary); text-decoration: none;">Mobile App</a></li>
                 </ul>
             </div>
@@ -859,76 +785,13 @@
         </div>
     </footer>
 
-    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
     <script src="js/api-config.js"></script>
     <script src="js/live-data.js"></script>
     <script src="js/main.js"></script>
     <script>
-        // Initialize the map centered on Pakistan
-        const map = L.map('map').setView([30.3753, 69.3451], 5);
-
-        L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}', {
-            attribution: 'Tiles &copy; Esri &mdash; Esri, DeLorme, NAVTEQ',
-            maxNativeZoom: 16,
-            maxZoom: 19
-        }).addTo(map);
-
-        const landingRiskColors = {
-            low: '#72B995',
-            moderate: '#E9BD69',
-            high: '#E69A70',
-            extreme: '#D98282'
-        };
         const landingRiskText = {
             low: 'Low', moderate: 'Moderate', high: 'High', extreme: 'Extreme'
         };
-        const escHtml = (value) => String(value == null ? '' : value)
-            .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-            .replace(/"/g, '&quot;').replace(/'/g, '&#039;');
-
-        function setRiskCard(prefix, probability, level, locationText) {
-            const pct = Math.max(0, Math.min(100, Math.round((probability || 0) * 100)));
-            const levelKey = String(level || 'low').toLowerCase();
-            const badge = document.getElementById(prefix + 'Badge');
-            const score = document.getElementById(prefix + 'Score');
-            const bar = document.getElementById(prefix + 'Bar');
-            const loc = document.getElementById(prefix + 'Location');
-            const color = landingRiskColors[levelKey] || '#0F6BC0';
-            if (badge) {
-                badge.textContent = landingRiskText[levelKey] || levelKey;
-                badge.className = 'risk-badge ' + (levelKey === 'extreme' ? 'critical' : levelKey);
-            }
-            if (score) {
-                score.textContent = (probability || 0).toFixed(2);
-                score.style.color = color;
-            }
-            if (bar) {
-                bar.style.width = pct + '%';
-                bar.style.background = color;
-            }
-            if (loc) loc.textContent = locationText;
-        }
-
-        function renderRiskMarkers(cities) {
-            (cities || []).forEach(city => {
-                if (typeof city.latitude !== 'number' || typeof city.longitude !== 'number') return;
-                const level = String(city.risk_level || 'low').toLowerCase();
-                const color = landingRiskColors[level] || '#0F6BC0';
-                const pct = Math.round((city.probability || 0) * 100);
-                L.circleMarker([city.latitude, city.longitude], {
-                    radius: 10,
-                    fillColor: color,
-                    color: '#ffffff',
-                    weight: 2,
-                    opacity: 1,
-                    fillOpacity: 0.8
-                }).addTo(map).bindPopup(
-                    '<div style="text-align:center;"><h4 style="margin:0 0 0.4rem;">' + escHtml(city.city) + '</h4>' +
-                    '<p style="margin:0;color:#5E7691;">Flood Risk: <strong style="color:' + color + ';">' +
-                    escHtml(landingRiskText[level] || level) + ' (' + pct + '%)</strong></p></div>'
-                );
-            });
-        }
 
         async function loadLandingData() {
             try {
@@ -954,7 +817,6 @@
                 if (quakesEl) quakesEl.textContent = quakes && typeof quakes.count === 'number' ? String(quakes.count) : '--';
 
                 if (top) {
-                    setRiskCard('demoFlood', top.probability, top.risk_level, `${top.city}, ${top.last_observation_date || 'latest observation'}`);
                     const heroBadge = document.getElementById('heroFloodBadge');
                     const heroScore = document.getElementById('heroFloodScore');
                     const heroLabel = document.getElementById('heroFloodLabel');
@@ -963,20 +825,10 @@
                         heroBadge.className = 'risk-badge ' + (String(top.risk_level) === 'extreme' ? 'critical' : String(top.risk_level || 'low'));
                     }
                     if (heroScore) heroScore.textContent = top.probability.toFixed(2);
-                    if (heroLabel) heroLabel.textContent = `Flood Risk · ${top.city}`;
-                    renderRiskMarkers(sorted);
+                    if (heroLabel) heroLabel.textContent = `Flood Risk \u00b7 ${top.city}`;
                 }
                 const heroAlerts = document.getElementById('heroAlertsCount');
                 if (heroAlerts) heroAlerts.textContent = `${highRisk.length} Cities`;
-
-                if (quakeRisk && quakeRisk.prediction) {
-                    const qp = quakeRisk.prediction;
-                    const loc = quakeRisk.location || {};
-                    const source = quakeRisk.data_source === 'live_usgs' ? 'live USGS' : 'historical model';
-                    setRiskCard('demoQuake', qp.damage_probability, qp.risk_level, `${loc.city || 'Karachi'}${loc.province ? ', ' + loc.province : ''} · ${source}`);
-                } else {
-                    setRiskCard('demoQuake', 0, 'low', 'Live earthquake risk unavailable');
-                }
             } catch (error) {
                 console.warn('Landing live data unavailable:', error);
                 ['landingCities', 'landingModels', 'landingHighRisk', 'landingQuakes', 'heroFloodScore', 'heroAlertsCount'].forEach(id => {
