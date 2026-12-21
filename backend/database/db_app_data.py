@@ -87,7 +87,10 @@ def _email_alert_recipients(alert_type, message, severity, location, user_id) ->
         user = get_user_by_id(user_id)
         recipients = [user] if user else []
     else:
-        recipients = [u for u in get_all_users() if u and u.get("email")]
+        recipients = [
+            u for u in get_all_users()
+            if u and u.get("email") and str(u.get("status") or "active").lower() == "active"
+        ]
     for user in recipients:
         email = (user or {}).get("email")
         if not email:
@@ -133,7 +136,7 @@ def create_alert(
 
 
 RISK_ALERT_WINDOW_HOURS = 24
-RISK_REFRESH_SECONDS = 30 * 60
+RISK_REFRESH_SECONDS = 10 * 60
 _LAST_RISK_REFRESH = 0.0
 _risk_refresh_lock = threading.Lock()
 _risk_refresh_run = threading.Lock()
@@ -194,7 +197,7 @@ def _email_alert_digest(alerts: list) -> None:
         from backend.database.db_users import get_all_users
     for user in get_all_users():
         email = (user or {}).get("email")
-        if not email:
+        if not email or str(user.get("status") or "active").lower() != "active":
             continue
         try:
             send_alert_digest_email(email, user.get("name") or "there", alerts)
