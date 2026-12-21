@@ -1,4 +1,4 @@
-const CACHE_NAME = 'disasterguard-v32';
+const CACHE_NAME = 'disasterguard-v33';
 
 const PRECACHE_URLS = [
     '/',

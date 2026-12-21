@@ -246,60 +246,6 @@
                     </p>
                 </div>
             </div>
-
-            <!-- Advanced options, collapsed by default -->
-            <details id="wildfireMoreOptions" style="margin-top: 1.25rem; border: 1px solid rgba(14, 59, 110, 0.10); border-radius: 12px; padding: 0.8rem 1rem; background: rgba(15, 107, 192, 0.025);">
-                <summary style="cursor: pointer; font-weight: 700; font-size: 0.9rem; color: var(--text-secondary);">
-                    More options (map, area size, upload your own photo)
-                </summary>
-                <div id="wildfireAdvancedGrid" style="display: grid; grid-template-columns: 1.1fr 1fr; gap: 1.25rem; align-items: start; margin-top: 1rem;">
-                    <div>
-                        <p style="font-size: 0.82rem; color: var(--text-secondary); margin-bottom: 0.5rem; line-height: 1.5;">
-                            To check any other place in Pakistan: click on the map, drag the pin, or search a place name.
-                        </p>
-                        <div style="border-radius: 10px; overflow: hidden; border: 1px solid rgba(14, 59, 110, 0.12); margin-bottom: 0.55rem;">
-                            <div id="wildfirePickMap" style="height: 190px; width: 100%;"></div>
-                        </div>
-                        <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
-                            <input type="text" id="wildfirePlaceSearch" class="input-field" placeholder="Search a place in Pakistan (e.g. Lahore)"
-                                autocomplete="off" style="flex: 1 1 160px; padding: 0.55rem 0.7rem; font-size: 0.84rem;"
-                                onkeydown="if (event.key === 'Enter') { event.preventDefault(); wildfireSearchPlace(); }">
-                            <button class="btn btn-secondary" id="wildfireSearchBtn" type="button" style="padding: 0.55rem 0.8rem; font-size: 0.84rem;">
-                                <i class="fas fa-search"></i> Find
-                            </button>
-                        </div>
-                        <div style="display: flex; gap: 0.65rem; align-items: flex-end; flex-wrap: wrap; margin-top: 0.65rem;">
-                            <div style="flex: 1 1 130px;">
-                                <label for="wildfirePatchKm" style="display: block; font-size: 0.75rem; color: var(--text-secondary); margin-bottom: 0.2rem;">Area size around the point</label>
-                                <select id="wildfirePatchKm" class="input-field" style="width: 100%; padding: 0.5rem 0.6rem; font-size: 0.84rem;">
-                                    <option value="1">Small (1 km)</option>
-                                    <option value="2.5" selected>Normal (2.5 km)</option>
-                                    <option value="5">Large (5 km)</option>
-                                    <option value="10">Very large (10 km)</option>
-                                </select>
-                            </div>
-                            <button class="btn btn-secondary" id="wildfireFetchBtnAdvanced" type="button" style="padding: 0.55rem 0.8rem; font-size: 0.84rem;">
-                                <i class="fas fa-sync-alt"></i> Reload this photo
-                            </button>
-                        </div>
-                        <p id="wildfireCoords" style="font-size: 0.75rem; color: var(--text-muted); margin-top: 0.5rem;">Center: --</p>
-                    </div>
-                    <div>
-                        <p style="font-size: 0.82rem; color: var(--text-secondary); margin-bottom: 0.5rem; line-height: 1.5;">
-                            Have your own satellite photo? Upload it here (PNG, JPG or WebP, max 10 MB).
-                        </p>
-                        <input type="file" id="wildfireImageInput" accept="image/png,image/jpeg,image/webp,image/bmp,image/tiff" style="display: none;">
-                        <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
-                            <button class="btn btn-secondary" id="wildfireUploadBtn" type="button" style="padding: 0.55rem 0.8rem; font-size: 0.84rem;">
-                                <i class="fas fa-upload"></i> Upload photo
-                            </button>
-                            <button class="btn btn-secondary" id="wildfireClearBtn" type="button" style="padding: 0.55rem 0.8rem; font-size: 0.84rem;">
-                                <i class="fas fa-times"></i> Clear
-                            </button>
-                        </div>
-                    </div>
-                </div>
-            </details>
         </div>
 
         <!-- Charts Row -->
@@ -1537,44 +1483,24 @@
 
         function setupWildfireUI() {
             const zone = document.getElementById('wildfireDropZone');
-            const input = document.getElementById('wildfireImageInput');
-            if (!zone || !input) return;
-            input.addEventListener('change', (e) => {
-                const file = e.target.files && e.target.files[0];
-                if (file) wildfireUseUpload(file);
-            });
-            ['dragenter', 'dragover'].forEach(evt => zone.addEventListener(evt, (e) => {
-                e.preventDefault();
-                zone.style.borderColor = 'var(--accent-tertiary)';
-            }));
-            ['dragleave', 'drop'].forEach(evt => zone.addEventListener(evt, (e) => {
-                e.preventDefault();
-                zone.style.borderColor = 'rgba(14, 59, 110, 0.12)';
-            }));
-            zone.addEventListener('drop', (e) => {
-                const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
-                if (file) wildfireUseUpload(file);
-            });
-            document.getElementById('wildfireAnalyzeBtn').addEventListener('click', analyzeWildfireImage);
-            document.getElementById('wildfireUploadBtn').addEventListener('click', () => input.click());
-            document.getElementById('wildfireClearBtn').addEventListener('click', wildfireClearAll);
-            document.getElementById('wildfireFetchBtn').addEventListener('click', wildfireFetchSatellite);
-            const fetchBtnAdvanced = document.getElementById('wildfireFetchBtnAdvanced');
-            if (fetchBtnAdvanced) fetchBtnAdvanced.addEventListener('click', wildfireFetchSatellite);
-            document.getElementById('wildfireSearchBtn').addEventListener('click', wildfireSearchPlace);
-            document.getElementById('wildfirePatchKm').addEventListener('change', () => {
-                wildfireUpdateCoords();
-                if (wildfireContext) wildfireFetchSatellite();
-            });
-            const moreOptions = document.getElementById('wildfireMoreOptions');
-            if (moreOptions) {
-                moreOptions.addEventListener('toggle', () => {
-                    if (moreOptions.open && wildfirePickMap) {
-                        setTimeout(() => { try { wildfirePickMap.invalidateSize(); } catch (e) {} }, 200);
-                    }
+            if (zone) {
+                ['dragenter', 'dragover'].forEach(evt => zone.addEventListener(evt, (e) => {
+                    e.preventDefault();
+                    zone.style.borderColor = 'var(--accent-tertiary)';
+                }));
+                ['dragleave', 'drop'].forEach(evt => zone.addEventListener(evt, (e) => {
+                    e.preventDefault();
+                    zone.style.borderColor = 'rgba(14, 59, 110, 0.12)';
+                }));
+                zone.addEventListener('drop', (e) => {
+                    const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+                    if (file) wildfireUseUpload(file);
                 });
             }
-            initWildfirePickMap();
+            const analyzeBtn = document.getElementById('wildfireAnalyzeBtn');
+            if (analyzeBtn) analyzeBtn.addEventListener('click', analyzeWildfireImage);
+            const fetchBtn = document.getElementById('wildfireFetchBtn');
+            if (fetchBtn) fetchBtn.addEventListener('click', wildfireFetchSatellite);
             wildfireUpdateCoords();
         }
 
