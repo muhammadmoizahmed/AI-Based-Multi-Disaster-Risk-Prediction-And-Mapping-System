@@ -626,7 +626,7 @@
                         How to install
                     </button>
                 </div>
-                <p class="mobile-install-status" id="mobileInstallStatus" role="status" aria-live="polite">Works on Android and iPhone.</p>
+                <p class="mobile-install-status" id="mobileInstallStatus" role="status" aria-live="polite">Works on Android, iPhone and desktop Chrome.</p>
             </div>
             <div class="mobile-app-visual">
                 <div class="mobile-phone" aria-hidden="true">
@@ -670,6 +670,15 @@
             </div>
         </div>
         <div class="mobile-app-help" id="mobile-app-help" hidden>
+            <div class="mobile-help-card">
+                <h4><i class="fas fa-desktop" aria-hidden="true"></i> Desktop (Chrome / Edge)</h4>
+                <ol>
+                    <li>Open this website in <strong>Chrome</strong> or <strong>Edge</strong>.</li>
+                    <li>Click the <strong>install icon</strong> in the address bar, or the <strong>three-dot menu</strong>.</li>
+                    <li>Choose <strong>Install DisasterGuard</strong> (or "Install page as app").</li>
+                    <li>Confirm <strong>Install</strong> - it opens as a desktop app.</li>
+                </ol>
+            </div>
             <div class="mobile-help-card">
                 <h4><i class="fab fa-android" aria-hidden="true"></i> Android</h4>
                 <ol>
@@ -932,18 +941,28 @@
                     api.install();
                     return;
                 }
-                showHelp('Follow the steps below to install the app on your phone.');
+                showHelp('The browser is not offering the install prompt right now (it may have been dismissed earlier). Install from the browser menu - steps below.');
             });
 
             if (helpBtn) {
                 helpBtn.addEventListener('click', function () {
-                    showHelp('Follow the steps below to install the app on your phone.');
+                    showHelp('Install steps for desktop Chrome/Edge, Android and iPhone are below.');
                 });
             }
 
             window.addEventListener('dg:pwa-install-available', function () {
                 if (!isStandalone()) {
-                    status.textContent = 'Ready to install — tap the button above.';
+                    status.textContent = 'Ready to install - tap the button above.';
+                }
+            });
+            window.addEventListener('dg:pwa-install-result', function (event) {
+                var outcome = event.detail && event.detail.outcome;
+                if (outcome === 'accepted') {
+                    status.textContent = 'Installing DisasterGuard...';
+                } else if (outcome === 'dismissed') {
+                    status.textContent = 'Install cancelled. Reload the page to try again, or install from the browser menu.';
+                } else {
+                    status.textContent = 'Install prompt failed. Use the browser menu instead.';
                 }
             });
             window.addEventListener('dg:pwa-installed', markInstalled);

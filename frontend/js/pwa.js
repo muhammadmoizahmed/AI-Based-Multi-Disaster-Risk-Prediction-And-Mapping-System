@@ -102,10 +102,23 @@
         if (deferredPrompt) {
             var prompt = deferredPrompt;
             deferredPrompt = null;
-            prompt.prompt();
-            prompt.userChoice.catch(function (error) {
-                console.warn('Install prompt closed without a choice:', error);
-            });
+            try {
+                prompt.prompt();
+                if (prompt.userChoice) {
+                    prompt.userChoice.then(function (choice) {
+                        window.dispatchEvent(new CustomEvent('dg:pwa-install-result', {
+                            detail: { outcome: choice.outcome }
+                        }));
+                    }).catch(function (error) {
+                        console.warn('Install prompt closed without a choice:', error);
+                    });
+                }
+            } catch (error) {
+                console.warn('Install prompt failed:', error);
+                window.dispatchEvent(new CustomEvent('dg:pwa-install-result', {
+                    detail: { outcome: 'error' }
+                }));
+            }
             hideInstallUi();
             return true;
         }
