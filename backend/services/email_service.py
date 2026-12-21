@@ -15,7 +15,7 @@ SMTP_HOST = os.getenv('SMTP_HOST', 'smtp.gmail.com')
 SMTP_PORT = int(os.getenv('SMTP_PORT', '587'))
 
 
-def send_email(to_email: str, subject: str, body: str) -> bool:
+def send_email(to_email: str, subject: str, body: str, reply_to: str = "") -> bool:
     """Send HTML email using configured SMTP settings"""
     if not SMTP_EMAIL or not SMTP_PASSWORD:
         print("SMTP credentials not configured")
@@ -26,6 +26,8 @@ def send_email(to_email: str, subject: str, body: str) -> bool:
         msg['From'] = SMTP_EMAIL
         msg['To'] = to_email
         msg['Subject'] = subject
+        if reply_to:
+            msg['Reply-To'] = reply_to
         msg.attach(MIMEText(body, 'html'))
         
         server = smtplib.SMTP(SMTP_HOST, SMTP_PORT)
@@ -195,6 +197,22 @@ def send_alert_digest_email(to_email: str, name: str, alerts: list) -> bool:
         f"DisasterGuard: {len(alerts)} new risk alert(s) in Pakistan",
         _alert_email_html(name, alerts, intro),
     )
+
+
+def send_contact_email(name: str, from_email: str, subject: str, message: str) -> bool:
+    """Send a landing-page contact form message to the project address."""
+    recipient = os.getenv('CONTACT_EMAIL') or SMTP_EMAIL
+    if not recipient:
+        return False
+    safe_subject = str(subject or 'Contact form').strip()[:120]
+    body = f"""
+    <h2>New contact message</h2>
+    <p><strong>From:</strong> {name or 'Unknown'} &lt;{from_email}&gt;</p>
+    <p><strong>Subject:</strong> {safe_subject}</p>
+    <p style="white-space: pre-wrap; border-left: 3px solid #0F6BC0; padding-left: 12px; color: #33465F;">{message}</p>
+    <p style="color: #7A8CA3; font-size: 12px;">Sent from the DisasterGuard landing page.</p>
+    """
+    return send_email(recipient, f"[Contact] {safe_subject}", body, reply_to=from_email)
 
 
 def smtp_configured() -> bool:

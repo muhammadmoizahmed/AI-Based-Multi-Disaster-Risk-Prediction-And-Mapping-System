@@ -16,6 +16,7 @@ from routes.earthquake import router as earthquake_router
 from routes.flood_lstm import router as flood_lstm_router
 from routes.wildfire import router as wildfire_router
 from routes.user import router as user_router
+from routes.contact import router as contact_router
 from services.earthquake_service import _load_bundle as _load_earthquake_bundle
 from services.flood_lstm_service import preload_model as _preload_flood_lstm
 from services.wildfire_service import preload_model as _preload_wildfire
@@ -134,6 +135,7 @@ app.include_router(earthquake_router)
 app.include_router(flood_lstm_router)
 app.include_router(wildfire_router)
 app.include_router(user_router)
+app.include_router(contact_router)
 
 # Root route
 @app.get("/")
