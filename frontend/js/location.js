@@ -1,5 +1,6 @@
 const LOCATION_CACHE_KEY = "disasterguard_user_location";
 const SELECTED_LOCATION_KEY = "disasterguard_selected_location";
+const CHAT_CITY_KEY = "disasterguard_chat_city";
 const LOCATION_CACHE_TTL = 10 * 60 * 1000;
 
 function readCachedLocation() {
@@ -54,6 +55,26 @@ function clearSelectedLocation() {
         } catch (error) {
             // Ignore storage errors.
         }
+    }
+}
+
+function getChatCity() {
+    try {
+        const raw = localStorage.getItem(CHAT_CITY_KEY);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        return parsed && parsed.city ? parsed.city : raw;
+    } catch (error) {
+        return null;
+    }
+}
+
+function setChatCity(city) {
+    if (!city) return;
+    try {
+        localStorage.setItem(CHAT_CITY_KEY, JSON.stringify({ city, timestamp: Date.now() }));
+    } catch (error) {
+        // Ignore storage errors.
     }
 }
 
@@ -181,6 +202,7 @@ async function searchLocation(city) {
         source: "search"
     };
     setSelectedLocation(value);
+    setChatCity(value.city);
     return value;
 }
 
@@ -197,7 +219,9 @@ window.DisasterLocation = {
     detect: getActiveLocation,
     search: searchLocation,
     clearSelected: clearSelectedLocation,
-    getSelected: getSelectedLocation
+    getSelected: getSelectedLocation,
+    getChatCity: getChatCity,
+    setChatCity: setChatCity
 };
 
 async function initGlobalLocation() {

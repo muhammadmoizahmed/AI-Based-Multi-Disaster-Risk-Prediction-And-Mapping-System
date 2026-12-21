@@ -4,7 +4,8 @@
 <head>
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<script src="../js/zoom-lock.js"></script>
     <!-- NO-CACHE METATAGS -->
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
     <meta http-equiv="Pragma" content="no-cache">
@@ -20,6 +21,8 @@
     </script>
     <script src="../js/location.js"></script>
     <script src="../js/api-config.js"></script>
+    <script src="../js/live-data.js"></script>
+    <script src="../js/main.js"></script>
     <link rel="stylesheet" href="../css/theme.css">
     <link rel="stylesheet" href="../css/responsive.css">
     <meta name="theme-color" content="#0A4A9C">
@@ -99,7 +102,7 @@
             <div>
                 <h1 style="font-size: 2rem; font-weight: 800; margin-bottom: 0.5rem;"><i class="fas fa-file-alt"
                         style="color: var(--accent-primary); margin-right: 0.75rem;"></i>System Logs</h1>
-                <p style="color: var(--text-secondary);">Application logs and error tracking</p>
+                <p style="color: var(--text-secondary);">Audit trail of system and account actions stored in PostgreSQL</p>
             </div>
         </div>
         <div class="card-3d" style="padding: 1rem;">
@@ -110,71 +113,73 @@
         </div>
     </main>
     <script>
-        const logLevels = ['INFO', 'WARN', 'ERROR', 'DEBUG'];
-        const logMessages = [
-            'API request completed successfully',
-            'Database connection established',
-            'Model prediction completed',
-            'Cache refreshed',
-            'User authentication successful',
-            'Background job started',
-            'Data sync completed',
-            'Alert triggered for Karachi region',
-            'Flood risk threshold exceeded',
-            'Earthquake data updated from USGS'
-        ];
+        let auditLogs = [];
 
-        function generateLogs() {
-            const container = document.getElementById('logContainer');
-            container.innerHTML = '';
-
-            for (let i = 0; i < 50; i++) {
-                const time = new Date();
-                time.setSeconds(time.getSeconds() - i * 30);
-                const level = logLevels[Math.floor(Math.random() * logLevels.length)];
-                const message = logMessages[Math.floor(Math.random() * logMessages.length)];
-
-                let color = '#0A4A9C';
-                if (level === 'WARN') color = '#A9792F';
-                if (level === 'ERROR') color = '#B85F5F';
-                if (level === 'DEBUG') color = '#5E7691';
-
-                container.innerHTML += `<div style="margin-bottom: 0.5rem; color: ${color};">[${time.toISOString()}] [${level}] ${message}</div>`;
-            }
+        function formatTime(value) {
+            if (!value) return '--';
+            const d = new Date(value);
+            return isNaN(d.getTime()) ? String(value) : d.toLocaleString();
         }
 
-        function refreshLogs() {
-            generateLogs();
+        function renderLogs() {
+            const container = document.getElementById('logContainer');
+            if (!container) return;
+            if (!auditLogs.length) {
+                container.innerHTML = '<div style="padding: 1rem; color: var(--text-muted);">No audit events recorded yet.</div>';
+                return;
+            }
+            container.innerHTML = auditLogs.map(log => {
+                const action = String(log.action || 'event');
+                let color = '#0A4A9C';
+                if (/fail|error|denied|deleted|remove/i.test(action)) color = '#B85F5F';
+                else if (/warn|pending|locked/i.test(action)) color = '#A9792F';
+                const details = log.details ? ' · ' + log.details : '';
+                const actor = log.user_email ? ' (' + log.user_email + ')' : '';
+                const ip = log.ip_address ? ' ip=' + log.ip_address : '';
+                return `<div style="margin-bottom: 0.5rem; color: ${color}; overflow-wrap: anywhere;">[${DGData.escapeHtml(formatTime(log.created_at))}] [${DGData.escapeHtml(action.toUpperCase())}]${DGData.escapeHtml(actor)}${DGData.escapeHtml(details)}${DGData.escapeHtml(ip)}</div>`;
+            }).join('');
+        }
+
+        async function refreshLogs() {
+            const container = document.getElementById('logContainer');
+            if (container) container.innerHTML = '<div style="padding: 1rem; color: var(--text-muted);">Loading audit logs...</div>';
+            try {
+                const data = await DGData.api('/api/admin/logs?limit=200');
+                auditLogs = data.logs || [];
+                renderLogs();
+            } catch (error) {
+                if (container) container.innerHTML = `<div style="padding: 1rem; color: var(--risk-extreme);">${DGData.escapeHtml(error.message)}</div>`;
+            }
         }
 
         function exportLogs() {
-            alert('Logs exported! (This would download logs in production)');
-        }
-
-        generateLogs();
-        setInterval(generateLogs, 10000);
-
-        function toggleUserMenu() {
-            const dropdown = document.getElementById('userDropdown');
-            if (dropdown) dropdown.style.display = dropdown.style.display === 'none' ? 'block' : 'none';
-        }
-        function toggleNotifications() {
-            const dropdown = document.getElementById('notifDropdown');
-            const badge = document.getElementById('notifBadge');
-            if (dropdown) {
-                if (dropdown.style.display === 'none' || dropdown.style.display === '') {
-                    dropdown.style.display = 'block';
-                    badge.style.display = 'none';
-                } else {
-                    dropdown.style.display = 'none';
-                }
+            if (!auditLogs.length) {
+                alert('No audit logs to export.');
+                return;
             }
+            const rows = [['Timestamp', 'Action', 'User', 'Details', 'IP Address']];
+            auditLogs.forEach(log => rows.push([
+                log.created_at || '', log.action || '', log.user_email || '', log.details || '', log.ip_address || ''
+            ]));
+            const csv = rows.map(row => row.map(v => '"' + String(v).replace(/"/g, '""') + '"').join(',')).join('\r\n');
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `disasterguard-audit-logs-${new Date().toISOString().slice(0, 10)}.csv`;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
         }
+
+        if (AuthManager.checkAdminAuth()) {
+            document.addEventListener('DOMContentLoaded', refreshLogs);
+        }
+
         function logout() {
             if (confirm('Are you sure you want to logout?')) {
-                localStorage.clear();
-                sessionStorage.clear();
-                window.location.href = 'admin-login.html';
+                AuthManager.logout();
             }
         }
     </script>

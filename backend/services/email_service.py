@@ -53,16 +53,33 @@ def send_verification_email(to_email: str, name: str, verification_pin: str) -> 
     return send_email(to_email, "Verify your email - DisasterGuard", email_body)
 
 
-def send_password_reset_email(to_email: str, reset_pin: str) -> bool:
-    """Send password reset pin to user"""
+def send_password_reset_email(to_email: str, reset_link: str) -> bool:
+    """Send password reset link to user"""
     email_body = f"""
     <h2>Password Reset Request</h2>
     <p>Hi there,</p>
-    <p>We received a request to reset your password. Use this PIN to proceed:</p>
-    <h1 style="font-size: 36px; color: #ff6b6b;">{reset_pin}</h1>
-    <p>This PIN will expire in 1 hour.</p>
-    <p>If you didn't request this, please ignore this email.</p>
+    <p>We received a request to reset your password. Click the button below to set a new password:</p>
+    <p style="margin: 24px 0;">
+      <a href="{reset_link}" style="background:#0F6BC0;color:#ffffff;padding:12px 20px;border-radius:8px;text-decoration:none;display:inline-block;">
+        Reset Password
+      </a>
+    </p>
+    <p>If the button doesn't work, copy this link into your browser:</p>
+    <p><a href="{reset_link}">{reset_link}</a></p>
+    <p>This link will expire in 30 minutes. If you didn't request this, please ignore this email.</p>
     <p>Best regards,<br>DisasterGuard Team</p>
     """
-    
-    return send_email(to_email, "Reset your password", email_body)
+
+    return send_email(to_email, "Reset your password - DisasterGuard", email_body)
+
+
+def send_2fa_email(to_email: str, code: str) -> bool:
+    """Send the one-time code used when 2FA is enabled."""
+    email_body = f"""
+    <h2>DisasterGuard Verification Code</h2>
+    <p>Use this one-time code to finish signing in:</p>
+    <h1 style="font-size: 36px; color: #00d4ff;">{code}</h1>
+    <p>This code expires in 10 minutes. If you did not try to sign in, ignore this email.</p>
+    <p>Best regards,<br>DisasterGuard Team</p>
+    """
+    return send_email(to_email, "Your sign-in code - DisasterGuard", email_body)

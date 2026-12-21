@@ -6,7 +6,7 @@ from fastapi import APIRouter, Request
 from services.weather_service import (
     get_current_weather,
     get_weather_forecast,
-    get_api_key,
+    is_api_key_configured,
     get_pakistan_cities_weather,
     search_city_weather,
     autocomplete_cities,
@@ -17,9 +17,10 @@ from services.weather_service import (
 router = APIRouter(prefix="/api/weather", tags=["Weather"])
 
 
-@router.get("/api-key")
-async def get_weather_api_key():
-    return get_api_key()
+@router.get("/config")
+async def weather_config():
+    """Safe config flag only — never expose the server-side API key."""
+    return {"configured": is_api_key_configured()}
 
 
 @router.get("/current")

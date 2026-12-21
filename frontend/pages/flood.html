@@ -4,7 +4,8 @@
 <head>
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<script src="../js/zoom-lock.js"></script>
     <title>Flood Monitoring - DisasterGuard</title>
     <link rel="stylesheet" href="../css/styles.css">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
@@ -105,7 +106,7 @@
                 <li><a href="wildfire.html"><i class="fas fa-fire" style="color: var(--accent-tertiary);"></i>
                         Wildfire</a></li>
                 <li><a href="heatmap.html"><i class="fas fa-map-marked-alt"
-                            style="color: var(--accent-quaternary);"></i> Heatmap</a></li>
+                            style="color: var(--accent-quaternary);"></i> Risk Map</a></li>
                 <li><a href="weather.html"><i class="fas fa-cloud-sun" style="color: #E9BD69;"></i> Weather</a></li>
                 <li><a href="forecast.html"><i class="fas fa-calendar-alt" style="color: var(--accent-primary);"></i> Weather Forecast</a></li>
             </ul>
@@ -130,7 +131,7 @@
     <!-- Main Content -->
     <main class="main-content" style="margin-top: 70px; margin-left: 280px; padding: 2rem;">
         <!-- Header -->
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem; position: relative; z-index: 50;">
             <div>
                 <h1 style="font-size: 2rem; font-weight: 800; margin-bottom: 0.5rem;">
                     <i class="fas fa-water" style="color: var(--accent-primary); margin-right: 0.75rem;"></i>
@@ -218,7 +219,7 @@
             <div class="card-3d">
                 <div style="padding: 1.5rem; border-bottom: 1px solid rgba(14, 59, 110, 0.07);">
                     <h3 style="font-weight: 700;"><i class="fas fa-chart-area"
-                            style="margin-right: 0.5rem; color: var(--accent-primary);"></i>LSTM Rainfall Prediction
+                            style="margin-right: 0.5rem; color: var(--accent-primary);"></i>Live 24h Rainfall Forecast (OpenWeather)
                     </h3>
                 </div>
                 <div style="padding: 1.5rem;">
@@ -294,7 +295,9 @@
         <div class="card-3d">
             <div style="padding: 1.5rem; border-bottom: 1px solid rgba(14, 59, 110, 0.07);">
                 <h3 style="font-weight: 700;"><i class="fas fa-history"
-                        style="margin-right: 0.5rem; color: var(--accent-primary);"></i>Flood History</h3>
+                        style="margin-right: 0.5rem; color: var(--accent-primary);"></i>Historical Dataset (Training Data)</h3>
+                <p style="color: var(--text-muted); font-size: 0.85rem; margin-top: 0.35rem;">
+                    Model training records only. Live predictions use current OpenWeather data.</p>
             </div>
             <div style="overflow-x: auto;">
                 <table class="data-table">
@@ -351,7 +354,7 @@
             data: {
                 labels: [],
                 datasets: [{
-                    label: 'Observed Rainfall (mm)',
+                    label: 'Forecast Rainfall (mm / 3h)',
                     data: [],
                     borderColor: '#0F6BC0',
                     backgroundColor: 'rgba(15, 107, 192, 0.12)',
@@ -393,7 +396,7 @@
             high: '#E69A70',
             extreme: '#D98282'
         };
-        let riskLayer = L.layerGroup().addTo(floodMap);
+        let riskLayer = L.featureGroup().addTo(floodMap);
 
         function updateRiskMap(items) {
             riskLayer.clearLayers();
@@ -407,7 +410,8 @@
                     fillOpacity: 0.65
                 }).addTo(riskLayer).bindPopup(
                     `<b>${item.city}</b><br>Flood probability: ${(item.probability * 100).toFixed(1)}%<br>` +
-                    `Risk: ${String(item.risk_level).toUpperCase()}<br>Last observation: ${item.last_observation_date}`
+                    `Risk: ${String(item.risk_level).toUpperCase()}<br>` +
+                    `${item.data_source === 'live_weather' ? 'Live observation' : 'Dataset record'}: ${item.last_observation_date}`
                 );
             });
             if (items.length > 0) {
@@ -440,7 +444,7 @@
 
         async function loadOverview() {
             try {
-                const res = await fetch('/api/flood-lstm/overview?limit=50');
+                const res = await fetch('/api/flood-lstm/overview?limit=50&live=true');
                 if (!res.ok) throw new Error('Overview unavailable');
                 const data = await res.json();
                 updateRiskMap(data.cities || []);
@@ -466,15 +470,16 @@
         }
 
         async function loadHistory(city) {
+            const body = document.getElementById('historyBody');
+            if (supportedCities.length && !supportedCities.includes(city)) {
+                if (body) body.innerHTML = '<tr><td colspan="5" style="color: var(--text-muted);">No training dataset records for this city. Live prediction uses OpenWeather data.</td></tr>';
+                return;
+            }
             try {
                 const res = await fetch(`/api/flood-lstm/history?city=${encodeURIComponent(city)}&limit=30`);
                 if (!res.ok) throw new Error('History unavailable');
                 const data = await res.json();
                 const records = (data.records || []).slice().reverse();
-                rainfallChart.data.labels = records.map(r => r.date);
-                rainfallChart.data.datasets[0].data = records.map(r => r.rainfall_mm);
-                rainfallChart.update();
-                const body = document.getElementById('historyBody');
                 if (body) {
                     body.innerHTML = records.slice().reverse().map(r => `<tr>
                         <td>${r.date}</td>
@@ -485,7 +490,6 @@
                     </tr>`).join('');
                 }
             } catch (e) {
-                const body = document.getElementById('historyBody');
                 if (body) body.innerHTML = '<tr><td colspan="5" style="color: var(--text-muted);">Historical data unavailable for this city.</td></tr>';
             }
         }
@@ -496,6 +500,7 @@
                 if (!res.ok) throw new Error('Weather unavailable');
                 const data = await res.json();
                 const current = data.current || {};
+                const forecast = data.forecast || {};
                 if (!current.main) {
                     setText('liveWeatherValue', 'unavailable');
                     return;
@@ -506,6 +511,12 @@
                 const humidity = typeof main.humidity === 'number' ? main.humidity + '% humidity' : '';
                 const rainfall = rain ? rain + ' mm rain' : 'no current rain';
                 setText('liveWeatherValue', `${temp}, ${humidity}, ${rainfall}`.replace(/^, |, $/g, ''));
+                const buckets = (forecast.list || []).slice(0, 8);
+                rainfallChart.data.labels = buckets.map(entry =>
+                    new Date(entry.dt * 1000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
+                rainfallChart.data.datasets[0].data = buckets.map(entry =>
+                    (entry.rain && (entry.rain['3h'] || entry.rain['1h'])) || 0);
+                rainfallChart.update();
             } catch (e) {
                 setText('liveWeatherValue', 'unavailable');
             }
@@ -529,7 +540,7 @@
                 const percent = p.flood_probability * 100;
                 setText('floodRiskScore', (percent).toFixed(1) + '%');
                 setText('floodRiskLabel', String(p.risk_level).toUpperCase() + ' RISK');
-                setText('floodRiskSummary', `${data.city}: ${p.flood_predicted ? 'flood predicted' : 'no flood predicted'} (threshold ${p.threshold_used}).`);
+                setText('floodRiskSummary', `${data.city}: ${p.flood_predicted ? 'flood predicted' : 'no flood predicted'}.`);
                 setText('rainfallValue', obs.rainfall_mm + ' mm');
                 setText('riverValue', obs.river_level_m + ' m');
                 setText('probabilityValue', percent.toFixed(1) + '%');
@@ -549,6 +560,7 @@
                     floodMap.setView([data.location.latitude, data.location.longitude], 9);
                 }
                 loadHistory(data.city);
+                loadLiveWeather(data.city);
             } catch (e) {
                 setText('floodRiskScore', '--');
                 setText('floodRiskLabel', 'ERROR');
@@ -564,6 +576,13 @@
         const citySearch = document.getElementById('citySearch');
         const cityDropdown = document.getElementById('cityDropdown');
         let supportedCities = [];
+        // Fallback only if the cities endpoint is unavailable. Live prediction
+        // works for any city in the app's Pakistan city catalog.
+        const fallbackCities = [
+            'Karachi', 'Lahore', 'Islamabad', 'Rawalpindi', 'Faisalabad',
+            'Multan', 'Peshawar', 'Quetta', 'Hyderabad', 'Sialkot',
+            'Bahawalpur', 'Sukkur', 'Larkana', 'Gujranwala', 'Abbottabad'
+        ];
         let selectedCity = 'Karachi';
 
         citySearch.value = selectedCity;
@@ -573,15 +592,13 @@
                 const res = await fetch('/api/flood-lstm/cities');
                 if (!res.ok) throw new Error('Cities unavailable');
                 const data = await res.json();
-                supportedCities = (data.cities || [])
-                    .filter(item => item.history_available)
-                    .map(item => item.city);
+                supportedCities = (data.cities || []).map(item => item.city);
                 if (supportedCities.length && !supportedCities.includes(selectedCity)) {
                     selectedCity = supportedCities[0];
                     citySearch.value = selectedCity;
                 }
             } catch (e) {
-                supportedCities = pakistanCities;
+                supportedCities = fallbackCities;
             }
         }
 
@@ -640,11 +657,8 @@
             selectedCity = city;
             citySearch.value = city;
             cityDropdown.style.display = 'none';
-            if (supportedCities.length && !supportedCities.includes(city)) {
-                setText('floodRiskScore', '--');
-                setText('floodRiskLabel', 'NO HISTORY');
-                setText('floodRiskSummary', `${city} has no 14-observation history for the LSTM model.`);
-                return;
+            if (window.DisasterLocation && DisasterLocation.setChatCity) {
+                DisasterLocation.setChatCity(city);
             }
             refreshFloodData();
         }

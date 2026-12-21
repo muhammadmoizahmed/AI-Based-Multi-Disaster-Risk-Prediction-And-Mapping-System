@@ -220,6 +220,33 @@ def test_live_city_risk_uses_live_usgs(monkeypatch):
     assert 0.0 <= result["prediction"]["damage_probability"] <= 1.0
 
 
+def test_risk_overview_returns_city_rows(monkeypatch):
+    import services.earthquake_service as svc
+
+    fake_events = [
+        {
+            "magnitude": 4.6,
+            "latitude": 27.7,
+            "longitude": 68.8,
+            "depth_km": 12.0,
+            "time": 1700000000000,
+            "place": "Sukkur",
+        }
+    ]
+    monkeypatch.setattr(svc, "_load_live_usgs_events", lambda *args, **kwargs: fake_events)
+    svc.clear_live_city_cache()
+    result = svc.risk_overview(['Karachi', 'Lahore', 'Quetta'])
+    assert result['success'] is True
+    assert result['data_source'] == 'live_usgs'
+    assert result['count'] == len(result['cities']) == 3
+    assert {row['city'] for row in result['cities']} == {'Karachi', 'Lahore', 'Quetta'}
+    for row in result['cities']:
+        assert row['latitude'] is not None and row['longitude'] is not None
+        assert 0.0 <= row['probability'] <= 1.0
+        assert row['risk_level'] in {'low', 'moderate', 'high', 'extreme'}
+        assert row['as_of']
+
+
 def test_live_city_risk_falls_back_without_usgs(monkeypatch):
     import services.earthquake_service as svc
 

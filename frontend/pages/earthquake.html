@@ -4,7 +4,8 @@
 <head>
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<script src="../js/zoom-lock.js"></script>
     <title>Earthquake Monitoring - DisasterGuard</title>
     <link rel="stylesheet" href="../css/styles.css">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
@@ -47,7 +48,7 @@
         .data-table th, .data-table td { white-space: normal; word-break: break-word; }
     </style>
     <style>
-        .navbar-content { max-width: 100% !important; margin: 0 !important; padding: 0 2rem !important; }
+        .navbar-content { max-width: 100% !important; margin: 0 !important; padding: 0 !important; }
     </style>
     <link rel="stylesheet" href="../css/theme.css">
     <link rel="stylesheet" href="../css/responsive.css">
@@ -78,7 +79,7 @@
     <div class="bg-mesh"></div>
     <div class="bg-grid"></div>
 
-    <nav class="navbar" style="display: flex; align-items: center; justify-content: space-between; padding: 0.5rem 2rem;">
+    <nav class="navbar" style="display: flex; align-items: center; justify-content: space-between;">
         <a href="../index.html" class="logo" style="display: flex; align-items: center; gap: 0.5rem;">
             <img src="../assets/logo-mark.png" alt="" class="logo-mark" aria-hidden="true">
             <span class="logo-word">Disaster<span class="logo-word-accent">Guard</span></span>
@@ -113,7 +114,7 @@
                 <li><a href="wildfire.html"><i class="fas fa-fire" style="color: var(--accent-tertiary);"></i>
                         Wildfire</a></li>
                 <li><a href="heatmap.html"><i class="fas fa-map-marked-alt"
-                            style="color: var(--accent-quaternary);"></i> Heatmap</a></li>
+                            style="color: var(--accent-quaternary);"></i> Risk Map</a></li>
                 <li><a href="weather.html"><i class="fas fa-cloud-sun" style="color: #E9BD69;"></i> Weather</a></li>
                 <li><a href="forecast.html"><i class="fas fa-calendar-alt" style="color: var(--accent-primary);"></i> Weather Forecast</a></li>
             </ul>
@@ -136,7 +137,7 @@
     </aside>
 
     <main class="main-content" style="margin-top: 0; margin-left: 280px; padding: 2rem; min-width: 0;">
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem; position: relative; z-index: 50;">
             <div>
                 <h1 style="font-size: 2rem; font-weight: 800; margin-bottom: 0.5rem;">
                     <i class="fas fa-globe-asia" style="color: var(--accent-secondary); margin-right: 0.75rem;"></i>
@@ -156,7 +157,7 @@ var(--risk-moderate); font-weight: 600;">Connecting...</span>
                     <input type="text" class="input-field border border-slate-700 bg-slate-900/80 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 text-slate-100 placeholder-slate-500" id="citySearch" placeholder="Search any city..."
                         style="width: 100%; padding: 0.75rem 1rem 0.75rem 2.5rem;" autocomplete="off">
                     <div id="cityDropdown" class="city-dropdown"
-                        style="display: none; position: absolute; top: 100%; left: 0; right: 0; background: var(--bg-card); border: 1px solid rgba(14, 59, 110, 0.10); border-radius: var(--radius-md); margin-top: 0.5rem; max-height: 300px; overflow-y: auto; z-index: 1000; box-shadow: var(--shadow-3d);">
+                        style="display: none; position: absolute; top: 100%; left: 0; right: 0; background: var(--bg-card); border: 1px solid rgba(14, 59, 110, 0.10); border-radius: var(--radius-md); margin-top: 0.5rem; max-height: 420px; overflow-y: auto; z-index: 1000; box-shadow: var(--shadow-3d);">
                     </div>
                 </div>
                 <button class="btn btn-primary" onclick="refreshData()">
@@ -404,8 +405,10 @@ var(--risk-moderate); font-weight: 600;">Connecting...</span>
 
         const riskColorMap = { low: '#72B995', moderate: '#E9BD69', high: '#E69A70', extreme: '#D98282' };
         const quakeLayer = L.layerGroup().addTo(quakeMap);
+        const cityRiskLayer = L.layerGroup().addTo(quakeMap);
         let latestRisk = null;
         let refreshTimer = null;
+        let cityRiskCount = 0;
 
         function setLiveStatus(text, color) {
             const el = document.getElementById('liveStatus');
@@ -488,8 +491,9 @@ var(--risk-moderate); font-weight: 600;">Connecting...</span>
                 quakeMap.setView(bounds[0], 9);
             }
 
+            window.__plottedEvents = plotted.length;
             const countEl = document.getElementById('mapCount');
-            if (countEl) countEl.textContent = `${plotted.length} events + city risk`;
+            if (countEl) countEl.textContent = `${plotted.length} events + ${cityRiskCount} cities risk`;
         }
 
         function renderRisk(data) {
@@ -740,6 +744,7 @@ var(--risk-moderate); font-weight: 600;">Connecting...</span>
                     : risk.location;
                 renderRisk(risk);
                 renderEvents(cityEvents, mapLocation);
+                loadCityRiskOverview();
                 setLiveStatus('Live · API connected', '#72B995');
                 setLastUpdated();
             } catch (error) {
@@ -768,8 +773,42 @@ var(--risk-moderate); font-weight: 600;">Connecting...</span>
             loadDashboard();
         }
 
+        async function loadCityRiskOverview() {
+            try {
+                const data = await getJson('/api/earthquake/risk-overview');
+                cityRiskLayer.clearLayers();
+                (data.cities || []).forEach(row => {
+                    if (!Number.isFinite(row.latitude) || !Number.isFinite(row.longitude)) return;
+                    const probability = Number(row.probability || 0);
+                    const level = row.risk_level || 'low';
+                    L.circleMarker([row.latitude, row.longitude], {
+                        radius: 5 + probability * 16,
+                        fillColor: riskColorMap[level] || '#72B995',
+                        color: '#ffffff',
+                        weight: 1,
+                        fillOpacity: 0.85
+                    }).addTo(cityRiskLayer).bindPopup(
+                        `<b>${row.city}${row.province ? ', ' + row.province : ''}</b><br>` +
+                        `Earthquake probability: ${(probability * 100).toFixed(1)}%<br>` +
+                        `Risk: ${String(level).toUpperCase()}<br>` +
+                        `Live observation: ${row.as_of || '--'}`
+                    );
+                });
+                cityRiskCount = (data.cities || []).length;
+                const countEl = document.getElementById('mapCount');
+                if (countEl) {
+                    const events = (window.__plottedEvents || 0);
+                    countEl.textContent = `${events} events + ${cityRiskCount} cities risk`;
+                }
+            } catch (error) {
+                console.warn('City risk overview unavailable', error);
+            }
+        }
+
         // Pakistan Cities Database (150+ Cities)
         const pakistanCities = [
+            // Islamabad Capital Territory
+            'Islamabad, ICT',
             // Sindh (35+ cities)
             'Karachi, Sindh', 'Hyderabad, Sindh', 'Sukkur, Sindh', 'Larkana, Sindh',
             'Nawabshah, Sindh', 'Mirpur Khas, Sindh', 'Jacobabad, Sindh', 'Shikarpur, Sindh',
@@ -842,15 +881,64 @@ var(--risk-moderate); font-weight: 600;">Connecting...</span>
 
         citySearch.value = selectedCity;
 
-        citySearch.addEventListener('input', function () {
-            const value = this.value.toLowerCase();
-            const filtered = pakistanCities.filter(city => city.toLowerCase().includes(value));
+        // Region aliases so typing "Punjab", "KP", "Kashmir", "Gilgit" etc.
+        // lists every city of that region.
+        const regionAliases = {
+            punjab: 'punjab',
+            sindh: 'sindh',
+            kpk: 'kpk kp khyber pakhtunkhwa',
+            balochistan: 'balochistan baluchistan',
+            gb: 'gb gilgit baltistan',
+            ajk: 'ajk kashmir azad',
+            ict: 'ict islamabad capital'
+        };
+        const regionLabels = {
+            punjab: 'Punjab',
+            sindh: 'Sindh',
+            kpk: 'Khyber Pakhtunkhwa',
+            balochistan: 'Balochistan',
+            gb: 'Gilgit-Baltistan',
+            ajk: 'Azad Kashmir',
+            ict: 'Islamabad Capital Territory'
+        };
 
+        function provinceOf(city) {
+            return city.split(',').slice(1).join(',').trim().toLowerCase();
+        }
+
+        function regionCities(value) {
+            for (const province of Object.keys(regionAliases)) {
+                if (regionAliases[province].split(' ').includes(value)) {
+                    return {
+                        province: province,
+                        cities: pakistanCities.filter(city => provinceOf(city) === province)
+                    };
+                }
+            }
+            return null;
+        }
+
+        function renderCityOptions(list, headerText) {
+            const header = headerText
+                ? `<div style="padding: 0.5rem 1rem; font-size: 0.75rem; color: var(--text-muted); border-bottom: 1px solid rgba(14, 59, 110, 0.07);">${headerText}</div>`
+                : '';
+            cityDropdown.innerHTML = header + list.map(city =>
+                `<div class="city-option" style="padding: 0.75rem 1rem; cursor: pointer; border-bottom: 1px solid rgba(14, 59, 110, 0.07);" onmouseover="this.style.background='rgba(37, 178, 76, 0.12)'" onmouseout="this.style.background='transparent'" onclick="selectCity('${city}')">${city}</div>`
+            ).join('');
+            cityDropdown.style.display = 'block';
+        }
+
+        citySearch.addEventListener('input', function () {
+            const value = this.value.trim().toLowerCase();
+            const region = regionCities(value);
+            const filtered = region
+                ? region.cities
+                : pakistanCities.filter(city => city.toLowerCase().includes(value));
             if (filtered.length > 0 && value.length > 0) {
-                cityDropdown.innerHTML = filtered.map(city =>
-                    `<div class="city-option" style="padding: 0.75rem 1rem; cursor: pointer; border-bottom: 1px solid rgba(14, 59, 110, 0.07);" onmouseover="this.style.background='rgba(37, 178, 76, 0.12)'" onmouseout="this.style.background='transparent'" onclick="selectCity('${city}')">${city}</div>`
-                ).join('');
-                cityDropdown.style.display = 'block';
+                const header = region
+                    ? `${regionLabels[region.province]} · ${filtered.length} cities`
+                    : `${filtered.length} cities match "${this.value.trim()}"`;
+                renderCityOptions(filtered, header);
             } else {
                 cityDropdown.style.display = 'none';
             }
@@ -858,10 +946,7 @@ var(--risk-moderate); font-weight: 600;">Connecting...</span>
 
         citySearch.addEventListener('focus', function () {
             if (this.value === '') {
-                cityDropdown.innerHTML = pakistanCities.slice(0, 10).map(city =>
-                    `<div class="city-option" style="padding: 0.75rem 1rem; cursor: pointer; border-bottom: 1px solid rgba(14, 59, 110, 0.07);" onmouseover="this.style.background='rgba(37, 178, 76, 0.12)'" onmouseout="this.style.background='transparent'" onclick="selectCity('${city}')">${city}</div>`
-                ).join('');
-                cityDropdown.style.display = 'block';
+                renderCityOptions(pakistanCities.slice(0, 12), `Showing 12 of ${pakistanCities.length} cities`);
             }
         });
 
@@ -875,6 +960,9 @@ var(--risk-moderate); font-weight: 600;">Connecting...</span>
             selectedCity = city;
             citySearch.value = city;
             cityDropdown.style.display = 'none';
+            if (window.DisasterLocation && DisasterLocation.setChatCity) {
+                DisasterLocation.setChatCity(city);
+            }
             try {
                 // Persist the choice so the dashboard shows the same city/prediction.
                 await DisasterLocation.search(city);

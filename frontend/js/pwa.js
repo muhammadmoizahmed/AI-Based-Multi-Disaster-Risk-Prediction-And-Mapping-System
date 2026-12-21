@@ -98,6 +98,32 @@
         }
     }
 
+    function promptInstall() {
+        if (deferredPrompt) {
+            var prompt = deferredPrompt;
+            deferredPrompt = null;
+            prompt.prompt();
+            prompt.userChoice.catch(function (error) {
+                console.warn('Install prompt closed without a choice:', error);
+            });
+            hideInstallUi();
+            return true;
+        }
+        if (isIosSafari()) {
+            showIosTip();
+        }
+        return false;
+    }
+
+    // Public hook so landing-page and in-app install buttons can use the same
+    // native install prompt as the floating banner.
+    window.DisasterGuardPWA = {
+        install: promptInstall,
+        canInstall: function () { return !!deferredPrompt; },
+        isStandalone: isStandalone,
+        isIosSafari: isIosSafari
+    };
+
     function createInstallUi() {
         if (installUi) {
             return installUi;
@@ -116,19 +142,8 @@
             '</button>'
         ].join('');
 
-        installUi.querySelector('.pwa-install-main').addEventListener('click', async function () {
-            if (deferredPrompt) {
-                deferredPrompt.prompt();
-                try {
-                    await deferredPrompt.userChoice;
-                } catch (error) {
-                    console.warn('Install prompt closed without a choice:', error);
-                }
-                deferredPrompt = null;
-                hideInstallUi();
-                return;
-            }
-            showIosTip();
+        installUi.querySelector('.pwa-install-main').addEventListener('click', function () {
+            promptInstall();
         });
 
         installUi.querySelector('.pwa-install-close').addEventListener('click', function () {
@@ -142,6 +157,10 @@
 
     function showInstallUi() {
         if (isStandalone() || isDismissed()) {
+            return;
+        }
+        // The landing page has its own dedicated mobile-app install section.
+        if (document.getElementById('mobile-app')) {
             return;
         }
         createInstallUi().hidden = false;
@@ -213,11 +232,13 @@
         event.preventDefault();
         deferredPrompt = event;
         showInstallUi();
+        window.dispatchEvent(new CustomEvent('dg:pwa-install-available'));
     });
 
     window.addEventListener('appinstalled', function () {
         deferredPrompt = null;
         hideInstallUi();
+        window.dispatchEvent(new CustomEvent('dg:pwa-installed'));
     });
 
     if (isIosSafari() && !isDismissed()) {

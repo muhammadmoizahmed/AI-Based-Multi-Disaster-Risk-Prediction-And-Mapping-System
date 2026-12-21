@@ -170,7 +170,7 @@ small { letter-spacing: 0.005em; }
    -------------------------------------------------------------------------- */
 
 .navbar {
-    padding: 0.72rem 2rem;
+    padding: 0.72rem 2rem 0.72rem 1.25rem;
     background: rgba(255, 255, 255, 0.88);
     border-bottom: 1px solid rgba(231, 237, 240, 0.92);
     box-shadow: 0 8px 30px rgba(14, 59, 110, 0.045);
@@ -178,7 +178,10 @@ small { letter-spacing: 0.005em; }
 }
 
 .navbar-content {
-    max-width: 1560px;
+    max-width: none;
+    width: 100%;
+    margin-left: 0;
+    margin-right: 0;
     gap: 1rem;
 }
 

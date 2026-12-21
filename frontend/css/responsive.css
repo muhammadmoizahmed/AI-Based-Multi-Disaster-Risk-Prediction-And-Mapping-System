@@ -614,3 +614,163 @@ img {
         width: 72% !important;
     }
 }
+
+/* --------------------------------------------------------------------------
+   App shell: stable viewport + measured navbar height (PWA + all mobiles)
+   --dg-nav-h is kept in sync with the real navbar height by mobile-nav.js.
+   -------------------------------------------------------------------------- */
+
+:root {
+    --dg-nav-h: 64px;
+}
+
+/* Never turn html/body into a scroll container: overflow-x: hidden makes the
+   vertical axis compute to `auto`, and together with touch/overscroll locks
+   that can stop touch scrolling on real mobile browsers (installed PWA).
+   `clip` hides horizontal bleed without creating a scrollport. Older browsers
+   ignore it and keep the `hidden` fallback from styles.css. */
+html,
+body {
+    overflow-x: clip;
+}
+
+html {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+}
+
+body {
+    -webkit-tap-highlight-color: transparent;
+    min-height: 100vh;
+    min-height: 100dvh;
+}
+
+/* Maps manage their own pinch zoom through Leaflet's JS handlers. */
+.leaflet-container,
+[data-allow-zoom] {
+    touch-action: none !important;
+}
+
+body.has-main-content {
+    padding-top: 0 !important;
+}
+
+body .main-content {
+    margin-top: var(--dg-nav-h) !important;
+    min-height: calc(100vh - var(--dg-nav-h));
+    min-height: calc(100dvh - var(--dg-nav-h));
+}
+
+/* Sidebar and dropdowns attach directly underneath the real navbar height. */
+.sidebar,
+body aside.sidebar {
+    top: var(--dg-nav-h) !important;
+    height: calc(100vh - var(--dg-nav-h));
+    height: calc(100dvh - var(--dg-nav-h));
+}
+
+.sidebar-backdrop {
+    top: var(--dg-nav-h) !important;
+}
+
+.dropdown-menu,
+.notif-dropdown,
+.user-dropdown {
+    top: calc(var(--dg-nav-h) - 2px) !important;
+}
+
+/* Stop double-tap zoom on controls so the layout feels fixed. */
+button,
+.btn,
+a,
+input,
+select,
+textarea,
+.sidebar-menu a,
+.dropdown-item,
+.notif-btn {
+    touch-action: manipulation;
+}
+
+/* iOS zooms into inputs whose font-size is under 16px. Keep 16px on mobile
+   so focusing a field never shifts/zooms the installed app. */
+@media (max-width: 768px) {
+
+    input,
+    select,
+    textarea,
+    .input-field {
+        font-size: 16px !important;
+    }
+
+    .navbar-content {
+        min-width: 0;
+    }
+
+    .navbar-content .logo {
+        min-width: 0;
+    }
+
+    .navbar-content .logo-word {
+        white-space: nowrap;
+    }
+}
+
+@media (max-width: 640px) {
+
+    /* Alert rows: let the message use the full width and move the time
+       underneath instead of squeezing the text into a narrow column. */
+    .alert-item {
+        flex-wrap: wrap;
+        align-items: flex-start;
+        gap: 0.7rem;
+    }
+
+    .alert-content {
+        flex: 1 1 calc(100% - 54px);
+        min-width: 0;
+    }
+
+    .alert-content h4,
+    .alert-content p {
+        overflow-wrap: anywhere;
+    }
+
+    .alert-time {
+        flex: 1 1 100%;
+        margin-left: 48px;
+        margin-top: -0.35rem;
+        white-space: normal;
+    }
+
+    /* Notifications dropdown */
+    .dropdown-item {
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+}
+
+/* Keep horizontally scrollable tables tidy and obviously scrollable. */
+.table-scroll {
+    max-width: 100%;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-x: contain;
+}
+
+/* Installed app (standalone): respect notch/status-bar safe areas. */
+@media (display-mode: standalone) {
+
+    .navbar {
+        padding-top: calc(0.55rem + env(safe-area-inset-top, 0px)) !important;
+        padding-left: max(0.75rem, env(safe-area-inset-left, 0px)) !important;
+        padding-right: max(0.75rem, env(safe-area-inset-right, 0px)) !important;
+    }
+
+    .main-content {
+        padding-bottom: calc(2rem + env(safe-area-inset-bottom, 0px)) !important;
+    }
+
+    .sidebar {
+        padding-bottom: calc(2rem + env(safe-area-inset-bottom, 0px)) !important;
+    }
+}

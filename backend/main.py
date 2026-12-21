@@ -1,7 +1,7 @@
 """
 DisasterGuard FastAPI Application - Modular Entry Point
 """
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from fastapi.responses import RedirectResponse, FileResponse
 from fastapi.middleware.cors import CORSMiddleware
 import os
@@ -14,10 +14,11 @@ from routes.admin import router as admin_router
 from routes.earthquake import router as earthquake_router
 from routes.flood_lstm import router as flood_lstm_router
 from routes.wildfire import router as wildfire_router
+from routes.user import router as user_router
 from services.earthquake_service import _load_bundle as _load_earthquake_bundle
 from services.flood_lstm_service import preload_model as _preload_flood_lstm
 from services.wildfire_service import preload_model as _preload_wildfire
-from database.db_config import test_connection
+from database.db_config import initialize_database, test_connection
 
 
 # Initialize FastAPI app
@@ -29,6 +30,11 @@ def load_models_on_startup():
     import logging
 
     logger = logging.getLogger("disasterguard")
+    try:
+        if not initialize_database():
+            logger.error("Database initialization failed; check database configuration")
+    except Exception as exc:  # pragma: no cover - logged for operators
+        logger.error("Database initialization error: %s", exc)
     try:
         _load_earthquake_bundle()
     except Exception as exc:  # pragma: no cover - logged for operators
@@ -52,6 +58,14 @@ def health():
 def ready():
     checks = {}
     ready_state = True
+    try:
+        db_status = test_connection()
+        checks["database"] = db_status.get("message", "unknown")
+        if not db_status.get("success"):
+            ready_state = False
+    except Exception as exc:
+        ready_state = False
+        checks["database"] = f"unavailable: {exc}"
     try:
         bundle = _load_earthquake_bundle()
         checks["earthquake_model"] = bundle["metadata"]["model_version"]
@@ -100,6 +114,7 @@ app.include_router(admin_router)
 app.include_router(earthquake_router)
 app.include_router(flood_lstm_router)
 app.include_router(wildfire_router)
+app.include_router(user_router)
 
 # Root route
 @app.get("/")
@@ -182,16 +197,27 @@ async def serve_frontend(path: str):
     if path == "admin" or path == "admin/":
         return RedirectResponse(url="/admin/admin-login.html")
     
-    file_path = os.path.join(frontend_dir, path)
-    
+    # Missing API routes must surface as real 404s, not the SPA shell.
+    if path == "api" or path.startswith("api/"):
+        raise HTTPException(status_code=404, detail="API endpoint not found")
+
+    frontend_root = os.path.realpath(frontend_dir)
+    file_path = os.path.realpath(os.path.join(frontend_dir, path))
+    if not file_path.startswith(frontend_root + os.sep) and file_path != frontend_root:
+        raise HTTPException(status_code=404, detail="Not found")
+
     if os.path.isfile(file_path):
         return FileResponse(file_path, headers=_NO_CACHE_HEADERS)
-    
+
+    # A request for a concrete asset that does not exist is an error, not a page route.
+    if os.path.splitext(path)[1]:
+        raise HTTPException(status_code=404, detail="Not found")
+
+    # SPA fallback for extensionless client-side routes only.
     index_path = os.path.join(frontend_dir, "index.html")
     if os.path.isfile(index_path):
         return FileResponse(index_path, headers=_NO_CACHE_HEADERS)
-    
-    from fastapi import HTTPException
+
     raise HTTPException(status_code=404, detail="Not found")
 
 

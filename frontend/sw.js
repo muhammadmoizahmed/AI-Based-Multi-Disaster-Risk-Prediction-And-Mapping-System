@@ -1,4 +1,4 @@
-const CACHE_NAME = 'disasterguard-v6';
+const CACHE_NAME = 'disasterguard-v28';
 
 const PRECACHE_URLS = [
     '/',
@@ -13,8 +13,12 @@ const PRECACHE_URLS = [
     '/css/responsive.css',
     '/assets/logo-mark.png',
     '/js/api-config.js',
+    '/js/live-data.js',
     '/js/location.js',
     '/js/main.js',
+    '/js/zoom-lock.js',
+    '/js/chat-widget.js',
+    '/js/risk-map.js',
     '/js/mobile-nav.js',
     '/js/ui.js',
     '/js/pwa.js',
@@ -31,6 +35,9 @@ const PRECACHE_URLS = [
     '/pages/heatmap.html',
     '/pages/forecast.html',
     '/pages/history.html',
+    '/pages/settings.html',
+    '/pages/profile.html',
+    '/pages/live-chat.html',
     '/privacy.html',
     '/terms.html'
 ];

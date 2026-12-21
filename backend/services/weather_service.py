@@ -12,7 +12,12 @@ from utils.helpers import PAKISTAN_CITIES, find_pakistan_city, search_pakistan_c
 
 load_dotenv(os.path.join(os.path.dirname(__file__), '..', '..', '.env'))
 
-OPENWEATHERMAP_API_KEY = os.getenv('openweathermap_api_key', '')
+# `open_weather_api` is the primary key name; `openweathermap_api_key` is kept
+# as a legacy alias so existing deployments keep working.
+OPENWEATHERMAP_API_KEY = (
+    os.getenv('open_weather_api', '').strip()
+    or os.getenv('openweathermap_api_key', '').strip()
+)
 
 # Caching mechanism (in-memory)
 _cache = {}
@@ -113,6 +118,7 @@ def get_live_rainfall(lat: float, lon: float) -> Dict[str, Any]:
     rain_last_hour = 0.0
     temperature_c = None
     humidity = None
+    description = None
     current_ok = isinstance(current, dict) and "error" not in current and "main" in current
 
     if current_ok:
@@ -122,6 +128,9 @@ def get_live_rainfall(lat: float, lon: float) -> Dict[str, Any]:
         main = current.get("main") or {}
         temperature_c = main.get("temp")
         humidity = main.get("humidity")
+        weather_items = current.get("weather") or []
+        if weather_items:
+            description = weather_items[0].get("description")
 
     forecast_mm = 0.0
     forecast_ok = isinstance(forecast, dict) and "error" not in forecast
@@ -141,6 +150,7 @@ def get_live_rainfall(lat: float, lon: float) -> Dict[str, Any]:
         "forecast_24h_mm": round(forecast_mm, 2),
         "temperature_c": temperature_c,
         "humidity": humidity,
+        "description": description,
         "source": "OpenWeatherMap",
         "fetched_at": datetime.utcnow().isoformat() + "Z",
     }
@@ -165,6 +175,41 @@ def get_pakistan_cities_weather():
         if len(results) >= 30:  # Limit to top 30 cities to avoid too many API calls
             break
     return results
+
+
+def geocode_city(city_name: str):
+    """Resolve a city name to coordinates with the OpenWeather geocoding API.
+
+    Used as a last resort for places missing from the local city catalog.
+    Returns {'name', 'lat', 'lon'} or None. Cached for the usual TTL.
+    """
+    if not OPENWEATHERMAP_API_KEY:
+        return None
+    query = str(city_name or "").split(",")[0].strip()
+    if not query:
+        return None
+    cache_key = f"geocode:{query.lower()}"
+    cached = _get_from_cache(cache_key)
+    if cached is not None:
+        return cached
+    try:
+        response = requests.get(
+            "https://api.openweathermap.org/geo/1.0/direct",
+            params={"q": f"{query},PK", "limit": 5, "appid": OPENWEATHERMAP_API_KEY},
+            timeout=10,
+        )
+        data = response.json()
+    except Exception:
+        return None
+    if not isinstance(data, list) or not data:
+        return None
+    best = data[0]
+    try:
+        result = {"name": best.get("name") or query, "lat": float(best["lat"]), "lon": float(best["lon"])}
+    except (KeyError, TypeError, ValueError):
+        return None
+    _set_to_cache(cache_key, result)
+    return result
 
 
 def search_city_weather(city_name: str):
@@ -210,6 +255,6 @@ def get_my_location_weather(ip_address: Optional[str] = None):
     }
 
 
-def get_api_key() -> dict:
-    """Get OpenWeatherMap API key (for legacy purposes)"""
-    return {"api_key": OPENWEATHERMAP_API_KEY}
+def is_api_key_configured() -> bool:
+    """Report only whether the server-side API key is configured."""
+    return bool(OPENWEATHERMAP_API_KEY)

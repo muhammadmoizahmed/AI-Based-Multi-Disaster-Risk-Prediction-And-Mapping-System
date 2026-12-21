@@ -4,7 +4,8 @@
 <head>
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<script src="js/zoom-lock.js"></script>
     <title>Login - DisasterGuard</title>
     <link rel="stylesheet" href="css/styles.css">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
@@ -72,7 +73,7 @@
                 <div class="social-login">
                     <button class="social-btn" onclick="socialLogin('google')">
                         <i class="fab fa-google"></i>
-                        Sign In With Google
+                        Sign in with Google
                     </button>
                     <!-- <button class="social-btn" onclick="socialLogin('github')">
                         <i class="fab fa-github"></i>
@@ -86,13 +87,16 @@
                 <form id="loginForm" onsubmit="handleLogin(event)">
                     <div class="input-group">
                         <i class="fas fa-envelope input-icon"></i>
-                        <input type="email" class="input-field" id="email" placeholder="Enter your email" required>
+                        <input type="email" class="input-field" id="email" placeholder="Enter your email" required
+                            inputmode="email" autocapitalize="none" autocorrect="off" spellcheck="false"
+                            autocomplete="email">
                     </div>
 
                     <div class="input-group" style="position: relative;">
                         <i class="fas fa-lock input-icon"></i>
                         <input type="password" class="input-field" id="password" placeholder="Enter your password"
-                            required style="padding-right: 3rem;">
+                            required style="padding-right: 3rem;" autocapitalize="none" autocorrect="off"
+                            spellcheck="false" autocomplete="current-password">
                         <i class="fas fa-eye toggle-password" onclick="togglePassword('password', this)" 
                            style="position: absolute; right: 1rem; top: 50%; transform: translateY(-50%); cursor: pointer; color: var(--text-muted);"></i>
                     </div>
@@ -148,12 +152,11 @@
         // Load saved credentials if Remember Me was checked
         window.addEventListener('DOMContentLoaded', function() {
             const savedEmail = localStorage.getItem('saved_email');
-            const savedPassword = localStorage.getItem('saved_password');
             const rememberMe = localStorage.getItem('remember_me') === 'true';
-            
+
+            // Remember the email only. Passwords must never be stored in the browser.
             if (rememberMe && savedEmail) {
                 document.getElementById('email').value = savedEmail;
-                document.getElementById('password').value = savedPassword;
                 document.getElementById('rememberMe').checked = true;
             }
         });
@@ -161,7 +164,7 @@
         async function handleLogin(e) {
             e.preventDefault();
 
-            const email = document.getElementById('email').value;
+            const email = document.getElementById('email').value.trim().toLowerCase();
             const password = document.getElementById('password').value;
             const rememberMe = document.getElementById('rememberMe').checked;
 
@@ -190,12 +193,11 @@
                     if (rememberMe) {
                         localStorage.setItem('remember_me', 'true');
                         localStorage.setItem('saved_email', email);
-                        localStorage.setItem('saved_password', password);
                     } else {
                         localStorage.setItem('remember_me', 'false');
                         localStorage.removeItem('saved_email');
-                        localStorage.removeItem('saved_password');
                     }
+                    localStorage.removeItem('saved_password');
 
                     // USER LOGIN ONLY: ALWAYS GO TO USER DASHBOARD
                     setTimeout(() => {

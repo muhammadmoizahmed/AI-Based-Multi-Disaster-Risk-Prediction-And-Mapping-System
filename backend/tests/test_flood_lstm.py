@@ -80,6 +80,30 @@ def test_risk_levels():
     assert _risk_level(0.75) == "extreme"
 
 
+def test_risk_levels_relative_to_threshold():
+    from services.flood_lstm_service import _risk_level
+
+    assert _risk_level(0.10) == "low"
+    assert _risk_level(0.30) == "moderate"
+    assert _risk_level(0.55) == "high"
+    assert _risk_level(0.80) == "extreme"
+    # A custom overall threshold shifts the bands proportionally.
+    assert _risk_level(0.15, 0.4) == "low"
+    assert _risk_level(0.25, 0.4) == "moderate"
+    assert _risk_level(0.45, 0.4) == "high"
+    assert _risk_level(0.65, 0.4) == "extreme"
+
+
+def test_overall_threshold_from_history():
+    from services.flood_lstm_service import overall_threshold
+
+    info = overall_threshold()
+    assert 0.0 < info["threshold"] < 1.0
+    assert info["source"] == "historical_dataset"
+    assert info["samples"] > 0
+    assert info["f1"] is not None and 0.0 <= info["f1"] <= 1.0
+
+
 def test_invalid_sequence_shape():
     with pytest.raises(ValueError):
         predict_sequence([[1.0] * 7] * 13)
@@ -177,21 +201,45 @@ def test_api_ready_includes_flood():
     assert response.status_code == 200
     assert "flood_lstm_model" in response.json()
 
-def test_live_prediction_uses_live_weather(monkeypatch):
+def test_live_prediction_uses_only_live_weather(monkeypatch):
     import services.flood_lstm_service as svc
 
     monkeypatch.setattr(
         svc,
         "_live_weather_for",
-        lambda lat, lon: {"available": True, "rainfall_mm": 75.0, "source": "test"},
+        lambda lat, lon: {
+            "available": True,
+            "rainfall_mm": 75.0,
+            "rain_last_hour_mm": 75.0,
+            "forecast_24h_mm": 10.0,
+            "temperature_c": 30.0,
+            "source": "test",
+        },
     )
-    result = svc.predict_by_city_live("Karachi")
+    captured = {}
+    original = svc._predict_array
+
+    def spy(sequence, **kwargs):
+        captured["sequence"] = np.asarray(sequence, dtype=float).copy()
+        return original(sequence, **kwargs)
+
+    monkeypatch.setattr(svc, "_predict_array", spy)
+    result = svc.predict_by_city_live("Hyderabad")
     assert result["data_source"] == "live_weather"
+    assert result["input_mode"] == "live_only"
     assert result["observation"]["rainfall_mm"] == 75.0
+    assert result["observation"]["river_estimated"] is True
     assert 0.0 <= result["prediction"]["flood_probability"] <= 1.0
+    assert result["decision_threshold"]["source"] == "historical_dataset"
+    assert result["prediction"]["threshold_used"] == result["decision_threshold"]["value"]
+    seq = captured["sequence"]
+    assert seq.shape == (svc.MIN_HISTORY, len(svc.FEATURE_COLUMNS))
+    # Every timestep comes from the live API: no stale historical row is fed in.
+    assert np.allclose(seq, seq[-1])
+    assert np.allclose(seq[:, 0], 75.0)
 
 
-def test_live_prediction_falls_back_when_weather_unavailable(monkeypatch):
+def test_live_prediction_requires_weather(monkeypatch):
     import services.flood_lstm_service as svc
 
     monkeypatch.setattr(
@@ -199,9 +247,8 @@ def test_live_prediction_falls_back_when_weather_unavailable(monkeypatch):
         "_live_weather_for",
         lambda lat, lon: {"available": False, "reason": "offline"},
     )
-    result = svc.predict_by_city_live("Karachi")
-    assert result["data_source"] == "historical_dataset_fallback"
-    assert result["live_weather"]["available"] is False
+    with pytest.raises(ValueError, match="Live weather data is unavailable"):
+        svc.predict_by_city_live("Karachi")
 
 
 def test_auto_dispatch_selects_live(monkeypatch):
@@ -210,7 +257,54 @@ def test_auto_dispatch_selects_live(monkeypatch):
     monkeypatch.setattr(
         svc,
         "_live_weather_for",
-        lambda lat, lon: {"available": True, "rainfall_mm": 10.0, "source": "test"},
+        lambda lat, lon: {"available": True, "rainfall_mm": 10.0, "forecast_24h_mm": 0.0, "source": "test"},
     )
     assert svc.predict_by_city_auto("Karachi", live=True)["data_source"] == "live_weather"
     assert svc.predict_by_city_auto("Karachi", live=False)["data_source"] == "historical_dataset"
+
+
+def test_live_prediction_supports_catalog_city(monkeypatch):
+    import services.flood_lstm_service as svc
+
+    # Islamabad has no flood dataset history but is in the app city catalog.
+    monkeypatch.setattr(
+        svc,
+        "_live_weather_for",
+        lambda lat, lon: {
+            "available": True,
+            "rainfall_mm": 5.0,
+            "rain_last_hour_mm": 5.0,
+            "forecast_24h_mm": 0.0,
+            "source": "test",
+        },
+    )
+    result = svc.predict_by_city_live("Islamabad")
+    assert result["city"] == "Islamabad"
+    assert result["data_source"] == "live_weather"
+    assert result["input_mode"] == "live_only"
+    assert result["location"]["latitude"] == 33.6844
+    assert result["observation"]["date"] == result["last_observation_date"]
+    assert 0.0 <= result["prediction"]["flood_probability"] <= 1.0
+
+
+def test_live_weather_coordinates_use_real_city():
+    from services.flood_lstm_service import _catalog_coordinates
+
+    # Swat's dataset point is a mountain location; the live lookup should use
+    # the city (Mingora) instead.
+    lat, lon = _catalog_coordinates("Swat", 35.223, 72.426)
+    assert abs(lat - 34.7795) < 0.01 and abs(lon - 72.3639) < 0.01
+    # Name-matched cities keep their dataset point (the catalog itself has a
+    # few misplaced entries, e.g. Larkana).
+    assert _catalog_coordinates("Larkana", 27.557, 68.225) == (27.557, 68.225)
+
+
+def test_live_river_level_follows_live_rain():
+    from services.flood_lstm_service import _live_river_level
+
+    dry = _live_river_level(0.0)
+    light = _live_river_level(10.0)
+    heavy = _live_river_level(200.0)
+    assert dry == 0.3
+    assert dry < light < heavy
+    assert heavy <= 9.94

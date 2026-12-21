@@ -4,7 +4,8 @@
 <head>
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<script src="../js/zoom-lock.js"></script>
     <title>Alerts - DisasterGuard</title>
     <link rel="stylesheet" href="../css/styles.css">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
@@ -75,7 +76,7 @@
                         Earthquake</a></li>
                 <li><a href="wildfire.html"><i class="fas fa-fire" style="color: var(--accent-tertiary);"></i>
                         Wildfire</a></li>
-                <li><a href="heatmap.html"><i class="fas fa-map-marked-alt"></i> Heatmap</a></li>
+                <li><a href="heatmap.html"><i class="fas fa-map-marked-alt"></i> Risk Map</a></li>
                 <li><a href="weather.html"><i class="fas fa-cloud-sun" style="color: #E9BD69;"></i> Weather</a></li>
                 <li><a href="forecast.html"><i class="fas fa-calendar-alt" style="color: var(--accent-primary);"></i> Weather Forecast</a></li>
             </ul>
@@ -121,19 +122,19 @@
                 style="padding: 1.5rem; text-align: center; border-left: 4px solid var(--risk-extreme);">
                 <i class="fas fa-exclamation-circle"
                     style="font-size: 2rem; color: var(--risk-extreme); margin-bottom: 1rem;"></i>
-                <h3 style="font-size: 2rem; font-weight: 800;">3</h3>
+                <h3 id="criticalAlertCount" style="font-size: 2rem; font-weight: 800;">0</h3>
                 <p style="color: var(--text-secondary);">Critical Alerts</p>
             </div>
             <div class="card-3d"
                 style="padding: 1.5rem; text-align: center; border-left: 4px solid var(--risk-moderate);">
                 <i class="fas fa-exclamation-triangle"
                     style="font-size: 2rem; color: var(--risk-moderate); margin-bottom: 1rem;"></i>
-                <h3 style="font-size: 2rem; font-weight: 800;">5</h3>
+                <h3 id="warningAlertCount" style="font-size: 2rem; font-weight: 800;">0</h3>
                 <p style="color: var(--text-secondary);">Warning Alerts</p>
             </div>
             <div class="card-3d" style="padding: 1.5rem; text-align: center; border-left: 4px solid var(--risk-low);">
                 <i class="fas fa-info-circle" style="font-size: 2rem; color: var(--risk-low); margin-bottom: 1rem;"></i>
-                <h3 style="font-size: 2rem; font-weight: 800;">12</h3>
+                <h3 id="infoAlertCount" style="font-size: 2rem; font-weight: 800;">0</h3>
                 <p style="color: var(--text-secondary);">Info Alerts</p>
             </div>
         </div>
@@ -142,41 +143,7 @@
                 <h3 style="font-weight: 700;">Alert History</h3>
             </div>
             <div class="alert-feed" id="alertFeed" style="padding: 1rem;">
-                <div class="alert-item critical" data-locations="Karachi,Sindh">
-                    <div class="alert-icon"><i class="fas fa-water"></i></div>
-                    <div class="alert-content">
-                        <h4>Flash Flood Warning</h4>
-                        <p>Malir River overflow expected in Karachi</p>
-                    </div><span class="alert-time">2 min ago</span>
-                </div>
-                <div class="alert-item critical" data-locations="Islamabad,ICT">
-                    <div class="alert-icon"><i class="fas fa-globe-asia"></i></div>
-                    <div class="alert-content">
-                        <h4>Earthquake Detected</h4>
-                        <p>Magnitude 4.2 near Islamabad</p>
-                    </div><span class="alert-time">15 min ago</span>
-                </div>
-                <div class="alert-item warning" data-locations="Punjab">
-                    <div class="alert-icon"><i class="fas fa-fire"></i></div>
-                    <div class="alert-content">
-                        <h4>Fire Hotspot Detected</h4>
-                        <p>Satellite data shows activity near Punjab</p>
-                    </div><span class="alert-time">1 hour ago</span>
-                </div>
-                <div class="alert-item warning" data-locations="Lahore,Punjab">
-                    <div class="alert-icon"><i class="fas fa-cloud-rain"></i></div>
-                    <div class="alert-content">
-                        <h4>Heavy Rain Alert</h4>
-                        <p>72hr forecast: 150mm expected in Lahore</p>
-                    </div><span class="alert-time">3 hours ago</span>
-                </div>
-                <div class="alert-item warning" data-locations="all">
-                    <div class="alert-icon"><i class="fas fa-wind"></i></div>
-                    <div class="alert-content">
-                        <h4>High Wind Warning</h4>
-                        <p>Wind speeds up to 60 km/h expected</p>
-                    </div><span class="alert-time">5 hours ago</span>
-                </div>
+                <div class="alert-item info"><div class="alert-content"><h4>Loading alerts…</h4></div></div>
             </div>
         </div>
     </main>
@@ -196,6 +163,7 @@
     </div>
 
     <script src="../js/api-config.js"></script>
+    <script src="../js/live-data.js"></script>
     <script src="../js/location.js"></script>
     <script src="../js/main.js"></script>
     <script>
@@ -206,18 +174,25 @@
             }
             AuthManager.loadUserName();
         });
-        function markAllRead() { alert('All alerts marked as read!'); }
+        async function markAllRead() {
+            try {
+                const result = await DGData.api('/api/alerts/read-all', { method: 'POST' });
+                await loadAlerts(currentLocation);
+                alert((result.updated || 0) + ' alert(s) marked as read.');
+            } catch (error) {
+                alert(error.message);
+            }
+        }
         function configureAlerts() { window.location.href = 'settings.html'; }
         function toggleNotifications() {
             const dropdown = document.getElementById('notifDropdown');
             const badge = document.getElementById('notifBadge');
-            if (dropdown.style.display === 'none' || dropdown.style.display === '') {
-                dropdown.style.display = 'block';
-                badge.style.display = 'none';
-            } else {
-                dropdown.style.display = 'none';
-            }
+            if (!dropdown) return;
+            dropdown.style.display = dropdown.style.display === 'none' || dropdown.style.display === '' ? 'block' : 'none';
+            if (badge) badge.style.display = 'none';
         }
+
+        let currentLocation = { city: '', latitude: 0, longitude: 0, source: 'default' };
 
         function toggleUserMenu() {
             const dropdown = document.getElementById('userDropdown');
@@ -242,61 +217,101 @@
         // Load user name
         AuthManager.loadUserName();
 
-        function locationMatches(alertLocations, location) {
-            const city = (location.city || "").toLowerCase();
-            const haystack = (alertLocations || "").toLowerCase();
-            if (haystack === "all" || haystack === "") return true;
-            return haystack.split(",").some(part => {
+        function locationMatches(alertLocation, location) {
+            const city = String(location.city || '').toLowerCase();
+            const haystack = String(alertLocation || '').toLowerCase();
+            if (!city || haystack === 'all' || haystack === '') return true;
+            return haystack.split(',').some(part => {
                 const value = part.trim();
                 return value && (city.includes(value) || value.includes(city));
             });
         }
 
-        async function renderAlertsForLocation(location) {
-            const statusEl = document.getElementById("locationStatus");
-            const feed = document.getElementById("alertFeed");
+        function severityClass(severity) {
+            const s = String(severity || '').toLowerCase();
+            if (s === 'critical' || s === 'extreme' || s === 'high') return 'critical';
+            if (s === 'warning' || s === 'moderate' || s === 'medium') return 'warning';
+            return 'info';
+        }
+
+        function renderAlertItems(items) {
+            const feed = document.getElementById('alertFeed');
             if (!feed) return;
-
-            feed.querySelectorAll('[data-dynamic="weather"], [data-dynamic="empty"]').forEach(node => node.remove());
-
-            const items = Array.from(feed.querySelectorAll(".alert-item:not([data-dynamic])"));
-            let visibleCount = 0;
-            items.forEach(item => {
-                const match = locationMatches(item.dataset.locations, location);
-                item.style.display = match ? "" : "none";
-                if (match) visibleCount++;
-            });
-
-            if (statusEl) {
-                const sourceLabel = location.source === "gps" ? "GPS" : location.source === "ip" ? "IP location" : location.source === "search" ? "searched location" : "default location";
-                statusEl.textContent = `Showing alerts for ${location.city} (${sourceLabel})`;
+            if (!items.length) {
+                feed.innerHTML = '<div class="alert-item info"><div class="alert-icon"><i class="fas fa-info-circle"></i></div><div class="alert-content"><h4>No alerts</h4><p>No alerts are available for this location right now.</p></div><span class="alert-time">now</span></div>';
+                return;
             }
+            feed.innerHTML = items.map(item => {
+                const cls = severityClass(item.severity);
+                const icon = item.type === 'flood' ? 'fa-water' : item.type === 'earthquake' ? 'fa-globe-asia' : 'fa-triangle-exclamation';
+                return `<div class="alert-item ${cls}" data-id="${item.id}">
+                    <div class="alert-icon"><i class="fas ${icon}"></i></div>
+                    <div class="alert-content">
+                        <h4>${DGData.escapeHtml(item.type || 'Alert')} · ${DGData.escapeHtml(item.severity || 'info')}</h4>
+                        <p>${DGData.escapeHtml(item.message)}${item.is_read ? '' : ' <strong>(Unread)</strong>'}</p>
+                    </div>
+                    <span class="alert-time">${DGData.escapeHtml(DGData.formatDate(item.created_at))}</span>
+                    ${item.is_read ? '' : `<button class="btn btn-secondary" style="padding:.35rem .6rem" onclick="markAlertRead(${item.id})">Mark read</button>`}
+                </div>`;
+            }).join('');
+        }
 
-            if (visibleCount === 0) {
-                const emptyItem = document.createElement("div");
-                emptyItem.className = "alert-item";
-                emptyItem.dataset.dynamic = "empty";
-                emptyItem.innerHTML = `<div class="alert-icon"><i class="fas fa-info-circle"></i></div><div class="alert-content"><h4>No local alerts</h4><p>No alerts are available for ${location.city} right now.</p></div><span class="alert-time">now</span>`;
-                feed.prepend(emptyItem);
+        async function markAlertRead(id) {
+            try {
+                await DGData.api('/api/alerts/' + id + '/read', { method: 'POST' });
+                await loadAlerts(currentLocation);
+            } catch (error) {
+                alert(error.message);
+            }
+        }
+
+        async function loadAlerts(location) {
+            const statusEl = document.getElementById('locationStatus');
+            try {
+                const result = await DGData.api('/api/alerts?limit=100');
+                const all = result.alerts || [];
+                const critical = all.filter(a => ['critical', 'extreme', 'high'].includes(String(a.severity || '').toLowerCase())).length;
+                const warning = all.filter(a => ['warning', 'moderate', 'medium'].includes(String(a.severity || '').toLowerCase())).length;
+                const info = all.length - critical - warning;
+                const c = document.getElementById('criticalAlertCount');
+                const w = document.getElementById('warningAlertCount');
+                const i = document.getElementById('infoAlertCount');
+                if (c) c.textContent = critical;
+                if (w) w.textContent = warning;
+                if (i) i.textContent = info;
+
+                const local = all.filter(item => locationMatches(item.location, location));
+                renderAlertItems(local);
+                if (statusEl) {
+                    const sourceLabel = location.source === 'gps' ? 'GPS' : location.source === 'ip' ? 'IP location' : location.source === 'search' ? 'searched location' : 'default location';
+                    statusEl.textContent = `Showing alerts for ${location.city || 'your area'} (${sourceLabel})`;
+                }
+            } catch (error) {
+                DGData.showError(document.getElementById('alertFeed'), error.message);
             }
 
             try {
                 const response = await fetch(`/api/weather/current?lat=${encodeURIComponent(location.latitude)}&lon=${encodeURIComponent(location.longitude)}`);
                 if (response.ok) {
                     const weather = await response.json();
-                    const condition = weather.weather && weather.weather[0] ? weather.weather[0].main : "";
+                    const condition = weather.weather && weather.weather[0] ? weather.weather[0].main : '';
                     const temp = weather.main ? Math.round(weather.main.temp) : null;
                     if (condition) {
-                        const weatherItem = document.createElement("div");
-                        weatherItem.className = "alert-item info";
-                        weatherItem.dataset.dynamic = "weather";
-                        weatherItem.innerHTML = `<div class="alert-icon"><i class="fas fa-cloud-sun"></i></div><div class="alert-content"><h4>Current Weather - ${location.city}</h4><p>${condition}${temp !== null ? `, ${temp}°C` : ""}</p></div><span class="alert-time">now</span>`;
+                        const feed = document.getElementById('alertFeed');
+                        const weatherItem = document.createElement('div');
+                        weatherItem.className = 'alert-item info';
+                        weatherItem.innerHTML = `<div class="alert-icon"><i class="fas fa-cloud-sun"></i></div><div class="alert-content"><h4>Current Weather - ${DGData.escapeHtml(location.city || 'your area')}</h4><p>${DGData.escapeHtml(condition)}${temp !== null ? `, ${temp}°C` : ''}</p></div><span class="alert-time">now</span>`;
                         feed.prepend(weatherItem);
                     }
                 }
             } catch (error) {
-                console.warn("Weather alert could not be loaded", error);
+                console.warn('Weather alert could not be loaded', error);
             }
+        }
+
+        async function renderAlertsForLocation(location) {
+            currentLocation = location;
+            await loadAlerts(location);
         }
 
         async function loadLocationAlerts() {

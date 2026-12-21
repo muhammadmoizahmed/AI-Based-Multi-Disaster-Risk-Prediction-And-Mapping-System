@@ -4,7 +4,8 @@
 <head>
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<script src="../js/zoom-lock.js"></script>
     <title>User Profile - DisasterGuard</title>
     <link rel="stylesheet" href="../css/styles.css">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
@@ -135,7 +136,7 @@
                 <li><a href="flood.html"><i class="fas fa-water" style="color: var(--accent-primary);"></i> Flood/Rain</a></li>
                 <li><a href="earthquake.html?v=3"><i class="fas fa-globe-asia" style="color: var(--accent-secondary);"></i> Earthquake</a></li>
                 <li><a href="wildfire.html"><i class="fas fa-fire" style="color: var(--accent-tertiary);"></i> Wildfire</a></li>
-                <li><a href="heatmap.html"><i class="fas fa-map-marked-alt"></i> Heatmap</a></li>
+                <li><a href="heatmap.html"><i class="fas fa-map-marked-alt"></i> Risk Map</a></li>
                 <li><a href="weather.html"><i class="fas fa-cloud-sun" style="color: #E9BD69;"></i> Weather</a></li>
                 <li><a href="forecast.html"><i class="fas fa-calendar-alt" style="color: var(--accent-primary);"></i> Weather Forecast</a></li>
             </ul>
@@ -169,6 +170,8 @@
                 <p id="emailDisplay" style="color: #485F78;"><i class="fas fa-envelope" style="margin-right: 0.5rem;"></i>john.doe@email.com</p>
             </div>
         </div>
+
+        <div id="profileFeedback" role="status" style="margin-bottom: 1rem; color: var(--text-secondary); font-size: 0.9rem;"></div>
 
         <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 2rem;">
             <div class="card-3d" style="padding: 2rem;">
@@ -240,163 +243,147 @@
         </ul>
     </div>
 
+    <script src="../js/api-config.js"></script>
+    <script src="../js/live-data.js"></script>
     <script src="../js/main.js"></script>
     <script>
-        document.addEventListener('DOMContentLoaded', () => {
+        let twoFactorEnabled = false;
+
+        function setFeedback(message, type) {
+            const el = document.getElementById('profileFeedback');
+            if (!el) { alert(message); return; }
+            el.textContent = message;
+            el.style.color = type === 'error' ? 'var(--risk-extreme)' : type === 'success' ? 'var(--risk-low)' : 'var(--text-secondary)';
+        }
+
+        function renderProfile(user) {
+            const esc = DGData.escapeHtml;
+            const name = user.name || 'User';
+            const nameParts = name.split(' ');
+            const initials = nameParts.length >= 2
+                ? (nameParts[0][0] + nameParts[nameParts.length - 1][0]).toUpperCase()
+                : name.substring(0, 2).toUpperCase();
+
+            ['userInitials', 'avatarInitials'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.textContent = initials;
+            });
+            ['userName', 'fullName', 'dropdownName'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.textContent = name;
+            });
+            const emailDisplayElement = document.getElementById('emailDisplay');
+            if (emailDisplayElement) {
+                emailDisplayElement.innerHTML = `<i class="fas fa-envelope" style="margin-right: 0.5rem;"></i>${esc(user.email || '')}`;
+            }
+            const dropdownEmailElement = document.getElementById('dropdownEmail');
+            if (dropdownEmailElement) dropdownEmailElement.textContent = user.email || '';
+
+            const firstNameElement = document.getElementById('firstName');
+            if (firstNameElement) firstNameElement.value = nameParts[0] || '';
+            const lastNameElement = document.getElementById('lastName');
+            if (lastNameElement) lastNameElement.value = nameParts.length >= 2 ? nameParts.slice(1).join(' ') : '';
+            const emailElement = document.getElementById('email');
+            if (emailElement) emailElement.value = user.email || '';
+            const phoneElement = document.getElementById('phone');
+            if (phoneElement) phoneElement.value = user.phone || '';
+            const locationElement = document.getElementById('location');
+            if (locationElement) locationElement.value = user.location || '';
+
+            twoFactorEnabled = !!user.two_factor_enabled;
+            checkTwoFactorStatus();
+        }
+
+        document.addEventListener('DOMContentLoaded', async () => {
             if (!AuthManager.requireAuth()) {
                 return;
             }
-            const user = AuthManager.getUser();
-            
-            if (user.name && user.email) {
-                const name = user.name;
-                const nameParts = name.split(' ');
-                const initials = nameParts.length >= 2 
-                    ? (nameParts[0][0] + nameParts[nameParts.length - 1][0]).toUpperCase()
-                    : name.substring(0, 2).toUpperCase();
-                
-                // Update all initials at once - same value everywhere
-                const initialsElements = ['userInitials', 'avatarInitials'];
-                initialsElements.forEach(id => {
-                    const el = document.getElementById(id);
-                    if (el) el.textContent = initials;
-                });
-                
-                // Update all name elements
-                const nameElements = ['userName', 'fullName', 'dropdownName'];
-                nameElements.forEach(id => {
-                    const el = document.getElementById(id);
-                    if (el) el.textContent = name;
-                });
-                
-                // Update email display
-                const emailDisplayElement = document.getElementById('emailDisplay');
-                if (emailDisplayElement) {
-                    emailDisplayElement.innerHTML = `<i class="fas fa-envelope" style="margin-right: 0.5rem;"></i>${user.email}`;
+            AuthManager.loadUserName();
+            const cached = AuthManager.getUser();
+            if (cached.name) renderProfile(cached);
+            try {
+                const [profile, activity] = await Promise.all([
+                    DGData.api('/api/user/profile'),
+                    DGData.api('/api/user/activity')
+                ]);
+                const user = profile.user || {};
+                renderProfile(user);
+                const stored = Object.assign({}, cached, user);
+                localStorage.setItem('user_data', JSON.stringify(stored));
+
+                const alertsCount = document.getElementById('alertsCount');
+                if (alertsCount) alertsCount.textContent = String(activity.alerts ?? 0);
+                const reportsCount = document.getElementById('reportsCount');
+                if (reportsCount) reportsCount.textContent = String(activity.predictions ?? 0);
+                const memberSince = document.getElementById('memberSince');
+                if (memberSince) {
+                    const created = user.created_at ? new Date(user.created_at) : null;
+                    memberSince.textContent = created && !isNaN(created.getTime())
+                        ? created.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+                        : '--';
                 }
-                
-                const dropdownEmailElement = document.getElementById('dropdownEmail');
-                if (dropdownEmailElement) {
-                    dropdownEmailElement.textContent = user.email;
-                }
-                
-                // Update form fields
-                const firstNameElement = document.getElementById('firstName');
-                if (firstNameElement) firstNameElement.value = nameParts[0] || '';
-                
-                const lastNameElement = document.getElementById('lastName');
-                if (lastNameElement) lastNameElement.value = nameParts.length >= 2 ? nameParts[nameParts.length - 1] : '';
-                
-                const emailElement = document.getElementById('email');
-                if (emailElement) emailElement.value = user.email;
-                
-                // Update phone and location from stored user data
-                if (user.phone) {
-                    const phoneElement = document.getElementById('phone');
-                    if (phoneElement) phoneElement.value = user.phone;
-                }
-                if (user.location) {
-                    const locationElement = document.getElementById('location');
-                    if (locationElement) locationElement.value = user.location;
-                }
-                
-                // Load activity data
-                loadActivityData();
-                
-                // Check 2FA status
-                checkTwoFactorStatus();
-            } else {
-                // Fallback: use AuthManager.loadUserName() for hardcoded "John Doe" replacements
-                AuthManager.loadUserName();
-                loadActivityData();
+            } catch (error) {
+                setFeedback('Could not load profile: ' + error.message, 'error');
             }
         });
 
-        function loadActivityData() {
-            // Get alerts from localStorage
-            const alerts = JSON.parse(localStorage.getItem('userAlerts') || '[]');
-            const alertsCount = document.getElementById('alertsCount');
-            if (alertsCount) alertsCount.textContent = alerts.length || Math.floor(Math.random() * 30) + 1;
-            
-            const reportsCount = document.getElementById('reportsCount');
-            if (reportsCount) reportsCount.textContent = Math.floor(Math.random() * 15) + 1;
-            
-            const memberSince = document.getElementById('memberSince');
-            if (memberSince) {
-                const joinDate = localStorage.getItem('memberSince');
-                if (joinDate) {
-                    memberSince.textContent = joinDate;
-                } else {
-                    const date = new Date();
-                    memberSince.textContent = date.toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
-                    localStorage.setItem('memberSince', memberSince.textContent);
-                }
-            }
-        }
-
         function checkTwoFactorStatus() {
-            const twoFactorEnabled = localStorage.getItem('twoFactorEnabled') === 'true';
             const twoFactorBtn = document.getElementById('twoFactorBtn');
             if (twoFactorBtn) {
                 if (twoFactorEnabled) {
                     twoFactorBtn.textContent = 'Disable Two-Factor Auth';
                     twoFactorBtn.style.background = 'var(--risk-extreme)';
+                    twoFactorBtn.style.color = '#fff';
                 } else {
                     twoFactorBtn.textContent = 'Enable Two-Factor Auth';
                     twoFactorBtn.style.background = '';
+                    twoFactorBtn.style.color = '';
                 }
             }
         }
 
-        function toggleTwoFactorAuth() {
-            const twoFactorEnabled = localStorage.getItem('twoFactorEnabled') === 'true';
-            
-            if (twoFactorEnabled) {
-                if (confirm('Are you sure you want to disable Two-Factor Authentication?')) {
-                    localStorage.setItem('twoFactorEnabled', 'false');
-                    alert('Two-Factor Authentication has been disabled.');
-                    checkTwoFactorStatus();
-                }
-            } else {
-                // Show setup modal
-                const code = prompt('Enter your phone number to enable 2FA:\n(Example: +92 300 1234567)');
-                if (code && code.trim()) {
-                    localStorage.setItem('twoFactorEnabled', 'true');
-                    localStorage.setItem('twoFactorPhone', code);
-                    alert('Two-Factor Authentication has been enabled!\nVerification code will be sent to your phone.');
-                    checkTwoFactorStatus();
-                }
+        async function toggleTwoFactorAuth() {
+            const next = !twoFactorEnabled;
+            const action = next ? 'enable' : 'disable';
+            const password = prompt(`Enter your account password to ${action} email-based Two-Factor Authentication:`);
+            if (!password) return;
+            try {
+                const data = await DGData.api('/api/user/2fa', {
+                    method: 'POST',
+                    body: JSON.stringify({ enabled: next, password: password })
+                });
+                twoFactorEnabled = !!data.two_factor_enabled;
+                checkTwoFactorStatus();
+                setFeedback(data.message || `Two-factor authentication ${action}d.`, 'success');
+            } catch (error) {
+                setFeedback(error.message, 'error');
             }
         }
 
-        function showChangePasswordModal() {
+        async function showChangePasswordModal() {
             const currentPassword = prompt('Enter current password:');
             if (!currentPassword) return;
-            
-            const newPassword = prompt('Enter new password:');
+            const newPassword = prompt('Enter new password (min 8 chars, uppercase, digit, symbol):');
             if (!newPassword) return;
-            
             const confirmPassword = prompt('Confirm new password:');
-            if (!confirmPassword) return;
-            
-            if (newPassword !== confirmPassword) {
-                alert('New passwords do not match!');
+            if (confirmPassword !== newPassword) {
+                setFeedback('New passwords do not match.', 'error');
                 return;
             }
-            
-            if (newPassword.length < 6) {
-                alert('Password must be at least 6 characters!');
-                return;
+            try {
+                const data = await DGData.api('/api/user/password', {
+                    method: 'POST',
+                    body: JSON.stringify({ current_password: currentPassword, new_password: newPassword })
+                });
+                setFeedback(data.message || 'Password changed successfully.', 'success');
+            } catch (error) {
+                setFeedback(error.message, 'error');
             }
-            
-            // Save to localStorage (in real app, send to backend)
-            localStorage.setItem('passwordChanged', 'true');
-            alert('Password changed successfully!');
         }
 
         function toggleUserMenu() {
             const dropdown = document.getElementById('userDropdown');
-            dropdown.style.display = dropdown.style.display === 'none' ? 'block' : 'none';
+            if (dropdown) dropdown.style.display = dropdown.style.display === 'none' ? 'block' : 'none';
         }
 
         function logout() {
@@ -406,31 +393,43 @@
             }
         }
 
-        document.getElementById('profileForm').addEventListener('submit', (e) => {
-            e.preventDefault();
-            
-            // Save updated profile to localStorage
-            const user = AuthManager.getUser();
-            const updatedUser = {
-                name: document.getElementById('firstName').value + ' ' + document.getElementById('lastName').value,
-                email: document.getElementById('email').value,
-                phone: document.getElementById('phone').value,
-                location: document.getElementById('location').value
-            };
-            
-            localStorage.setItem('user', JSON.stringify(updatedUser));
-            localStorage.setItem('user_data', JSON.stringify(updatedUser));
-            
-            alert('Profile updated successfully!');
-            
-            // Reload page to reflect changes
-            location.reload();
-        });
+        const profileForm = document.getElementById('profileForm');
+        if (profileForm) {
+            profileForm.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const firstName = document.getElementById('firstName').value.trim();
+                const lastName = document.getElementById('lastName').value.trim();
+                const name = [firstName, lastName].filter(Boolean).join(' ');
+                const payload = {
+                    name: name,
+                    phone: document.getElementById('phone').value.trim(),
+                    location: document.getElementById('location').value.trim()
+                };
+                if (!payload.name) {
+                    setFeedback('Please enter your name.', 'error');
+                    return;
+                }
+                try {
+                    const data = await DGData.api('/api/user/profile', {
+                        method: 'PUT',
+                        body: JSON.stringify(payload)
+                    });
+                    const updated = data.user || {};
+                    const cached = AuthManager.getUser();
+                    localStorage.setItem('user_data', JSON.stringify(Object.assign({}, cached, updated)));
+                    renderProfile(updated);
+                    setFeedback('Profile updated successfully.', 'success');
+                } catch (error) {
+                    setFeedback('Could not update profile: ' + error.message, 'error');
+                }
+            });
+        }
 
         // Close dropdown when clicking outside
         document.addEventListener('click', (e) => {
             if (!e.target.closest('.navbar') && !e.target.closest('#userDropdown')) {
-                document.getElementById('userDropdown').style.display = 'none';
+                const dropdown = document.getElementById('userDropdown');
+                if (dropdown) dropdown.style.display = 'none';
             }
         });
     </script>

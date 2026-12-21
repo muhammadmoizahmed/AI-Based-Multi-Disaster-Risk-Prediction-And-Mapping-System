@@ -1,6 +1,6 @@
 """Flood LSTM API routes."""
 
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel, Field
 from typing import List
@@ -13,6 +13,7 @@ from services.flood_lstm_service import (
     predict_by_city_auto,
     predict_sequence,
 )
+from utils.dependencies import get_optional_user
 
 router = APIRouter(prefix="/api/flood-lstm", tags=["Flood LSTM"])
 
@@ -51,17 +52,27 @@ async def get_history(city: str = Query(..., min_length=1), limit: int = Query(1
 
 
 @router.get("/overview")
-async def get_overview(limit: int = Query(50, ge=1, le=200)):
+async def get_overview(
+    limit: int = Query(50, ge=1, le=200),
+    live: bool = Query(False),
+):
     try:
-        return overview(limit=limit)
+        return await run_in_threadpool(overview, limit, live)
     except Exception as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
 
 
 @router.post("/predict")
-async def predict(req: SequenceRequest):
+async def predict(
+    req: SequenceRequest,
+    current_user: dict = Depends(get_optional_user),
+):
     try:
-        return await run_in_threadpool(predict_sequence, req.sequence)
+        return await run_in_threadpool(
+            predict_sequence,
+            req.sequence,
+            current_user["id"] if current_user else None,
+        )
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     except Exception as exc:
@@ -69,9 +80,18 @@ async def predict(req: SequenceRequest):
 
 
 @router.get("/predict-by-city")
-async def predict_by_city_endpoint(city: str = Query(..., min_length=1), live: bool = Query(False)):
+async def predict_by_city_endpoint(
+    city: str = Query(..., min_length=1),
+    live: bool = Query(False),
+    current_user: dict = Depends(get_optional_user),
+):
     try:
-        return await run_in_threadpool(predict_by_city_auto, city, live)
+        return await run_in_threadpool(
+            predict_by_city_auto,
+            city,
+            live,
+            current_user["id"] if current_user else None,
+        )
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     except Exception as exc:

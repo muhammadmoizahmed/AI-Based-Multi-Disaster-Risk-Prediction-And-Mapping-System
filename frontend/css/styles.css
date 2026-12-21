@@ -473,7 +473,7 @@ select.input-field option:checked {
     left: 0;
     right: 0;
     z-index: 1000;
-    padding: 0.5rem 2rem;
+    padding: 0.5rem 1rem 0.5rem 0.5rem;
     background: rgba(255, 255, 255, 0.06);
     backdrop-filter: blur(20px);
     border-bottom: 1px solid rgba(255, 255, 255, 0.12);
@@ -499,17 +499,17 @@ select.input-field option:checked {
     background-clip: text;
 }
 
-/* 2. Debug Mode button â€” brighter border + text */
+/* 2. Debug Mode button — brighter border + text */
 
 
-/* 4. User button â€” crisper surface */
+/* 4. User button — crisper surface */
 .user-btn {
     background: rgba(255, 255, 255, 0.10);
     border: 1px solid rgba(255, 255, 255, 0.20);
     /* was: 0.07 */
 }
 
-/* 5. Username text â€” more visible */
+/* 5. Username text — more visible */
 .user-name {
     color: rgba(255, 255, 255, 0.92);
     /* was: 0.60 */
@@ -1413,7 +1413,7 @@ select.input-field option:checked {
 
 @media (max-width: 768px) {
     .navbar {
-        padding: 1rem;
+        padding: 0.75rem 0.75rem 0.75rem 0.5rem;
     }
 
     .nav-links {
@@ -1665,7 +1665,7 @@ pre {
 
 @media (max-width: 768px) {
     .navbar {
-        padding: 0.6rem 0.9rem;
+        padding: 0.6rem 0.75rem 0.6rem 0.5rem;
     }
 
     .navbar-content {

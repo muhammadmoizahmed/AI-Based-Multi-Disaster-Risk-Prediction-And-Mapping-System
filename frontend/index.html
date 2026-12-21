@@ -3,7 +3,8 @@
 <head>
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<script src="js/zoom-lock.js"></script>
     <title>DisasterGuard - Pakistan Disaster Prediction System</title>
     <link rel="stylesheet" href="css/styles.css">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -11,8 +12,358 @@
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
     <script src="js/location.js"></script>
     <script src="js/api-config.js"></script>
-    <link rel="stylesheet" href="./css/theme.css">
+    <link rel="stylesheet" href="css/theme.css">
     <link rel="stylesheet" href="css/responsive.css">
+    <style>
+        /* Landing page: mobile app install section */
+        .mobile-app {
+            position: relative;
+            padding: 4.5rem 2rem;
+            border-top: 1px solid rgba(14, 59, 110, 0.06);
+            border-bottom: 1px solid rgba(14, 59, 110, 0.06);
+            background:
+                radial-gradient(ellipse 55% 45% at 8% 0%, rgba(15, 107, 192, 0.10), transparent 70%),
+                radial-gradient(ellipse 50% 45% at 95% 100%, rgba(37, 178, 76, 0.10), transparent 72%),
+                var(--bg-primary);
+        }
+
+        .mobile-app-inner {
+            max-width: 1200px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
+            gap: 3.5rem;
+            align-items: center;
+        }
+
+        .mobile-app-eyebrow {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.4rem 0.8rem;
+            border-radius: 999px;
+            border: 1px solid rgba(15, 107, 192, 0.16);
+            background: rgba(15, 107, 192, 0.09);
+            color: #0A4A9C;
+            font-size: 0.72rem;
+            font-weight: 800;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+        }
+
+        .mobile-app-copy h2 {
+            margin: 1rem 0 0.85rem;
+            font-size: clamp(1.9rem, 3.2vw, 2.75rem);
+            color: var(--text-primary);
+        }
+
+        .mobile-app-copy > p {
+            max-width: 34rem;
+            color: var(--text-secondary);
+            font-size: 1rem;
+            line-height: 1.7;
+        }
+
+        .mobile-app-points {
+            list-style: none;
+            padding: 0;
+            margin: 1.4rem 0 1.7rem;
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 0.7rem 1.1rem;
+        }
+
+        .mobile-app-points li {
+            display: flex;
+            align-items: flex-start;
+            gap: 0.55rem;
+            color: var(--text-primary);
+            font-size: 0.88rem;
+            font-weight: 550;
+            line-height: 1.45;
+        }
+
+        .mobile-app-points i {
+            margin-top: 0.18rem;
+            color: var(--accent-secondary);
+        }
+
+        .mobile-app-actions {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .mobile-app-actions .btn {
+            min-height: 48px;
+        }
+
+        .mobile-install-status {
+            min-height: 1.25em;
+            margin-top: 0.85rem;
+            color: var(--text-muted);
+            font-size: 0.8rem;
+        }
+
+        .mobile-app-visual {
+            display: flex;
+            justify-content: center;
+        }
+
+        .mobile-phone {
+            position: relative;
+            width: min(276px, 74vw);
+            height: min(520px, 66vh);
+            min-height: 420px;
+            padding: 9px;
+            border-radius: 38px;
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            background: linear-gradient(150deg, #0A3A70, #0E5AA6 55%, #0A4A9C);
+            box-shadow: 0 30px 70px rgba(14, 59, 110, 0.28), 0 8px 20px rgba(14, 59, 110, 0.16);
+        }
+
+        .mobile-phone::before {
+            content: '';
+            position: absolute;
+            top: 14px;
+            left: 50%;
+            z-index: 2;
+            width: 74px;
+            height: 20px;
+            border-radius: 999px;
+            background: #082E5A;
+            transform: translateX(-50%);
+        }
+
+        .mobile-phone-screen {
+            position: relative;
+            height: 100%;
+            padding: 2.05rem 0.9rem 0.8rem;
+            border-radius: 30px;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            gap: 0.6rem;
+            color: #fff;
+            background: linear-gradient(180deg, #0B3F7A 0%, #0E5AA6 58%, #0A4A9C 100%);
+        }
+
+        .mobile-phone-status {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            color: rgba(255, 255, 255, 0.8);
+            font-size: 0.6rem;
+        }
+
+        .mobile-phone-status span:last-child {
+            display: inline-flex;
+            gap: 0.35rem;
+        }
+
+        .mobile-phone-brand {
+            display: flex;
+            align-items: center;
+            gap: 0.45rem;
+            font-size: 0.82rem;
+            font-weight: 800;
+            letter-spacing: -0.01em;
+        }
+
+        .mobile-phone-brand img {
+            width: 22px;
+            height: 22px;
+            border-radius: 7px;
+        }
+
+        .mobile-phone-hero {
+            padding: 0.85rem;
+            border-radius: 16px;
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            background: linear-gradient(135deg, rgba(255, 255, 255, 0.17), rgba(255, 255, 255, 0.08));
+        }
+
+        .mobile-phone-hero small {
+            display: block;
+            color: rgba(255, 255, 255, 0.7);
+            font-size: 0.58rem;
+            font-weight: 700;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+        }
+
+        .mobile-phone-hero strong {
+            display: block;
+            margin-top: 0.25rem;
+            font-size: 0.92rem;
+            line-height: 1.35;
+        }
+
+        .mobile-phone-live {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.3rem;
+            margin-top: 0.55rem;
+            padding: 0.2rem 0.5rem;
+            border-radius: 999px;
+            border: 1px solid rgba(37, 178, 76, 0.45);
+            background: rgba(37, 178, 76, 0.24);
+            font-size: 0.56rem;
+            font-weight: 700;
+        }
+
+        .mobile-phone-live i {
+            font-size: 0.4rem;
+        }
+
+        .mobile-phone-row {
+            display: flex;
+            align-items: center;
+            gap: 0.55rem;
+            padding: 0.62rem 0.65rem;
+            border-radius: 13px;
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            background: rgba(255, 255, 255, 0.1);
+            font-size: 0.72rem;
+        }
+
+        .mobile-phone-row > i {
+            width: 26px;
+            height: 26px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 8px;
+            background: rgba(255, 255, 255, 0.14);
+            font-size: 0.68rem;
+        }
+
+        .mobile-phone-row span {
+            flex: 1;
+        }
+
+        .mobile-phone-row em {
+            padding: 0.15rem 0.4rem;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.16);
+            color: rgba(255, 255, 255, 0.85);
+            font-size: 0.55rem;
+            font-style: normal;
+        }
+
+        .mobile-phone-tabbar {
+            display: flex;
+            justify-content: space-around;
+            margin-top: auto;
+            padding: 0.55rem 0.3rem 0.15rem;
+            border-top: 1px solid rgba(255, 255, 255, 0.14);
+            color: rgba(255, 255, 255, 0.55);
+            font-size: 0.72rem;
+        }
+
+        .mobile-phone-tabbar .is-active {
+            color: #fff;
+        }
+
+        .mobile-app-help {
+            max-width: 1200px;
+            margin: 2.25rem auto 0;
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 1rem;
+        }
+
+        .mobile-app-help[hidden] {
+            display: none !important;
+        }
+
+        .mobile-help-card {
+            padding: 1.25rem 1.35rem;
+            border-radius: 16px;
+            border: 1px solid rgba(14, 59, 110, 0.1);
+            background: rgba(255, 255, 255, 0.82);
+            box-shadow: 0 10px 30px rgba(14, 59, 110, 0.06);
+        }
+
+        .mobile-help-card h4 {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            margin: 0 0 0.6rem;
+            font-size: 0.98rem;
+        }
+
+        .mobile-help-card h4 i {
+            color: var(--accent-primary);
+        }
+
+        .mobile-help-card ol {
+            margin: 0;
+            padding-left: 1.15rem;
+            color: var(--text-secondary);
+            font-size: 0.85rem;
+            line-height: 1.65;
+        }
+
+        .mobile-help-card li + li {
+            margin-top: 0.2rem;
+        }
+
+        .mobile-help-card strong {
+            color: var(--text-primary);
+        }
+
+        @media (max-width: 900px) {
+            .mobile-app {
+                padding: 3.5rem 1.25rem;
+            }
+
+            .mobile-app-inner {
+                grid-template-columns: 1fr;
+                gap: 2.25rem;
+            }
+
+            .mobile-app-help {
+                grid-template-columns: 1fr;
+            }
+
+            .mobile-phone {
+                height: min(470px, 62vh);
+                min-height: 400px;
+            }
+        }
+
+        @media (max-width: 560px) {
+            .mobile-app {
+                padding: 3rem 1rem;
+            }
+
+            .mobile-app-points {
+                grid-template-columns: 1fr;
+            }
+
+            .mobile-app-actions {
+                flex-direction: column;
+                align-items: stretch;
+            }
+
+            .mobile-app-actions .btn {
+                width: 100%;
+                justify-content: center;
+            }
+
+            .mobile-phone {
+                width: min(240px, 72vw);
+                height: 440px;
+                min-height: 0;
+            }
+
+            .mobile-phone-screen {
+                padding: 1.9rem 0.75rem 0.7rem;
+            }
+        }
+    </style>
     <meta name="theme-color" content="#0A4A9C">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
@@ -50,6 +401,7 @@
             <ul class="nav-links">
                 <li><a href="#features">Features</a></li>
                 <li><a href="#demo">Demo</a></li>
+                <li><a href="#mobile-app">Mobile App</a></li>
                 <li><a href="#about">About</a></li>
                 <li><a href="login.html" class="btn btn-secondary">Login</a></li>
                 <li><a href="register.html" class="btn btn-primary">Get Started</a></li>
@@ -79,16 +431,16 @@
                 <!-- Floating Cards -->
                 <div class="floating-card" style="position: absolute; top: 10%; left: -10%; animation: float 4s ease-in-out infinite;">
                     <div class="card-3d" style="padding: 1rem;">
-                        <div class="risk-badge extreme">High Risk</div>
-                        <div style="font-size: 1.5rem; font-weight: 800; margin-top: 0.5rem;">0.82</div>
-                        <small style="color: var(--text-secondary);">Flood Risk</small>
+                        <div id="heroFloodBadge" class="risk-badge">...</div>
+                        <div id="heroFloodScore" style="font-size: 1.5rem; font-weight: 800; margin-top: 0.5rem;">--</div>
+                        <small id="heroFloodLabel" style="color: var(--text-secondary);">Flood Risk</small>
                     </div>
                 </div>
                 <div class="floating-card" style="position: absolute; bottom: 20%; right: -5%; animation: float 5s ease-in-out infinite 0.5s;">
                     <div class="card-3d" style="padding: 1rem;">
                         <i class="fas fa-bell" style="color: var(--accent-tertiary); font-size: 1.5rem;"></i>
-                        <div style="margin-top: 0.5rem; font-weight: 600;">12 Alerts</div>
-                        <small style="color: var(--text-secondary);">Active Now</small>
+                        <div id="heroAlertsCount" style="margin-top: 0.5rem; font-weight: 600;">--</div>
+                        <small style="color: var(--text-secondary);">High-Risk Cities</small>
                     </div>
                 </div>
             </div>
@@ -99,20 +451,20 @@
     <section class="features" style="padding: 3rem 2rem; background: var(--bg-primary);">
         <div class="stats-grid" style="max-width: 1400px; margin: 0 auto;">
             <div class="card-3d stat-card">
-                <div class="stat-value">24/7</div>
-                <div class="stat-label">Real-time Monitoring</div>
+                <div class="stat-value" id="landingCities">--</div>
+                <div class="stat-label">Cities Monitored</div>
             </div>
             <div class="card-3d stat-card">
-                <div class="stat-value">3</div>
-                <div class="stat-label">Disaster Types</div>
+                <div class="stat-value" id="landingModels">--</div>
+                <div class="stat-label">Live Prediction Models</div>
             </div>
             <div class="card-3d stat-card">
-                <div class="stat-value">95%</div>
-                <div class="stat-label">Prediction Accuracy</div>
+                <div class="stat-value" id="landingHighRisk">--</div>
+                <div class="stat-label">High-Risk Cities (Flood)</div>
             </div>
             <div class="card-3d stat-card">
-                <div class="stat-value">50K+</div>
-                <div class="stat-label">Lives Protected</div>
+                <div class="stat-value" id="landingQuakes">--</div>
+                <div class="stat-label">Recent USGS Events (M4+)</div>
             </div>
         </div>
     </section>
@@ -178,38 +530,38 @@
             <div class="card-3d" style="padding: 2rem;">
                 <!-- Mock Dashboard -->
                 <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.5rem; margin-bottom: 2rem;">
-                    <div class="card-3d risk-card" style="border-left: 4px solid var(--risk-high);">
+                    <div class="card-3d risk-card" id="demoFloodCard" style="border-left: 4px solid var(--accent-primary);">
                         <div class="risk-header">
                             <span class="risk-title"><i class="fas fa-water" style="margin-right: 0.5rem;"></i>Flood Risk</span>
-                            <span class="risk-badge high">High</span>
+                            <span id="demoFloodBadge" class="risk-badge">--</span>
                         </div>
-                        <div class="risk-score" style="color: var(--risk-high);">0.73</div>
+                        <div id="demoFloodScore" class="risk-score" style="color: var(--accent-primary);">--</div>
                         <div class="risk-bar">
-                            <div class="risk-bar-fill high" style="width: 73%;"></div>
+                            <div id="demoFloodBar" class="risk-bar-fill" style="width: 0%; background: var(--accent-primary);"></div>
                         </div>
-                        <small style="color: var(--text-secondary);">Karachi, Sindh</small>
+                        <small id="demoFloodLocation" style="color: var(--text-secondary);">Loading live data...</small>
                     </div>
-                    <div class="card-3d risk-card" style="border-left: 4px solid var(--risk-moderate);">
+                    <div class="card-3d risk-card" id="demoQuakeCard" style="border-left: 4px solid var(--accent-secondary);">
                         <div class="risk-header">
                             <span class="risk-title"><i class="fas fa-globe-asia" style="margin-right: 0.5rem;"></i>Earthquake Risk</span>
-                            <span class="risk-badge moderate">Moderate</span>
+                            <span id="demoQuakeBadge" class="risk-badge">--</span>
                         </div>
-                        <div class="risk-score" style="color: var(--risk-moderate);">0.45</div>
+                        <div id="demoQuakeScore" class="risk-score" style="color: var(--accent-secondary);">--</div>
                         <div class="risk-bar">
-                            <div class="risk-bar-fill moderate" style="width: 45%;"></div>
+                            <div id="demoQuakeBar" class="risk-bar-fill" style="width: 0%; background: var(--accent-secondary);"></div>
                         </div>
-                        <small style="color: var(--text-secondary);">Islamabad Region</small>
+                        <small id="demoQuakeLocation" style="color: var(--text-secondary);">Loading live data...</small>
                     </div>
-                    <div class="card-3d risk-card" style="border-left: 4px solid var(--risk-low);">
+                    <div class="card-3d risk-card" style="border-left: 4px solid var(--accent-tertiary);">
                         <div class="risk-header">
                             <span class="risk-title"><i class="fas fa-fire" style="margin-right: 0.5rem;"></i>Wildfire Risk</span>
-                            <span class="risk-badge low">Low</span>
+                            <span class="risk-badge">N/A</span>
                         </div>
-                        <div class="risk-score" style="color: var(--risk-low);">0.12</div>
+                        <div class="risk-score" style="color: var(--accent-tertiary);">--</div>
                         <div class="risk-bar">
-                            <div class="risk-bar-fill low" style="width: 12%;"></div>
+                            <div class="risk-bar-fill" style="width: 0%;"></div>
                         </div>
-                        <small style="color: var(--text-secondary);">Punjab Region</small>
+                        <small style="color: var(--text-secondary);">Wildfire module not connected</small>
                     </div>
                 </div>
                 <!-- Interactive Map -->
@@ -248,6 +600,97 @@
         </div>
     </section>
 
+    <!-- Mobile App Section -->
+    <section class="mobile-app" id="mobile-app">
+        <div class="mobile-app-inner">
+            <div class="mobile-app-copy">
+                <span class="mobile-app-eyebrow">
+                    <i class="fas fa-mobile-screen-button" aria-hidden="true"></i>
+                    Mobile app
+                </span>
+                <h2>Install DisasterGuard on your phone</h2>
+                <p>Get live disaster monitoring in a full-screen app on your home screen. Install it directly from this page — no app store required.</p>
+                <ul class="mobile-app-points">
+                    <li><i class="fas fa-bell" aria-hidden="true"></i><span>Live alerts and risk updates</span></li>
+                    <li><i class="fas fa-map-location-dot" aria-hidden="true"></i><span>Flood, earthquake and wildfire maps</span></li>
+                    <li><i class="fas fa-bolt" aria-hidden="true"></i><span>Fast, app-like full-screen experience</span></li>
+                    <li><i class="fas fa-wifi" aria-hidden="true"></i><span>App shell available offline</span></li>
+                </ul>
+                <div class="mobile-app-actions">
+                    <button type="button" class="btn btn-primary" id="mobileInstallBtn">
+                        <i class="fas fa-download" aria-hidden="true"></i>
+                        <span id="mobileInstallBtnLabel">Install mobile app</span>
+                    </button>
+                    <button type="button" class="btn btn-secondary" id="mobileInstallHelpBtn">
+                        <i class="fas fa-circle-info" aria-hidden="true"></i>
+                        How to install
+                    </button>
+                </div>
+                <p class="mobile-install-status" id="mobileInstallStatus" role="status" aria-live="polite">Works on Android and iPhone.</p>
+            </div>
+            <div class="mobile-app-visual">
+                <div class="mobile-phone" aria-hidden="true">
+                    <div class="mobile-phone-screen">
+                        <div class="mobile-phone-status">
+                            <span>9:41</span>
+                            <span><i class="fas fa-signal"></i><i class="fas fa-wifi"></i><i class="fas fa-battery-full"></i></span>
+                        </div>
+                        <div class="mobile-phone-brand">
+                            <img src="assets/logo-mark.png" alt="">
+                            <span>DisasterGuard</span>
+                        </div>
+                        <div class="mobile-phone-hero">
+                            <small>Live monitoring</small>
+                            <strong>Flood · Earthquake<br>Wildfire</strong>
+                            <span class="mobile-phone-live"><i class="fas fa-circle"></i> Real-time data</span>
+                        </div>
+                        <div class="mobile-phone-row">
+                            <i class="fas fa-water"></i>
+                            <span>Flood risk</span>
+                            <em>Live</em>
+                        </div>
+                        <div class="mobile-phone-row">
+                            <i class="fas fa-house-crack"></i>
+                            <span>Earthquake</span>
+                            <em>Alerts</em>
+                        </div>
+                        <div class="mobile-phone-row">
+                            <i class="fas fa-fire"></i>
+                            <span>Wildfire</span>
+                            <em>Map</em>
+                        </div>
+                        <div class="mobile-phone-tabbar">
+                            <i class="fas fa-house is-active"></i>
+                            <i class="fas fa-map"></i>
+                            <i class="fas fa-bell"></i>
+                            <i class="fas fa-user"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="mobile-app-help" id="mobile-app-help" hidden>
+            <div class="mobile-help-card">
+                <h4><i class="fab fa-android" aria-hidden="true"></i> Android</h4>
+                <ol>
+                    <li>Open this website in <strong>Chrome</strong>.</li>
+                    <li>Tap the <strong>three-dot menu</strong> in the top-right corner.</li>
+                    <li>Choose <strong>Install app</strong> or <strong>Add to Home screen</strong>.</li>
+                    <li>Confirm <strong>Install</strong> and open it from your home screen.</li>
+                </ol>
+            </div>
+            <div class="mobile-help-card">
+                <h4><i class="fab fa-apple" aria-hidden="true"></i> iPhone &amp; iPad</h4>
+                <ol>
+                    <li>Open this website in <strong>Safari</strong>.</li>
+                    <li>Tap the <strong>Share</strong> button.</li>
+                    <li>Choose <strong>Add to Home Screen</strong>.</li>
+                    <li>Tap <strong>Add</strong> and launch it from your home screen.</li>
+                </ol>
+            </div>
+        </div>
+    </section>
+
     <!-- CTA Section -->
     <section class="hero" style="min-height: auto; padding: 4rem 2rem;">
         <div class="hero-content" style="text-align: center;">
@@ -281,6 +724,7 @@
                 <ul style="list-style: none; color: var(--text-secondary); font-size: 0.9rem;">
                     <li style="margin-bottom: 0.5rem;"><a href="#features" style="color: var(--text-secondary); text-decoration: none;">Features</a></li>
                     <li style="margin-bottom: 0.5rem;"><a href="#demo" style="color: var(--text-secondary); text-decoration: none;">Demo</a></li>
+                    <li style="margin-bottom: 0.5rem;"><a href="#mobile-app" style="color: var(--text-secondary); text-decoration: none;">Mobile App</a></li>
                     <li style="margin-bottom: 0.5rem;"><a href="#" style="color: var(--text-secondary); text-decoration: none;">API</a></li>
                 </ul>
             </div>
@@ -307,61 +751,208 @@
     </footer>
 
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+    <script src="js/api-config.js"></script>
+    <script src="js/live-data.js"></script>
+    <script src="js/main.js"></script>
     <script>
         // Initialize the map centered on Pakistan
         const map = L.map('map').setView([30.3753, 69.3451], 5);
 
-        // Add dark theme tiles (CartoDB Dark Matter)
         L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}', {
             attribution: 'Tiles &copy; Esri &mdash; Esri, DeLorme, NAVTEQ',
             maxNativeZoom: 16,
             maxZoom: 19
         }).addTo(map);
 
-        // Risk zone markers with colors
-        const riskZones = [
-            { lat: 24.8607, lng: 67.0011, city: 'Karachi', risk: 'critical', type: 'Flood' },
-            { lat: 31.5204, lng: 74.3587, city: 'Lahore', risk: 'warning', type: 'Flood' },
-            { lat: 33.6844, lng: 73.0479, city: 'Islamabad', risk: 'warning', type: 'Earthquake' },
-            { lat: 34.0151, lng: 71.5249, city: 'Peshawar', risk: 'warning', type: 'Earthquake' },
-            { lat: 25.3816, lng: 68.3614, city: 'Hyderabad', risk: 'critical', type: 'Flood' },
-            { lat: 24.8830, lng: 67.0769, city: 'Thatta', risk: 'critical', type: 'Flood' },
-            { lat: 33.5651, lng: 73.0169, city: 'Rawalpindi', risk: 'warning', type: 'Earthquake' },
-            { lat: 32.5016, lng: 74.5361, city: 'Gujranwala', risk: 'warning', type: 'Flood' },
-            { lat: 29.3957, lng: 71.6833, city: 'Bahawalpur', risk: 'safe', type: 'None' },
-            { lat: 30.1575, lng: 71.5249, city: 'Multan', risk: 'safe', type: 'None' }
-        ];
-
-        // Define marker colors based on risk
-        const riskColors = {
-            critical: '#D98282',
-            warning: '#E9BD69',
-            safe: '#72B995'
+        const landingRiskColors = {
+            low: '#72B995',
+            moderate: '#E9BD69',
+            high: '#E69A70',
+            extreme: '#D98282'
         };
+        const landingRiskText = {
+            low: 'Low', moderate: 'Moderate', high: 'High', extreme: 'Extreme'
+        };
+        const escHtml = (value) => String(value == null ? '' : value)
+            .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;').replace(/'/g, '&#039;');
 
-        // Add markers to map
-        riskZones.forEach(zone => {
-            const marker = L.circleMarker([zone.lat, zone.lng], {
-                radius: 12,
-                fillColor: riskColors[zone.risk],
-                color: riskColors[zone.risk],
-                weight: 2,
-                opacity: 1,
-                fillOpacity: 0.7
-            }).addTo(map);
+        function setRiskCard(prefix, probability, level, locationText) {
+            const pct = Math.max(0, Math.min(100, Math.round((probability || 0) * 100)));
+            const levelKey = String(level || 'low').toLowerCase();
+            const badge = document.getElementById(prefix + 'Badge');
+            const score = document.getElementById(prefix + 'Score');
+            const bar = document.getElementById(prefix + 'Bar');
+            const loc = document.getElementById(prefix + 'Location');
+            const color = landingRiskColors[levelKey] || '#0F6BC0';
+            if (badge) {
+                badge.textContent = landingRiskText[levelKey] || levelKey;
+                badge.className = 'risk-badge ' + (levelKey === 'extreme' ? 'critical' : levelKey);
+            }
+            if (score) {
+                score.textContent = (probability || 0).toFixed(2);
+                score.style.color = color;
+            }
+            if (bar) {
+                bar.style.width = pct + '%';
+                bar.style.background = color;
+            }
+            if (loc) loc.textContent = locationText;
+        }
 
-            marker.bindPopup(`
-                <div style="text-align: center;">
-                    <h4 style="margin: 0 0 0.5rem 0; color: #FFFFFF;">${zone.city}</h4>
-                    <p style="margin: 0; color: #5E7691;">Risk: <strong style="color: ${riskColors[zone.risk]};">${zone.risk.toUpperCase()}</strong></p>
-                    <p style="margin: 0.25rem 0 0 0; color: #5E7691;">Type: ${zone.type}</p>
-                </div>
-            `);
-        });
+        function renderRiskMarkers(cities) {
+            (cities || []).forEach(city => {
+                if (typeof city.latitude !== 'number' || typeof city.longitude !== 'number') return;
+                const level = String(city.risk_level || 'low').toLowerCase();
+                const color = landingRiskColors[level] || '#0F6BC0';
+                const pct = Math.round((city.probability || 0) * 100);
+                L.circleMarker([city.latitude, city.longitude], {
+                    radius: 10,
+                    fillColor: color,
+                    color: '#ffffff',
+                    weight: 2,
+                    opacity: 1,
+                    fillOpacity: 0.8
+                }).addTo(map).bindPopup(
+                    '<div style="text-align:center;"><h4 style="margin:0 0 0.4rem;">' + escHtml(city.city) + '</h4>' +
+                    '<p style="margin:0;color:#5E7691;">Flood Risk: <strong style="color:' + color + ';">' +
+                    escHtml(landingRiskText[level] || level) + ' (' + pct + '%)</strong></p></div>'
+                );
+            });
+        }
+
+        async function loadLandingData() {
+            try {
+                const [overview, cities, quakes, quakeRisk] = await Promise.all([
+                    fetch('/api/flood-lstm/overview?limit=50').then(r => r.ok ? r.json() : Promise.reject(new Error('flood overview'))),
+                    fetch('/api/flood-lstm/cities').then(r => r.ok ? r.json() : Promise.reject(new Error('cities'))),
+                    fetch('/api/earthquake/usgs-events?limit=50&minmagnitude=4').then(r => r.ok ? r.json() : Promise.reject(new Error('usgs'))).catch(() => null),
+                    fetch('/api/earthquake/risk-by-city?city=Karachi&live=true').then(r => r.ok ? r.json() : Promise.reject(new Error('quake risk'))).catch(() => null)
+                ]);
+
+                const floodCities = (overview.cities || []).filter(c => typeof c.probability === 'number');
+                const sorted = floodCities.slice().sort((a, b) => b.probability - a.probability);
+                const top = sorted[0];
+                const highRisk = floodCities.filter(c => ['high', 'extreme'].includes(String(c.risk_level || '').toLowerCase()));
+
+                const citiesCount = document.getElementById('landingCities');
+                const highRiskEl = document.getElementById('landingHighRisk');
+                const modelsEl = document.getElementById('landingModels');
+                const quakesEl = document.getElementById('landingQuakes');
+                if (citiesCount) citiesCount.textContent = String((cities.cities || []).length);
+                if (highRiskEl) highRiskEl.textContent = String(highRisk.length);
+                if (modelsEl) modelsEl.textContent = String((overview.model ? 1 : 0) + (quakeRisk ? 1 : 0));
+                if (quakesEl) quakesEl.textContent = quakes && typeof quakes.count === 'number' ? String(quakes.count) : '--';
+
+                if (top) {
+                    setRiskCard('demoFlood', top.probability, top.risk_level, `${top.city}, ${top.last_observation_date || 'latest observation'}`);
+                    const heroBadge = document.getElementById('heroFloodBadge');
+                    const heroScore = document.getElementById('heroFloodScore');
+                    const heroLabel = document.getElementById('heroFloodLabel');
+                    if (heroBadge) {
+                        heroBadge.textContent = landingRiskText[String(top.risk_level || '').toLowerCase()] || 'Risk';
+                        heroBadge.className = 'risk-badge ' + (String(top.risk_level) === 'extreme' ? 'critical' : String(top.risk_level || 'low'));
+                    }
+                    if (heroScore) heroScore.textContent = top.probability.toFixed(2);
+                    if (heroLabel) heroLabel.textContent = `Flood Risk · ${top.city}`;
+                    renderRiskMarkers(sorted);
+                }
+                const heroAlerts = document.getElementById('heroAlertsCount');
+                if (heroAlerts) heroAlerts.textContent = `${highRisk.length} Cities`;
+
+                if (quakeRisk && quakeRisk.prediction) {
+                    const qp = quakeRisk.prediction;
+                    const loc = quakeRisk.location || {};
+                    const source = quakeRisk.data_source === 'live_usgs' ? 'live USGS' : 'historical model';
+                    setRiskCard('demoQuake', qp.damage_probability, qp.risk_level, `${loc.city || 'Karachi'}${loc.province ? ', ' + loc.province : ''} · ${source}`);
+                } else {
+                    setRiskCard('demoQuake', 0, 'low', 'Live earthquake risk unavailable');
+                }
+            } catch (error) {
+                console.warn('Landing live data unavailable:', error);
+                ['landingCities', 'landingModels', 'landingHighRisk', 'landingQuakes', 'heroFloodScore', 'heroAlertsCount'].forEach(id => {
+                    const el = document.getElementById(id);
+                    if (el) el.textContent = '--';
+                });
+                const heroLabel = document.getElementById('heroFloodLabel');
+                if (heroLabel) heroLabel.textContent = 'Live data unavailable';
+            }
+        }
+
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', loadLandingData);
+        } else {
+            loadLandingData();
+        }
     </script>
-    <script src="js/main.js"></script>
     <script src="js/mobile-nav.js"></script>
     <script src="./js/pwa.js"></script>
     <script src="./js/ui.js"></script>
+    <script>
+        (function () {
+            var installBtn = document.getElementById('mobileInstallBtn');
+            var installLabel = document.getElementById('mobileInstallBtnLabel');
+            var helpBtn = document.getElementById('mobileInstallHelpBtn');
+            var help = document.getElementById('mobile-app-help');
+            var status = document.getElementById('mobileInstallStatus');
+            if (!installBtn || !help || !status) {
+                return;
+            }
+
+            function isStandalone() {
+                return window.matchMedia('(display-mode: standalone)').matches ||
+                    window.navigator.standalone === true;
+            }
+
+            function markInstalled() {
+                installBtn.disabled = true;
+                if (installLabel) {
+                    installLabel.textContent = 'App installed';
+                }
+                status.textContent = 'DisasterGuard is already installed on this device.';
+            }
+
+            function showHelp(message) {
+                help.hidden = false;
+                if (message) {
+                    status.textContent = message;
+                }
+                if (help.scrollIntoView) {
+                    help.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                }
+            }
+
+            installBtn.addEventListener('click', function () {
+                if (isStandalone()) {
+                    markInstalled();
+                    return;
+                }
+                var api = window.DisasterGuardPWA;
+                if (api && api.canInstall && api.canInstall()) {
+                    api.install();
+                    return;
+                }
+                showHelp('Follow the steps below to install the app on your phone.');
+            });
+
+            if (helpBtn) {
+                helpBtn.addEventListener('click', function () {
+                    showHelp('Follow the steps below to install the app on your phone.');
+                });
+            }
+
+            window.addEventListener('dg:pwa-install-available', function () {
+                if (!isStandalone()) {
+                    status.textContent = 'Ready to install — tap the button above.';
+                }
+            });
+            window.addEventListener('dg:pwa-installed', markInstalled);
+            window.addEventListener('appinstalled', markInstalled);
+
+            if (isStandalone()) {
+                markInstalled();
+            }
+        })();
+    </script>
 </body>
 </html>

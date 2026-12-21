@@ -31,8 +31,8 @@ def get_all_users():
         try:
             cursor = conn.cursor()
             cursor.execute("""
-                SELECT id, name, email, role, phone, location, ip_address, provider, provider_id, profile_picture, created_at, last_active, status 
-                FROM users 
+                SELECT id, name, email, role, phone, location, ip_address, provider, provider_id, profile_picture, two_factor_enabled, created_at, last_active, status 
+                FROM users
                 ORDER BY created_at DESC
             """)
             users = _rows_to_dict_list(cursor.fetchall())
@@ -51,14 +51,16 @@ def get_user_by_id(user_id):
             cursor = conn.cursor()
             if USE_SQLITE:
                 cursor.execute("""
-                    SELECT id, name, email, role, phone, location, created_at, last_active, status 
-                    FROM users 
+                    SELECT id, name, email, role, phone, location, ip_address, provider,
+                           profile_picture, two_factor_enabled, created_at, last_active, status
+                    FROM users
                     WHERE id = ?
                 """, (user_id,))
             else:
                 cursor.execute("""
-                    SELECT id, name, email, role, phone, location, created_at, last_active, status 
-                    FROM users 
+                    SELECT id, name, email, role, phone, location, ip_address, provider,
+                           profile_picture, two_factor_enabled, created_at, last_active, status
+                    FROM users
                     WHERE id = %s
                 """, (user_id,))
             row = cursor.fetchone()
@@ -77,14 +79,14 @@ def get_user_by_email(email):
             cursor = conn.cursor()
             if USE_SQLITE:
                 cursor.execute("""
-                    SELECT id, name, email, password, role, phone, location, created_at, last_active, status 
-                    FROM users 
+                    SELECT id, name, email, password, role, phone, location, two_factor_enabled, created_at, last_active, status
+                    FROM users
                     WHERE email = ?
                 """, (email,))
             else:
                 cursor.execute("""
-                    SELECT id, name, email, password, role, phone, location, created_at, last_active, status 
-                    FROM users 
+                    SELECT id, name, email, password, role, phone, location, two_factor_enabled, created_at, last_active, status
+                    FROM users
                     WHERE email = %s
                 """, (email,))
             row = cursor.fetchone()
@@ -94,21 +96,27 @@ def get_user_by_email(email):
             return None
 
 
+INACTIVE_STATUSES = {"pending", "inactive", "suspended", "blocked", "disabled"}
+
+
 def verify_user(email, password):
     """Verify user's password against stored hash"""
     user = get_user_by_email(email)
     if not user:
         return None  # User not found
+    # OAuth accounts have no local password; never let an arbitrary password in.
     if not user.get('password'):
-        return user  # OAuth user, no password set
+        return None
+    if str(user.get('status') or 'active').lower() in INACTIVE_STATUSES:
+        return None  # Must verify email / must be re-activated by an admin
     hashed = hash_password(password)
     if hashed == user['password']:
         return user
     return None
 
 
-def create_user(name, email, password=None, role='user', phone='', location='', ip_address='', provider='local', provider_id='', profile_picture=''):
-    """Create new user in database"""
+def create_user(name, email, password=None, role='user', phone='', location='', ip_address='', provider='local', provider_id='', profile_picture='', status='active'):
+    """Create new user in database (or refresh an existing one)"""
     with get_db_connection() as conn:
         if not conn:
             return False
@@ -120,25 +128,38 @@ def create_user(name, email, password=None, role='user', phone='', location='', 
                 # SQLite doesn't have ON CONFLICT DO UPDATE, so we check first
                 cursor.execute("SELECT id FROM users WHERE email = ?", (email,))
                 if cursor.fetchone():
-                    # User exists - update last active
+                    # User exists - refresh details (supports re-registering pending users)
                     cursor.execute("""
-                        UPDATE users 
-                        SET last_active = CURRENT_TIMESTAMP, ip_address = ?
+                        UPDATE users
+                        SET name = ?, password = COALESCE(?, password), role = ?, phone = ?,
+                            location = ?, ip_address = ?, provider = ?, provider_id = ?,
+                            profile_picture = ?, status = ?, last_active = CURRENT_TIMESTAMP
                         WHERE email = ?
-                    """, (ip_address, email))
+                    """, (name, hashed_password, role, phone, location, ip_address, provider, provider_id, profile_picture, status, email))
                 else:
                     # Create new user
                     cursor.execute("""
                         INSERT INTO users (name, email, password, role, phone, location, ip_address, provider, provider_id, profile_picture, status, created_at, last_active)
-                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'active', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
-                    """, (name, email, hashed_password, role, phone, location, ip_address, provider, provider_id, profile_picture))
+                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+                    """, (name, email, hashed_password, role, phone, location, ip_address, provider, provider_id, profile_picture, status))
             else:
                 # PostgreSQL version
                 cursor.execute("""
                     INSERT INTO users (name, email, password, role, phone, location, ip_address, provider, provider_id, profile_picture, status, created_at, last_active)
-                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, 'active', NOW(), NOW())
-                    ON CONFLICT (email) DO UPDATE SET last_active = NOW()
-                """, (name, email, hashed_password, role, phone, location, ip_address, provider, provider_id, profile_picture))
+                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, NOW(), NOW())
+                    ON CONFLICT (email) DO UPDATE
+                    SET name = EXCLUDED.name,
+                        password = COALESCE(EXCLUDED.password, users.password),
+                        role = EXCLUDED.role,
+                        phone = EXCLUDED.phone,
+                        location = EXCLUDED.location,
+                        ip_address = EXCLUDED.ip_address,
+                        provider = EXCLUDED.provider,
+                        provider_id = EXCLUDED.provider_id,
+                        profile_picture = EXCLUDED.profile_picture,
+                        status = EXCLUDED.status,
+                        last_active = NOW()
+                """, (name, email, hashed_password, role, phone, location, ip_address, provider, provider_id, profile_picture, status))
                 
             conn.commit()
             return True
@@ -147,7 +168,7 @@ def create_user(name, email, password=None, role='user', phone='', location='', 
             return False
 
 
-def update_user(user_id=None, name=None, email=None, role=None, phone=None, location=None, status=None, ip_address=None):
+def update_user(user_id=None, name=None, email=None, role=None, phone=None, location=None, status=None, ip_address=None, password=None, profile_picture=None, two_factor_enabled=None):
     """Update user in database by user_id or email"""
     with get_db_connection() as conn:
         if not conn:
@@ -178,7 +199,18 @@ def update_user(user_id=None, name=None, email=None, role=None, phone=None, loca
             if ip_address:
                 updates.append("ip_address = ?" if USE_SQLITE else "ip_address = %s")
                 values.append(ip_address)
-            
+            if profile_picture is not None:
+                updates.append("profile_picture = ?" if USE_SQLITE else "profile_picture = %s")
+                values.append(profile_picture)
+            if two_factor_enabled is not None:
+                updates.append("two_factor_enabled = ?" if USE_SQLITE else "two_factor_enabled = %s")
+                values.append(1 if two_factor_enabled else 0)
+            if password:
+                hashed = hash_password(password)
+                if hashed:
+                    updates.append("password = ?" if USE_SQLITE else "password = %s")
+                    values.append(hashed)
+
             if updates:
                 if USE_SQLITE:
                     updates.append("last_active = CURRENT_TIMESTAMP")
@@ -256,9 +288,14 @@ def get_user_count():
             return 0
         try:
             cursor = conn.cursor()
-            cursor.execute("SELECT COUNT(*) FROM users")
-            count = cursor.fetchone()[0]
-            return count
+            cursor.execute("SELECT COUNT(*) AS user_count FROM users")
+            row = cursor.fetchone()
+            if row is None:
+                return 0
+            if USE_SQLITE:
+                return int(row[0])
+            # psycopg2 RealDictRow -> key-based access
+            return int(row["user_count"])
         except Exception as e:
             print(f"Error counting users: {e}")
             return 0

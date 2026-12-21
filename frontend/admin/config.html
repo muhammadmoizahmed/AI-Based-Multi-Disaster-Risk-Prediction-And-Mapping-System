@@ -4,7 +4,8 @@
 <head>
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<script src="../js/zoom-lock.js"></script>
     <!-- NO-CACHE METATAGS -->
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
     <meta http-equiv="Pragma" content="no-cache">
@@ -20,6 +21,8 @@
     </script>
     <script src="../js/location.js"></script>
     <script src="../js/api-config.js"></script>
+    <script src="../js/live-data.js"></script>
+    <script src="../js/main.js"></script>
     <link rel="stylesheet" href="../css/theme.css">
     <link rel="stylesheet" href="../css/responsive.css">
     <meta name="theme-color" content="#0A4A9C">
@@ -106,35 +109,22 @@
                         style="color: var(--accent-tertiary); margin-right: 0.5rem;"></i>Alert Thresholds</h3>
                 <div style="display: flex; flex-direction: column; gap: 1.5rem;">
                     <div>
-                        <label style="display: block; margin-bottom: 0.5rem; color: var(--text-muted);">Flood Warning
-                            Level</label>
-                        <input type="range" min="0" max="1" step="0.05" value="0.6" class="input-field"
-                            style="width: 100%;">
-                        <div
-                            style="display: flex; justify-content: space-between; margin-top: 0.25rem; font-size: 0.8rem; color: var(--text-muted);">
-                            <span>Low</span><span>0.60</span><span>Critical</span>
-                        </div>
+                        <label for="configSiteName" style="display: block; margin-bottom: 0.5rem; color: var(--text-muted);">Site Name</label>
+                        <input id="configSiteName" type="text" class="input-field" style="width: 100%; padding: 0.75rem 1rem;" placeholder="DisasterGuard">
                     </div>
                     <div>
-                        <label style="display: block; margin-bottom: 0.5rem; color: var(--text-muted);">Earthquake
-                            Magnitude Alert</label>
-                        <input type="range" min="3" max="9" step="0.1" value="5.0" class="input-field"
-                            style="width: 100%;">
-                        <div
-                            style="display: flex; justify-content: space-between; margin-top: 0.25rem; font-size: 0.8rem; color: var(--text-muted);">
-                            <span>3.0</span><span>5.0</span><span>9.0</span>
-                        </div>
+                        <label for="configAlertThreshold" style="display: block; margin-bottom: 0.5rem; color: var(--text-muted);">Minimum Alert Risk Level</label>
+                        <select id="configAlertThreshold" class="input-field" style="width: 100%; padding: 0.75rem 1rem;">
+                            <option value="low">Low</option>
+                            <option value="moderate">Moderate</option>
+                            <option value="high">High</option>
+                            <option value="extreme">Extreme</option>
+                        </select>
                     </div>
-                    <div>
-                        <label style="display: block; margin-bottom: 0.5rem; color: var(--text-muted);">Wildfire
-                            Detection Confidence</label>
-                        <input type="range" min="0" max="1" step="0.05" value="0.75" class="input-field"
-                            style="width: 100%;">
-                        <div
-                            style="display: flex; justify-content: space-between; margin-top: 0.25rem; font-size: 0.8rem; color: var(--text-muted);">
-                            <span>Low</span><span>0.75</span><span>High</span>
-                        </div>
-                    </div>
+                    <label style="display: flex; align-items: center; gap: 1rem; cursor: pointer;">
+                        <input id="configMaintenance" type="checkbox" style="width: 20px; height: 20px;">
+                        <span>Maintenance Mode</span>
+                    </label>
                 </div>
             </div>
             <div class="card-3d" style="padding: 2rem;">
@@ -142,98 +132,87 @@
                         style="color: var(--accent-primary); margin-right: 0.5rem;"></i>Notification Settings</h3>
                 <div style="display: flex; flex-direction: column; gap: 1rem;">
                     <label style="display: flex; align-items: center; gap: 1rem; cursor: pointer;">
-                        <input type="checkbox" checked style="width: 20px; height: 20px;">
-                        <span>Email Notifications</span>
+                        <input id="configEmailAlerts" type="checkbox" style="width: 20px; height: 20px;">
+                        <span>Email Alerts</span>
                     </label>
                     <label style="display: flex; align-items: center; gap: 1rem; cursor: pointer;">
-                        <input type="checkbox" checked style="width: 20px; height: 20px;">
+                        <input id="configSmsAlerts" type="checkbox" style="width: 20px; height: 20px;">
                         <span>SMS Alerts</span>
                     </label>
-                    <label style="display: flex; align-items: center; gap: 1rem; cursor: pointer;">
-                        <input type="checkbox" checked style="width: 20px; height: 20px;">
-                        <span>Push Notifications</span>
-                    </label>
-                    <label style="display: flex; align-items: center; gap: 1rem; cursor: pointer;">
-                        <input type="checkbox" style="width: 20px; height: 20px;">
-                        <span>Slack Integration</span>
-                    </label>
-                    <label style="display: flex; align-items: center; gap: 1rem; cursor: pointer;">
-                        <input type="checkbox" style="width: 20px; height: 20px;">
-                        <span>Discord Webhook</span>
-                    </label>
-                </div>
-            </div>
-            <div class="card-3d" style="padding: 2rem;">
-                <h3 style="font-weight: 700; margin-bottom: 1.5rem;"><i class="fas fa-clock"
-                        style="color: var(--accent-secondary); margin-right: 0.5rem;"></i>Update Intervals</h3>
-                <div style="display: flex; flex-direction: column; gap: 1rem;">
                     <div class="input-group">
-                        <label style="display: block; margin-bottom: 0.5rem; color: var(--text-muted);">API Data Refresh
-                            (minutes)</label>
-                        <input type="number" class="input-field" value="15" style="width: 100%;">
+                        <label for="configAutoRefresh" style="display: block; margin-bottom: 0.5rem; color: var(--text-muted);">Auto Refresh Interval (seconds)</label>
+                        <input id="configAutoRefresh" type="number" min="10" max="3600" class="input-field" style="width: 100%; padding: 0.75rem 1rem;">
                     </div>
-                    <div class="input-group">
-                        <label style="display: block; margin-bottom: 0.5rem; color: var(--text-muted);">Risk Assessment
-                            (hours)</label>
-                        <input type="number" class="input-field" value="1" style="width: 100%;">
-                    </div>
-                    <div class="input-group">
-                        <label style="display: block; margin-bottom: 0.5rem; color: var(--text-muted);">Model Retraining
-                            (days)</label>
-                        <input type="number" class="input-field" value="7" style="width: 100%;">
-                    </div>
-                </div>
-            </div>
-            <div class="card-3d" style="padding: 2rem;">
-                <h3 style="font-weight: 700; margin-bottom: 1.5rem;"><i class="fas fa-shield-alt"
-                        style="color: var(--accent-tertiary); margin-right: 0.5rem;"></i>Security Settings</h3>
-                <div style="display: flex; flex-direction: column; gap: 1rem;">
-                    <label style="display: flex; align-items: center; gap: 1rem; cursor: pointer;">
-                        <input type="checkbox" checked style="width: 20px; height: 20px;">
-                        <span>API Key Required</span>
-                    </label>
-                    <label style="display: flex; align-items: center; gap: 1rem; cursor: pointer;">
-                        <input type="checkbox" checked style="width: 20px; height: 20px;">
-                        <span>Rate Limiting</span>
-                    </label>
-                    <label style="display: flex; align-items: center; gap: 1rem; cursor: pointer;">
-                        <input type="checkbox" checked style="width: 20px; height: 20px;">
-                        <span>Request Logging</span>
-                    </label>
-                    <div class="input-group" style="margin-top: 0.5rem;">
-                        <label style="display: block; margin-bottom: 0.5rem; color: var(--text-muted);">Max
-                            Requests/Min</label>
-                        <input type="number" class="input-field" value="100" style="width: 100%;">
+                    <div style="padding: 1rem; background: rgba(14, 59, 110, 0.05); border-radius: var(--radius-md); font-size: 0.85rem; color: var(--text-secondary);">
+                        Changes are stored in PostgreSQL and applied to all users.
                     </div>
                 </div>
             </div>
         </div>
+        <div id="configStatus" role="status" style="margin-top: 1.5rem; color: var(--text-secondary);"></div>
     </main>
     <script>
-        function saveConfig() {
-            alert('Configuration saved! (This would persist to backend in production)');
+        function populateConfig(config) {
+            config = config || {};
+            const setValue = (id, value) => { const el = document.getElementById(id); if (el) el.value = value; };
+            const setChecked = (id, value) => { const el = document.getElementById(id); if (el) el.checked = !!value; };
+            setValue('configSiteName', config.site_name || 'DisasterGuard');
+            setValue('configAlertThreshold', String(config.alert_threshold || 'high').toLowerCase());
+            setChecked('configMaintenance', config.maintenance_mode);
+            setChecked('configEmailAlerts', config.email_alerts);
+            setChecked('configSmsAlerts', config.sms_alerts);
+            setValue('configAutoRefresh', config.auto_refresh_seconds ?? 60);
         }
-        function toggleUserMenu() {
-            const dropdown = document.getElementById('userDropdown');
-            if (dropdown) dropdown.style.display = dropdown.style.display === 'none' ? 'block' : 'none';
+
+        function setConfigStatus(message, isError) {
+            const el = document.getElementById('configStatus');
+            if (!el) return;
+            el.textContent = message;
+            el.style.color = isError ? 'var(--risk-extreme)' : 'var(--risk-low)';
         }
-        function toggleNotifications() {
-            const dropdown = document.getElementById('notifDropdown');
-            const badge = document.getElementById('notifBadge');
-            if (dropdown) {
-                if (dropdown.style.display === 'none' || dropdown.style.display === '') {
-                    dropdown.style.display = 'block';
-                    badge.style.display = 'none';
-                } else {
-                    dropdown.style.display = 'none';
-                }
+
+        async function loadConfig() {
+            try {
+                const data = await DGData.api('/api/admin/config');
+                populateConfig(data.config);
+                setConfigStatus('Loaded current configuration from the server.', false);
+            } catch (error) {
+                setConfigStatus('Could not load configuration: ' + error.message, true);
             }
         }
+
+        async function saveConfig() {
+            const payload = {
+                site_name: document.getElementById('configSiteName').value.trim() || 'DisasterGuard',
+                maintenance_mode: !!document.getElementById('configMaintenance').checked,
+                alert_threshold: document.getElementById('configAlertThreshold').value,
+                email_alerts: !!document.getElementById('configEmailAlerts').checked,
+                sms_alerts: !!document.getElementById('configSmsAlerts').checked,
+                auto_refresh_seconds: Number(document.getElementById('configAutoRefresh').value) || 60
+            };
+            if (payload.auto_refresh_seconds < 10) {
+                setConfigStatus('Auto refresh interval must be at least 10 seconds.', true);
+                return;
+            }
+            try {
+                const data = await DGData.api('/api/admin/config', {
+                    method: 'PUT',
+                    body: JSON.stringify(payload)
+                });
+                populateConfig(data.config);
+                setConfigStatus('Configuration saved.', false);
+            } catch (error) {
+                setConfigStatus('Could not save configuration: ' + error.message, true);
+            }
+        }
+
+        if (AuthManager.checkAdminAuth()) {
+            document.addEventListener('DOMContentLoaded', loadConfig);
+        }
+
         function logout() {
             if (confirm('Are you sure you want to logout?')) {
-                localStorage.clear();
-                sessionStorage.clear();
-                window.location.href = 'admin-login.html';
+                AuthManager.logout();
             }
         }
     </script>

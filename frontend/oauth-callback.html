@@ -3,7 +3,8 @@
 <head>
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<script src="js/zoom-lock.js"></script>
     <title>OAuth Callback - DisasterGuard</title>
     <style>
         * {
@@ -94,28 +95,8 @@
     <script>
         async function handleCallback() {
             const urlParams = new URLSearchParams(window.location.search);
-            const code = urlParams.get('code');
-            const provider = urlParams.get('provider') || 'google';
-            let error = urlParams.get('error');
+            const error = urlParams.get('error');
             const success = urlParams.get('success');
-            let email = urlParams.get('email');
-            let name = urlParams.get('name');
-            let token = urlParams.get('token');
-            
-            // Decode URL encoded parameters
-            function decodeParam(param) {
-                if (!param) return null;
-                try {
-                    return decodeURIComponent(param);
-                } catch {
-                    return param;
-                }
-            }
-            
-            email = decodeParam(email);
-            name = decodeParam(name);
-            error = decodeParam(error);
-            token = decodeParam(token);
 
             const statusEl = document.getElementById('status');
             const messageEl = document.getElementById('message');
@@ -130,87 +111,47 @@
                 return;
             }
 
-            // Handle direct redirect from backend with user data and token
-            if (success === 'true' && email && name && token) {
-                statusEl.textContent = 'Authentication Successful!';
-                statusEl.className = 'success';
-                messageEl.textContent = `Welcome, ${name}! Redirecting to dashboard...`;
-                
-                // Get role from URL params or default to user
-                const role = urlParams.get('role') || 'user';
-                
-                // Store user info using AuthManager
-                const userData = { email, name, role };
-                AuthManager.setAuth(token, userData);
-
-                setTimeout(() => {
-                    // Redirect based on role
-                    if (role === 'admin' || role === 'moderator') {
-                        window.location.href = './admin/dashboard.html';
-                    } else {
-                        window.location.href = './dashboard.html';
+            // Backend redirects with an HttpOnly cookie only — no token/PII in the URL.
+            if (success === 'true') {
+                try {
+                    const response = await fetch('/api/auth/session', {
+                        method: 'GET',
+                        credentials: 'include'
+                    });
+                    const data = await response.json().catch(() => ({}));
+                    if (!response.ok || !data.success) {
+                        throw new Error(data.message || 'Session expired');
                     }
-                }, 1500);
-                return;
-            }
 
-            // Handle OAuth flow with code
-            if (!code) {
-                statusEl.textContent = 'Invalid Request';
-                statusEl.className = 'error';
-                messageEl.textContent = 'No authorization code received.';
-                setTimeout(() => {
-                    window.location.href = './login.html';
-                }, 3000);
-                return;
-            }
-
-            try {
-                // Call backend callback endpoint
-                const response = await fetch(`/api/auth/${provider}/callback?code=${code}`, {
-                    method: 'GET',
-                    headers: {
-                        'Content-Type': 'application/json'
-                    }
-                });
-
-                const data = await response.json();
-
-                if (data.success) {
                     statusEl.textContent = 'Authentication Successful!';
                     statusEl.className = 'success';
                     messageEl.textContent = `Welcome, ${data.user.name}! Redirecting to dashboard...`;
-                    
-                    // Store user info using AuthManager
-                    AuthManager.setAuth(data.token, data.user);
 
-                    const userRole = data.user?.role || 'user';
-                    
+                    AuthManager.setAuth(data.token, data.user);
+                    const role = data.user.role || 'user';
+
                     setTimeout(() => {
-                        // Redirect based on role
-                        if (userRole === 'admin' || userRole === 'moderator') {
+                        if (role === 'admin' || role === 'moderator') {
                             window.location.href = './admin/dashboard.html';
                         } else {
-                            window.location.href = data.redirect || './dashboard.html';
+                            window.location.href = './dashboard.html';
                         }
                     }, 1500);
-                } else {
+                } catch (err) {
                     statusEl.textContent = 'Authentication Failed';
                     statusEl.className = 'error';
-                    messageEl.textContent = data.message || 'Authentication failed.';
-                    setTimeout(() => {
-                        window.location.href = './login.html';
-                    }, 3000);
+                    messageEl.textContent = err.message || 'Could not restore your session. Please sign in again.';
+                    setTimeout(() => { window.location.href = './login.html'; }, 3000);
                 }
-            } catch (error) {
-                statusEl.textContent = 'Connection Error';
-                statusEl.className = 'error';
-                messageEl.textContent = 'Failed to connect to the server.';
-                console.error('OAuth callback error:', error);
-                setTimeout(() => {
-                    window.location.href = './login.html';
-                }, 3000);
+                return;
             }
+
+            statusEl.textContent = 'Invalid Request';
+            statusEl.className = 'error';
+            messageEl.textContent = 'No valid OAuth session was returned.';
+            setTimeout(() => {
+                window.location.href = './login.html';
+            }, 3000);
         }
 
         // Handle callback on page load

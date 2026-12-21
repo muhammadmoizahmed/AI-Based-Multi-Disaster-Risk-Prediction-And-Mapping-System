@@ -29,8 +29,8 @@ GITHUB_REDIRECT_URI = os.getenv(
 )
 
 
-def get_google_auth_url(redirect_uri: str = None) -> str:
-    """Get Google OAuth authorization URL"""
+def get_google_auth_url(redirect_uri: str = None, state: str = None) -> str:
+    """Get Google OAuth authorization URL (with CSRF state when supplied)"""
     params = {
         "client_id": GOOGLE_CLIENT_ID,
         "redirect_uri": redirect_uri or GOOGLE_REDIRECT_URI,
@@ -39,7 +39,9 @@ def get_google_auth_url(redirect_uri: str = None) -> str:
         "access_type": "offline",
         "prompt": "consent"
     }
-    
+    if state:
+        params["state"] = state
+
     return f"https://accounts.google.com/o/oauth2/v2/auth?{urllib.parse.urlencode(params)}"
 
 
@@ -66,15 +68,17 @@ def get_google_user_info(code: str, redirect_uri: str = None):
     return userinfo
 
 
-def get_github_auth_url(redirect_uri: str = None) -> str:
-    """Get GitHub OAuth authorization URL"""
+def get_github_auth_url(redirect_uri: str = None, state: str = None) -> str:
+    """Get GitHub OAuth authorization URL (with CSRF state when supplied)"""
     params = {
         "client_id": GITHUB_CLIENT_ID,
         "redirect_uri": redirect_uri or GITHUB_REDIRECT_URI,
         "scope": "user user:email",
         "response_type": "code"
     }
-    
+    if state:
+        params["state"] = state
+
     return f"https://github.com/login/oauth/authorize?{urllib.parse.urlencode(params)}"
 
 

@@ -4,7 +4,8 @@
 <head>
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<script src="../js/zoom-lock.js"></script>
     <title>History - DisasterGuard</title>
     <link rel="stylesheet" href="../css/styles.css">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
@@ -169,7 +170,7 @@
                         Earthquake</a></li>
                 <li><a href="wildfire.html"><i class="fas fa-fire" style="color: var(--accent-tertiary);"></i>
                         Wildfire</a></li>
-                <li><a href="heatmap.html"><i class="fas fa-map-marked-alt"></i> Heatmap</a></li>
+                <li><a href="heatmap.html"><i class="fas fa-map-marked-alt"></i> Risk Map</a></li>
                 <li><a href="weather.html"><i class="fas fa-cloud-sun" style="color: #E9BD69;"></i> Weather</a></li>
                 <li><a href="forecast.html"><i class="fas fa-calendar-alt" style="color: var(--accent-primary);"></i> Weather Forecast</a></li>
             </ul>
@@ -197,16 +198,16 @@
                         style="color: var(--accent-primary); margin-right: 0.75rem;"></i>Historical Data</h1>
                 <p style="color: var(--text-secondary);">View past events and download reports</p>
             </div>
-            <div style="display: flex; gap: 1rem;">
-                <input type="date" class="input-field" style="width: 150px; padding: 0.75rem 1rem;">
+            <div style="display: flex; gap: 1rem; flex-wrap: wrap; align-items: center;">
+                <input id="historyFrom" type="date" class="input-field" style="width: 150px; padding: 0.75rem 1rem;" onchange="renderHistory()" aria-label="From date">
                 <span style="color: var(--text-secondary); align-self: center;">to</span>
-                <input type="date" class="input-field" style="width: 150px; padding: 0.75rem 1rem;">
-                <select class="input-field" style="width: 150px; padding: 0.75rem 1rem;">
-                    <option>All Types</option>
-                    <option>Flood</option>
-                    <option>Earthquake</option>
-                    <option>Wildfire</option>
+                <input id="historyTo" type="date" class="input-field" style="width: 150px; padding: 0.75rem 1rem;" onchange="renderHistory()" aria-label="To date">
+                <select id="historyType" class="input-field" style="width: 150px; padding: 0.75rem 1rem;" onchange="renderHistory()" aria-label="Event type">
+                    <option value="all">All Types</option>
+                    <option value="flood">Flood</option>
+                    <option value="earthquake">Earthquake</option>
                 </select>
+                <button class="btn btn-secondary" type="button" onclick="exportHistoryCsv()"><i class="fas fa-download"></i> Export CSV</button>
             </div>
         </div>
         <div class="card-3d">
@@ -222,33 +223,9 @@
                             <th>Actions</th>
                         </tr>
                     </thead>
-                    <tbody>
+                    <tbody id="historyTableBody">
                         <tr>
-                            <td>2025-04-16 14:30</td>
-                            <td><i class="fas fa-water"
-                                    style="color: var(--accent-primary); margin-right: 0.5rem;"></i>Flood</td>
-                            <td>Karachi, Sindh</td>
-                            <td><span class="risk-badge high">High (0.73)</span></td>
-                            <td>Heavy rainfall 145mm</td>
-                            <td><button class="btn btn-secondary" style="padding: 0.5rem 1rem;" onclick="viewEvent(this)">View</button></td>
-                        </tr>
-                        <tr>
-                            <td>2025-04-16 12:15</td>
-                            <td><i class="fas fa-globe-asia"
-                                    style="color: var(--accent-secondary); margin-right: 0.5rem;"></i>Earthquake</td>
-                            <td>Islamabad</td>
-                            <td><span class="risk-badge moderate">Mod (0.45)</span></td>
-                            <td>Magnitude 4.2, Depth 12km</td>
-                            <td><button class="btn btn-secondary" style="padding: 0.5rem 1rem;" onclick="viewEvent(this)">View</button></td>
-                        </tr>
-                        <tr>
-                            <td>2025-04-15 22:45</td>
-                            <td><i class="fas fa-cloud-rain"
-                                    style="color: var(--accent-primary); margin-right: 0.5rem;"></i>Flood</td>
-                            <td>Lahore, Punjab</td>
-                            <td><span class="risk-badge moderate">Mod (0.58)</span></td>
-                            <td>89mm rainfall, minor flooding</td>
-                            <td><button class="btn btn-secondary" style="padding: 0.5rem 1rem;" onclick="viewEvent(this)">View</button></td>
+                            <td colspan="6" style="text-align: center; color: var(--text-secondary); padding: 1.5rem;">Loading prediction history...</td>
                         </tr>
                     </tbody>
                 </table>
@@ -307,14 +284,99 @@
         </ul>
     </div>
 
+    <script src="../js/api-config.js"></script>
+    <script src="../js/live-data.js"></script>
     <script src="../js/main.js"></script>
     <script>
-        document.addEventListener('DOMContentLoaded', () => {
+        let historyItems = [];
+
+        document.addEventListener('DOMContentLoaded', async () => {
             if (!AuthManager.requireAuth()) {
                 return;
             }
             AuthManager.loadUserName();
+            await loadHistory();
         });
+
+        async function loadHistory() {
+            const tbody = document.getElementById('historyTableBody');
+            if (!tbody) return;
+            tbody.innerHTML = '<tr><td colspan="6" style="text-align: center; color: var(--text-secondary); padding: 1.5rem;">Loading prediction history...</td></tr>';
+            try {
+                const data = await DGData.api('/api/user/history?limit=100');
+                historyItems = data.history || [];
+                renderHistory();
+            } catch (error) {
+                tbody.innerHTML = `<tr><td colspan="6" style="text-align: center; color: var(--risk-extreme); padding: 1.5rem;">${DGData.escapeHtml(error.message)}</td></tr>`;
+            }
+        }
+
+        function filteredHistory() {
+            const from = (document.getElementById('historyFrom') || {}).value || '';
+            const to = (document.getElementById('historyTo') || {}).value || '';
+            const type = (document.getElementById('historyType') || {}).value || 'all';
+            return historyItems.filter(item => {
+                if (type !== 'all' && String(item.type).toLowerCase() !== type) return false;
+                const raw = String(item.occurred_at || item.event_date || '');
+                const day = raw.slice(0, 10);
+                if (from && day && day < from) return false;
+                if (to && day && day > to) return false;
+                return true;
+            });
+        }
+
+        function renderHistory() {
+            const tbody = document.getElementById('historyTableBody');
+            if (!tbody) return;
+            const items = filteredHistory();
+            const esc = DGData.escapeHtml;
+            if (!items.length) {
+                tbody.innerHTML = '<tr><td colspan="6" style="text-align: center; color: var(--text-secondary); padding: 1.5rem;">No prediction history found. Run a flood or earthquake prediction to record one here.</td></tr>';
+                return;
+            }
+            tbody.innerHTML = items.map((item, index) => {
+                const isFlood = String(item.type).toLowerCase() === 'flood';
+                const typeLabel = isFlood ? 'Flood' : 'Earthquake';
+                const icon = isFlood ? 'fa-water' : 'fa-globe-asia';
+                const color = isFlood ? 'var(--accent-primary)' : 'var(--accent-secondary)';
+                const level = DGData.riskClass(item.risk_level);
+                const levelLabel = String(item.risk_level || 'low');
+                const probability = item.probability != null ? item.probability + '%' : '--';
+                const details = `${item.model || (isFlood ? 'flood_lstm' : 'earthquake')} · Event date: ${item.event_date || '--'} · Probability: ${probability}`;
+                return `
+                    <tr>
+                        <td>${esc(DGData.formatDate(item.occurred_at || item.event_date))}</td>
+                        <td><i class="fas ${icon}" style="color: ${color}; margin-right: 0.5rem;"></i>${typeLabel}</td>
+                        <td>${esc(item.location || '--')}</td>
+                        <td><span class="risk-badge ${level}">${esc(levelLabel)} (${esc(probability)})</span></td>
+                        <td>${esc(details)}</td>
+                        <td><button class="btn btn-secondary" style="padding: 0.5rem 1rem;" onclick="viewEvent(this)" data-index="${index}">View</button></td>
+                    </tr>`;
+            }).join('');
+        }
+
+        function exportHistoryCsv() {
+            const items = filteredHistory();
+            if (!items.length) {
+                alert('No history records to export.');
+                return;
+            }
+            const rows = [['Occurred At', 'Type', 'Model', 'Location', 'Risk Level', 'Probability (%)', 'Event Date']];
+            items.forEach(item => rows.push([
+                item.occurred_at || '', item.type || '', item.model || '', item.location || '',
+                item.risk_level || '', item.probability != null ? item.probability : '', item.event_date || ''
+            ]));
+            const csv = rows.map(row => row.map(v => '"' + String(v).replace(/"/g, '""') + '"').join(',')).join('\r\n');
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `disasterguard-history-${new Date().toISOString().slice(0, 10)}.csv`;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+        }
         function toggleNotifications() {
             const dropdown = document.getElementById('notifDropdown');
             const badge = document.getElementById('notifBadge');

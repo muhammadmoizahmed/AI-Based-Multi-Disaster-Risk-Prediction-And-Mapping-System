@@ -256,7 +256,12 @@ def model_info() -> dict:
     }
 
 
-def predict_event(event: dict, reference_events: Optional[pd.DataFrame] = None) -> dict:
+def predict_event(
+    event: dict,
+    reference_events: Optional[pd.DataFrame] = None,
+    user_id: Optional[int] = None,
+    store: bool = True,
+) -> dict:
     bundle = _load_bundle()
     payload = dict(event)
     payload.setdefault("province", "Unknown")
@@ -276,12 +281,14 @@ def predict_event(event: dict, reference_events: Optional[pd.DataFrame] = None) 
     probability_band = "high" if probability >= boundaries["high"] else "medium" if probability >= threshold else "low"
 
     try:
-        save_earthquake_prediction(
-            location=f"{payload['city']}, {payload['province']}",
-            risk_level=_risk_level(probability, boundaries),
-            probability=risk_score,
-            prediction_date=str(payload["date"]),
-        )
+        if store:
+            save_earthquake_prediction(
+                location=f"{payload['city']}, {payload['province']}",
+                risk_level=_risk_level(probability, boundaries),
+                probability=risk_score,
+                prediction_date=str(payload["date"]),
+                user_id=user_id,
+            )
     except Exception:
         logger.exception("Failed to store earthquake prediction")
 
@@ -351,7 +358,7 @@ def _scenario_event(
     return scenario.to_dict(), basis, reference, "national"
 
 
-def city_risk(city: str) -> dict:
+def city_risk(city: str, user_id: Optional[int] = None) -> dict:
     bundle = _load_bundle()
     reference = bundle["reference_events"].copy()
     reference["date"] = pd.to_datetime(reference["date"])
@@ -387,7 +394,7 @@ def city_risk(city: str) -> dict:
         "city": city_name,
         "date": (as_of + pd.Timedelta(days=1)).strftime("%Y-%m-%d"),
     }
-    prediction = predict_event(scenario_payload)
+    prediction = predict_event(scenario_payload, user_id=user_id)
 
     recent_events = []
     if scope != "national":
@@ -542,7 +549,7 @@ def _city_anchor(reference: pd.DataFrame, city_name: str, province_hint: Optiona
     return float(reference["latitude"].mean()), float(reference["longitude"].mean()), province_hint or "Unknown"
 
 
-def city_risk_live(city: str) -> dict:
+def city_risk_live(city: str, user_id: Optional[int] = None, store: bool = True) -> dict:
     """Predict current earthquake risk from nearby, recent USGS events.
 
     Only events within ``LIVE_RADIUS_KM`` and ``LIVE_WINDOW_DAYS`` drive the
@@ -569,7 +576,7 @@ def city_risk_live(city: str) -> dict:
         latitude, longitude, radius_km=LIVE_REGIONAL_RADIUS_KM, days=365
     )
     if not regional_events:
-        result = city_risk(city)
+        result = city_risk(city, user_id=user_id)
         result["data_source"] = "historical_dataset_fallback"
         result["live_source"] = {
             "available": False,
@@ -613,7 +620,7 @@ def city_risk_live(city: str) -> dict:
             "city": city_name,
             "date": str(scenario_row["date"]),
         }
-        prediction = predict_event(payload, reference_events=combined)
+        prediction = predict_event(payload, reference_events=combined, user_id=user_id, store=store)
         scenario_distance = float(
             haversine_km(latitude, longitude, scenario_row["latitude"], scenario_row["longitude"])
         )
@@ -660,6 +667,8 @@ def city_risk_live(city: str) -> dict:
                 "date": date.today().isoformat(),
             },
             reference_events=combined,
+            user_id=user_id,
+            store=store,
         )
         for factor in prediction.get("factors", []):
             if factor.get("key") == "magnitude":
@@ -709,11 +718,67 @@ def city_risk_live(city: str) -> dict:
     return prediction
 
 
-def city_risk_auto(city: str, live: bool = False) -> dict:
+def city_risk_auto(city: str, live: bool = False, user_id: Optional[int] = None) -> dict:
     """Dispatch to live or historical earthquake prediction, falling back safely."""
     if live:
-        return city_risk_live(city)
-    return city_risk(city)
+        return city_risk_live(city, user_id=user_id)
+    return city_risk(city, user_id=user_id)
+
+
+def risk_overview(cities: Optional[list] = None) -> dict:
+    """Live seismic risk for many cities at once, used by the map overview.
+
+    The USGS feed is fetched once and shared, so the per-city work is just the
+    trained model's prediction. Results are compact rows for map markers.
+    """
+    if cities is None:
+        try:
+            from utils.helpers import PAKISTAN_CITIES
+        except ImportError:  # pragma: no cover - package-style import
+            from backend.utils.helpers import PAKISTAN_CITIES
+        cities = [entry["name"] for entry in PAKISTAN_CITIES]
+
+    seen = set()
+    unique = []
+    for city in cities:
+        key = str(city).strip().lower()
+        if key and key not in seen:
+            seen.add(key)
+            unique.append(str(city).strip())
+
+    def _one(city: str):
+        try:
+            result = city_risk_live(city, store=False)
+        except Exception as exc:  # one broken city must not break the map
+            logger.warning("Live earthquake risk failed for %s: %s", city, exc)
+            return None
+        location = result.get("location") or {}
+        prediction = result.get("prediction") or {}
+        if location.get("latitude") is None or location.get("longitude") is None:
+            return None
+        return {
+            "city": location.get("city") or city,
+            "province": location.get("province"),
+            "latitude": float(location["latitude"]),
+            "longitude": float(location["longitude"]),
+            "probability": prediction.get("damage_probability"),
+            "risk_level": prediction.get("risk_level"),
+            "as_of": location.get("as_of"),
+            "data_source": result.get("data_source"),
+        }
+
+    from concurrent.futures import ThreadPoolExecutor
+
+    with ThreadPoolExecutor(max_workers=6) as executor:
+        rows = [row for row in executor.map(_one, unique) if row]
+    rows.sort(key=lambda row: float(row.get("probability") or 0.0), reverse=True)
+    return {
+        "success": True,
+        "scope": "national",
+        "data_source": "live_usgs",
+        "cities": rows,
+        "count": len(rows),
+    }
 
 
 def clear_live_city_cache() -> None:

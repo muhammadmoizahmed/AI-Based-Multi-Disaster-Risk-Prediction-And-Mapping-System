@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<script src="../js/zoom-lock.js"></script>
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
+    <title>Edit User - DisasterGuard Admin</title>
+    <link rel="stylesheet" href="../css/styles.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="../js/location.js"></script>
+    <script src="../js/api-config.js"></script>
+    <script src="../js/live-data.js"></script>
+    <script src="../js/main.js"></script>
+    <link rel="stylesheet" href="../css/theme.css">
+    <link rel="stylesheet" href="../css/responsive.css">
+    <meta name="theme-color" content="#0A4A9C">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="DisasterGuard">
+    <meta name="application-name" content="DisasterGuard">
+    <link rel="manifest" href="../manifest.webmanifest">
+    <link rel="apple-touch-icon" href="../assets/icons/apple-touch-icon.png">
+    <link rel="icon" type="image/png" sizes="32x32" href="../assets/icons/favicon-32.png">
+</head>
+
+<body>
+    <div class="bg-mesh"></div>
+    <div class="bg-grid"></div>
+
+    <nav class="navbar">
+        <div class="navbar-content">
+            <a href="../index.html" class="logo">
+                <img src="../assets/logo-mark.png" alt="" class="logo-mark" aria-hidden="true">
+                <span class="logo-word">Disaster<span class="logo-word-accent">Guard</span></span>
+                <span style="font-size: 0.6em; background: #72B995; padding: 0.25rem 0.5rem; border-radius: 4px; margin-left: 0.5rem; color: #fff !important; font-weight: 700; letter-spacing: 0.5px; -webkit-text-fill-color: #fff !important;">ADMIN</span>
+            </a>
+            <div style="display: flex; align-items: center; gap: 1.5rem;">
+                <a href="users.html" class="btn btn-secondary"><i class="fas fa-arrow-left"></i> Back to Users</a>
+                <div style="width: 40px; height: 40px; background: linear-gradient(135deg, var(--accent-tertiary), var(--accent-quaternary)); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 700;">AD</div>
+            </div>
+        </div>
+    </nav>
+
+    <aside class="sidebar">
+        <div class="sidebar-section">
+            <p class="sidebar-title">Overview</p>
+            <ul class="sidebar-menu">
+                <li><a href="dashboard.html"><i class="fas fa-tachometer-alt"></i> Dashboard</a></li>
+                <li><a href="users.html" class="active"><i class="fas fa-users"></i> User Management</a></li>
+                <li><a href="api-monitor.html"><i class="fas fa-network-wired"></i> API Monitor</a></li>
+            </ul>
+        </div>
+        <div class="sidebar-section">
+            <p class="sidebar-title">System</p>
+            <ul class="sidebar-menu">
+                <li><a href="models.html"><i class="fas fa-brain"></i> Model Management</a></li>
+                <li><a href="config.html"><i class="fas fa-cog"></i> Alert Config</a></li>
+                <li><a href="logs.html"><i class="fas fa-clipboard-list"></i> Audit Logs</a></li>
+            </ul>
+        </div>
+        <div class="sidebar-section">
+            <p class="sidebar-title">Account</p>
+            <ul class="sidebar-menu">
+                <li><a href="admin-settings.html"><i class="fas fa-user-shield"></i> Admin Settings</a></li>
+            </ul>
+        </div>
+        <div class="sidebar-section">
+            <p class="sidebar-title">Quick Actions</p>
+            <ul class="sidebar-menu">
+                <li><a href="../dashboard.html"><i class="fas fa-user"></i> User View</a></li>
+                <li><a href="#" onclick="logout()"><i class="fas fa-sign-out-alt"></i> Logout</a></li>
+            </ul>
+        </div>
+    </aside>
+
+    <main class="main-content" style="margin-top: 70px; margin-left: 280px; padding: 2rem;">
+        <div style="margin-bottom: 2rem;">
+            <h1 style="font-size: 2rem; font-weight: 800; margin-bottom: 0.5rem;">
+                <i class="fas fa-user-edit" style="color: var(--accent-primary); margin-right: 0.75rem;"></i>Edit User
+            </h1>
+            <p id="editUserSubtitle" style="color: var(--text-secondary);">Loading user details...</p>
+        </div>
+
+        <div id="editUserStatus" role="status" style="margin-bottom: 1rem; color: var(--text-secondary);"></div>
+
+        <div class="card-3d" style="padding: 2rem; max-width: 760px;">
+            <form id="editUserForm">
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem;">
+                    <div class="input-group">
+                        <label for="editName" style="display: block; margin-bottom: 0.5rem; color: var(--text-secondary); font-size: 0.9rem;">Full Name</label>
+                        <input id="editName" type="text" class="input-field" required style="width: 100%; padding: 0.75rem 1rem;">
+                    </div>
+                    <div class="input-group">
+                        <label for="editEmail" style="display: block; margin-bottom: 0.5rem; color: var(--text-secondary); font-size: 0.9rem;">Email</label>
+                        <input id="editEmail" type="email" class="input-field" required style="width: 100%; padding: 0.75rem 1rem;">
+                    </div>
+                    <div class="input-group">
+                        <label for="editPhone" style="display: block; margin-bottom: 0.5rem; color: var(--text-secondary); font-size: 0.9rem;">Phone</label>
+                        <input id="editPhone" type="tel" class="input-field" style="width: 100%; padding: 0.75rem 1rem;">
+                    </div>
+                    <div class="input-group">
+                        <label for="editLocation" style="display: block; margin-bottom: 0.5rem; color: var(--text-secondary); font-size: 0.9rem;">Location</label>
+                        <input id="editLocation" type="text" class="input-field" style="width: 100%; padding: 0.75rem 1rem;">
+                    </div>
+                    <div class="input-group">
+                        <label for="editRole" style="display: block; margin-bottom: 0.5rem; color: var(--text-secondary); font-size: 0.9rem;">Role</label>
+                        <select id="editRole" class="input-field" style="width: 100%; padding: 0.75rem 1rem;">
+                            <option value="user">User</option>
+                            <option value="moderator">Moderator</option>
+                            <option value="admin">Admin</option>
+                        </select>
+                    </div>
+                    <div class="input-group">
+                        <label for="editStatus" style="display: block; margin-bottom: 0.5rem; color: var(--text-secondary); font-size: 0.9rem;">Status</label>
+                        <select id="editStatus" class="input-field" style="width: 100%; padding: 0.75rem 1rem;">
+                            <option value="active">Active</option>
+                            <option value="pending">Pending</option>
+                            <option value="suspended">Suspended</option>
+                        </select>
+                    </div>
+                </div>
+                <div id="editMeta" style="margin-top: 1.5rem; color: var(--text-muted); font-size: 0.85rem;"></div>
+                <div style="display: flex; justify-content: space-between; gap: 1rem; margin-top: 2rem; flex-wrap: wrap;">
+                    <div style="display: flex; gap: 1rem; flex-wrap: wrap;">
+                        <button type="submit" class="btn btn-primary"><i class="fas fa-save"></i> Save Changes</button>
+                        <a href="users.html" class="btn btn-secondary">Cancel</a>
+                    </div>
+                    <button type="button" id="deleteUserBtn" class="btn btn-secondary" style="color: var(--risk-extreme);" onclick="deleteCurrentUser()">
+                        <i class="fas fa-trash"></i> Delete User
+                    </button>
+                </div>
+            </form>
+        </div>
+    </main>
+
+    <script>
+        let currentUser = null;
+        let currentUserId = null;
+
+        function setEditStatus(message, isError) {
+            const el = document.getElementById('editUserStatus');
+            if (!el) return;
+            el.textContent = message || '';
+            el.style.color = isError ? 'var(--risk-extreme)' : 'var(--risk-low)';
+        }
+
+        function renderEditUser(user) {
+            currentUser = user;
+            currentUserId = user.id;
+            document.getElementById('editUserSubtitle').textContent = `${user.email || 'User'} · ID ${user.id}`;
+            document.getElementById('editName').value = user.name || '';
+            document.getElementById('editEmail').value = user.email || '';
+            document.getElementById('editPhone').value = user.phone || '';
+            document.getElementById('editLocation').value = user.location || '';
+            document.getElementById('editRole').value = user.role || 'user';
+            document.getElementById('editStatus').value = user.status || 'active';
+            const joined = user.created_at ? new Date(user.created_at).toLocaleString() : '--';
+            const lastActive = user.last_active ? new Date(user.last_active).toLocaleString() : 'Never';
+            document.getElementById('editMeta').textContent =
+                `Provider: ${user.provider || 'local'} · Joined: ${joined} · Last active: ${lastActive} · 2FA: ${user.two_factor_enabled ? 'Enabled' : 'Disabled'}`;
+            const me = AuthManager.getUser();
+            if (me && me.email && user.email === me.email) {
+                document.getElementById('deleteUserBtn').style.display = 'none';
+            }
+        }
+
+        async function loadUser() {
+            currentUserId = new URLSearchParams(window.location.search).get('id');
+            if (!currentUserId) {
+                setEditStatus('No user ID provided in the URL.', true);
+                return;
+            }
+            try {
+                const data = await DGData.api(`/api/admin/users/${encodeURIComponent(currentUserId)}`);
+                if (!data.user) {
+                    throw new Error('User not found');
+                }
+                renderEditUser(data.user);
+            } catch (error) {
+                setEditStatus('Could not load user: ' + error.message, true);
+            }
+        }
+
+        async function deleteCurrentUser() {
+            if (!currentUser) return;
+            const label = currentUser.email || currentUser.name || `user #${currentUser.id}`;
+            if (!confirm(`Delete ${label}? This cannot be undone.`)) return;
+            try {
+                await DGData.api(`/api/admin/users/${Number(currentUser.id)}`, { method: 'DELETE' });
+                window.location.href = 'users.html';
+            } catch (error) {
+                setEditStatus('Could not delete user: ' + error.message, true);
+            }
+        }
+
+        function logout() {
+            if (confirm('Are you sure you want to logout?')) {
+                AuthManager.logout();
+            }
+        }
+
+        if (AuthManager.checkAdminAuth()) {
+            document.addEventListener('DOMContentLoaded', () => {
+                loadUser();
+                const form = document.getElementById('editUserForm');
+                form.addEventListener('submit', async (e) => {
+                    e.preventDefault();
+                    if (!currentUserId) return;
+                    const payload = {
+                        name: document.getElementById('editName').value.trim(),
+                        email: document.getElementById('editEmail').value.trim(),
+                        phone: document.getElementById('editPhone').value.trim(),
+                        location: document.getElementById('editLocation').value.trim(),
+                        role: document.getElementById('editRole').value,
+                        status: document.getElementById('editStatus').value
+                    };
+                    if (!payload.name || !payload.email) {
+                        setEditStatus('Name and email are required.', true);
+                        return;
+                    }
+                    try {
+                        await DGData.api(`/api/admin/users/${encodeURIComponent(currentUserId)}`, {
+                            method: 'PUT',
+                            body: JSON.stringify(payload)
+                        });
+                        setEditStatus('User updated successfully.', false);
+                        await loadUser();
+                    } catch (error) {
+                        setEditStatus('Could not update user: ' + error.message, true);
+                    }
+                });
+            });
+        }
+    </script>
+    <script src="../js/mobile-nav.js"></script>
+    <script src="../js/pwa.js"></script>
+    <script src="../js/ui.js"></script>
+</body>
+
+</html>

@@ -41,10 +41,11 @@ An AI-powered disaster prediction and early warning system specifically designed
 
 ### Planned Enhancements
 - ✅ **Earthquake ML Model**: RandomForest damage-risk classifier trained on `datasets/pakistan_earthquake_2020_2025.csv`, exposed through `/api/earthquake/*`, and documented in `docs/EARTHQUAKE_MODEL_DOCUMENTATION.md`.
-- ❌ **Other ML Models**: Flood, wildfire, heatwave, landslide, cyclone and tsunami datasets are prepared; training is planned for the next phase.
+- ✅ **Flood LSTM Model**: Trained Keras LSTM exposed through `/api/flood-lstm/*` and `/api/flood-lstm/predict`.
+- ❌ **Other ML Models**: Wildfire, heatwave, landslide, cyclone and tsunami datasets are prepared; training is planned for the next phase.
 - ❌ **Redis Caching**: In-memory cache only, no Redis integration
 - ❌ **WebSocket Updates**: No real-time WebSocket push notifications
-- ❌ **PostgreSQL by Default**: SQLite not fully set up (USE_SQLITE flag in db_config)
+- ✅ **PostgreSQL by Default**: Production uses PostgreSQL; SQLite is opt-in for local development via `USE_SQLITE=true`
 - ❌ **Mobile App**: No React Native or cross-platform app
 - ❌ **SMS Alerts**: No SMS integration for emergency alerts
 - ❌ **NDMA Integration**: No official NDMA data integration
@@ -119,7 +120,7 @@ fyp-master/
 │   │   └── security.py               # Security/hashing/JWT
 │   ├── add_test_users.py             # Add test users script
 │   ├── db_setup.sql                  # Database setup script
-│   ├── flood.py                      # Flood module
+│   ├── flood.py                      # Deprecated placeholder (see services/flood_lstm_service.py)
 │   ├── init_db.py                    # Database initialization
 │   ├── main.py                       # FastAPI application entry point
 │   ├── requirements.txt              # Python dependencies
@@ -393,8 +394,9 @@ fyp-master/
 
 ### Database Configuration
 - File: `database/db_config.py`
-- Default: **PostgreSQL** (USE_SQLITE = False)
-- SQLite option available (set USE_SQLITE = True)
+- Default: **PostgreSQL** (`USE_SQLITE=false` in `.env`) — production backend
+- SQLite available for local dev only (set `USE_SQLITE=true`; file at `backend/disasterguard.db`)
+- All required tables (`users`, `alerts`, `predictions`, `flood_lstm_predictions`) are created automatically on startup via `initialize_database()`
 
 ### User Table Schema
 | Column | Type | Description |
@@ -460,7 +462,8 @@ github_client_secret=YOUR_GITHUB_CLIENT_SECRET
 # Security
 SECRET_KEY=your-strong-secret-key-here-change-in-production
 
-# Database (PostgreSQL)
+# Database (PostgreSQL by default; set USE_SQLITE=true for local SQLite)
+USE_SQLITE=false
 DB_HOST=localhost
 DB_PORT=5432
 DB_NAME=disasterguard
@@ -474,10 +477,9 @@ cd backend
 pip install -r requirements.txt
 ```
 
-### 3. Database Setup (PostgreSQL)
-1. Create a PostgreSQL database named `disasterguard`
-2. Run `db_setup.sql` to create tables
-3. (Optional) Run `init_db.py` or `add_test_users.py` to add test data
+### 3. Database Setup
+- **PostgreSQL (default/production):** keep `USE_SQLITE=false`, make sure the server is running, and create a database named `disasterguard`. Tables are created automatically on startup; `python init_db.py` seeds the default admin if missing.
+- **SQLite (local dev only):** set `USE_SQLITE=true`; no setup needed.
 
 ---
 
@@ -521,10 +523,10 @@ The earthquake branch is trained and integrated.
 
 - **Dataset**: 643 events (2020–2025), 30 damaging events (4.67%)
 - **Model**: RandomForest, `context` feature set (26 features)
-- **Training**: 557 model fits (feature-set comparison, tuning, repeated CV, temporal CV, holdout, final refit)
+- **Training**: 221 model fits (feature-set comparison, tuning, repeated CV, temporal CV, holdout; no all-data refit)
 - **Holdout metrics**: precision 1.000, recall 1.000, F1 1.000, PR-AUC 1.000
 - **Repeated CV**: PR-AUC 0.984 ± 0.025, precision 0.892, recall 0.933, F1 0.908
-- **Deployment threshold**: 0.22 (F2/safety), F1-optimal threshold 0.22
+- **Deployment threshold**: 0.19 (F2/safety), F1-optimal threshold 0.19
 - **Notebook**: `backend/ml/notebooks/earthquake_risk_training.ipynb`
 - **Full documentation**: [`docs/EARTHQUAKE_MODEL_DOCUMENTATION.md`](docs/EARTHQUAKE_MODEL_DOCUMENTATION.md)
 
@@ -552,13 +554,14 @@ List of features that are planned or partially implemented:
 | Feature | Status | Notes |
 |---------|--------|-------|
 | **Earthquake ML Model** | ✅ Implemented | RandomForest pipeline, artifacts, API and frontend integration |
-| **Other Disaster ML Models** | ⚠️ Partially Implemented | Datasets exist in `datasets/`; flood, wildfire, heatwave, landslide, cyclone and tsunami models are not trained yet |
+| **Flood LSTM Model** | ✅ Implemented | Trained Keras LSTM, REST API, persistence and frontend integration |
+| **Other Disaster ML Models** | ⚠️ Partially Implemented | Datasets exist in `datasets/`; wildfire, heatwave, landslide, cyclone and tsunami models are not trained yet |
 | **Redis Caching** | ❌ Not Implemented | In-memory dict cache only; no Redis |
 | **WebSocket Real-Time Updates** | ❌ Not Implemented | No real-time push notifications |
 | **SMS Alerts** | ❌ Not Implemented | No SMS integration (Twilio, etc.) |
 | **NDMA Integration** | ❌ Not Implemented | No official Pakistani disaster management data |
 | **Mobile Application** | ❌ Not Implemented | No React Native/Flutter app |
-| **PostgreSQL Default Setup** | ⚠️ Partial | SQLite code exists, but USE_SQLITE is False by default; tables not auto-created |
+| **PostgreSQL Default Setup** | ✅ Ready | PostgreSQL is the default; tables are auto-created on startup and `init_db.py` seeds the admin |
 | **API Monitoring Dashboard** | ⚠️ Static Page | HTML page exists, but no live stats |
 | **Risk Heatmap** | ⚠️ Static Page | HTML page exists, but no interactive Leaflet map |
 

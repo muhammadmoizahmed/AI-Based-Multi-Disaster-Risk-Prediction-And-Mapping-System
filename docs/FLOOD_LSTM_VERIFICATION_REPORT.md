@@ -44,7 +44,7 @@ These match `evaluation_metrics.json`.
 - Only the LSTM Flood module is present.
 
 ## 8. Test Results
-- Project test suite: 12 passed, 4 warnings.
+- Project test suite: 37 passed (16 earthquake + 21 flood LSTM tests).
 
 ## 9. Earthquake Module
 - Earthquake module and artifacts were not modified.

@@ -509,7 +509,7 @@ Coverage includes:
 - Model-info fields.
 - Health and readiness.
 
-Latest reported result: 12 Earthquake tests passed; 19 total project tests passed.
+Latest reported result: 16 Earthquake tests passed; 37 total project tests passed (16 earthquake + 21 flood LSTM).
 
 ---
 

@@ -4,8 +4,9 @@
 <head>
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <title>Heatmap - DisasterGuard</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<script src="../js/zoom-lock.js"></script>
+    <title>Risk Map - DisasterGuard</title>
     <link rel="stylesheet" href="../css/styles.css">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
         rel="stylesheet">
@@ -78,7 +79,7 @@
                         Earthquake</a></li>
                 <li><a href="wildfire.html"><i class="fas fa-fire" style="color: var(--accent-tertiary);"></i>
                         Wildfire</a></li>
-                <li><a href="heatmap.html" class="active"><i class="fas fa-map-marked-alt"></i> Heatmap</a></li>
+                <li><a href="heatmap.html" class="active"><i class="fas fa-map-marked-alt"></i> Risk Map</a></li>
                 <li><a href="weather.html"><i class="fas fa-cloud-sun" style="color: #E9BD69;"></i> Weather</a></li>
                 <li><a href="forecast.html"><i class="fas fa-calendar-alt" style="color: var(--accent-primary);"></i> Weather Forecast</a></li>
             </ul>
@@ -100,10 +101,10 @@
         </div>
     </aside>
     <main class="main-content" style="margin-top: 70px; margin-left: 280px; padding: 2rem;">
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; position: relative; z-index: 50;">
             <div>
                 <h1 style="font-size: 2rem; font-weight: 800; margin-bottom: 0.5rem;"><i class="fas fa-map-marked-alt"
-                        style="color: var(--accent-primary); margin-right: 0.75rem;"></i>Interactive Heatmap</h1>
+                        style="color: var(--accent-primary); margin-right: 0.75rem;"></i>Interactive Risk Map</h1>
                 <p style="color: var(--text-secondary);">View disaster risk zones across Pakistan</p>
             </div>
             <div style="display: flex; gap: 1rem; position: relative;">
@@ -127,21 +128,22 @@
             </div>
         </div>
         <div class="card-3d" style="padding: 1rem;">
+            <div id="riskMapStatus" role="status" style="color: var(--text-secondary); font-size: 0.9rem; margin-bottom: 0.75rem;">Loading live risk data...</div>
             <div id="riskMap" style="height: 600px; border-radius: var(--radius-md);"></div>
             <div
                 style="display: flex; gap: 2rem; padding: 1rem; justify-content: center; background: var(--bg-tertiary); border-radius: var(--radius-md); margin-top: 1rem;">
                 <div style="display: flex; align-items: center; gap: 0.5rem;"><span
                         style="width: 16px; height: 16px; background: var(--risk-low); border-radius: 50%;"></span><span>Low
-                        (0-0.3)</span></div>
+                        (0-0.25)</span></div>
                 <div style="display: flex; align-items: center; gap: 0.5rem;"><span
                         style="width: 16px; height: 16px; background: var(--risk-moderate); border-radius: 50%;"></span><span>Moderate
-                        (0.3-0.6)</span></div>
+                        (0.25-0.5)</span></div>
                 <div style="display: flex; align-items: center; gap: 0.5rem;"><span
                         style="width: 16px; height: 16px; background: var(--risk-high); border-radius: 50%;"></span><span>High
-                        (0.6-0.8)</span></div>
+                        (0.5-0.75)</span></div>
                 <div style="display: flex; align-items: center; gap: 0.5rem;"><span
                         style="width: 16px; height: 16px; background: var(--risk-extreme); border-radius: 50%;"></span><span>Extreme
-                        (0.8+)</span></div>
+                        (0.75+)</span></div>
             </div>
         </div>
     </main>
@@ -161,7 +163,9 @@
     </div>
 
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="../js/live-data.js"></script>
     <script src="../js/main.js"></script>
+    <script src="../js/risk-map.js"></script>
     <script>
         document.addEventListener('DOMContentLoaded', () => {
             if (!AuthManager.requireAuth()) {
@@ -169,6 +173,7 @@
             }
             AuthManager.loadUserName();
         });
+
         const map = L.map('riskMap').setView([30.3753, 69.3451], 6);
         L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}', {
             attribution: 'Tiles &copy; Esri &mdash; Esri, DeLorme, NAVTEQ',
@@ -176,135 +181,229 @@
             maxZoom: 19
         }).addTo(map);
 
-        const cities = [
-            // Major Cities
-            { name: 'Karachi', lat: 24.8607, lng: 67.0011, flood: 0.73, quake: 0.25, fire: 0.15 },
-            { name: 'Lahore', lat: 31.5497, lng: 74.3436, flood: 0.52, quake: 0.35, fire: 0.28 },
-            { name: 'Islamabad', lat: 33.6844, lng: 73.0479, flood: 0.35, quake: 0.45, fire: 0.12 },
-            { name: 'Peshawar', lat: 34.0151, lng: 71.5249, flood: 0.28, quake: 0.62, fire: 0.18 },
-            { name: 'Quetta', lat: 30.1798, lng: 66.9750, flood: 0.15, quake: 0.55, fire: 0.22 },
-            { name: 'Multan', lat: 30.1979, lng: 71.4725, flood: 0.48, quake: 0.20, fire: 0.35 },
-            { name: 'Faisalabad', lat: 31.4180, lng: 73.0791, flood: 0.42, quake: 0.18, fire: 0.40 },
-            { name: 'Rawalpindi', lat: 33.5984, lng: 73.0441, flood: 0.38, quake: 0.48, fire: 0.14 },
-            { name: 'Hyderabad', lat: 25.3960, lng: 68.3578, flood: 0.65, quake: 0.22, fire: 0.20 },
-            { name: 'Sialkot', lat: 32.5000, lng: 74.3333, flood: 0.45, quake: 0.30, fire: 0.25 },
-            { name: 'Gujranwala', lat: 32.1617, lng: 74.1945, flood: 0.40, quake: 0.25, fire: 0.30 },
-            { name: 'Abbottabad', lat: 34.1596, lng: 73.2207, flood: 0.32, quake: 0.58, fire: 0.45 },
-            // More Sindh Cities
-            { name: 'Sukkur', lat: 27.7135, lng: 68.8390, flood: 0.55, quake: 0.20, fire: 0.25 },
-            { name: 'Larkana', lat: 27.5617, lng: 68.2138, flood: 0.60, quake: 0.18, fire: 0.22 },
-            { name: 'Nawabshah', lat: 26.2443, lng: 68.4104, flood: 0.58, quake: 0.20, fire: 0.20 },
-            { name: 'Mirpur Khas', lat: 25.5259, lng: 69.0139, flood: 0.52, quake: 0.22, fire: 0.24 },
-            { name: 'Jacobabad', lat: 28.2810, lng: 68.4388, flood: 0.45, quake: 0.15, fire: 0.30 },
-            { name: 'Shikarpur', lat: 27.9577, lng: 68.6400, flood: 0.48, quake: 0.18, fire: 0.28 },
-            { name: 'Dadu', lat: 26.7323, lng: 67.7768, flood: 0.62, quake: 0.20, fire: 0.18 },
-            { name: 'Thatta', lat: 24.7460, lng: 67.9245, flood: 0.70, quake: 0.18, fire: 0.15 },
-            { name: 'Badin', lat: 24.6567, lng: 68.8383, flood: 0.68, quake: 0.18, fire: 0.16 },
-            { name: 'Khairpur', lat: 27.5296, lng: 68.7617, flood: 0.50, quake: 0.18, fire: 0.24 },
-            // More Punjab Cities
-            { name: 'Sargodha', lat: 32.0836, lng: 72.6711, flood: 0.35, quake: 0.28, fire: 0.32 },
-            { name: 'Bahawalpur', lat: 29.3544, lng: 71.6911, flood: 0.32, quake: 0.20, fire: 0.35 },
-            { name: 'Sheikhupura', lat: 31.7131, lng: 73.9783, flood: 0.48, quake: 0.25, fire: 0.28 },
-            { name: 'Rahim Yar Khan', lat: 28.4202, lng: 70.2951, flood: 0.30, quake: 0.18, fire: 0.38 },
-            { name: 'Jhang', lat: 31.2681, lng: 72.3186, flood: 0.45, quake: 0.22, fire: 0.30 },
-            { name: 'Kasur', lat: 31.1164, lng: 74.4467, flood: 0.50, quake: 0.25, fire: 0.25 },
-            { name: 'Okara', lat: 30.8081, lng: 73.4458, flood: 0.42, quake: 0.22, fire: 0.28 },
-            { name: 'Murree', lat: 33.9070, lng: 73.3930, flood: 0.25, quake: 0.48, fire: 0.20 },
-            { name: 'Mardan', lat: 34.1983, lng: 72.0402, flood: 0.28, quake: 0.55, fire: 0.18 },
-            // More KPK Cities
-            { name: 'Swat', lat: 35.2227, lng: 72.4258, flood: 0.35, quake: 0.52, fire: 0.15 },
-            { name: 'Kohat', lat: 33.5889, lng: 71.4423, flood: 0.30, quake: 0.58, fire: 0.20 },
-            { name: 'Bannu', lat: 32.9861, lng: 70.6048, flood: 0.32, quake: 0.48, fire: 0.28 },
-            { name: 'Charsadda', lat: 34.1469, lng: 71.7246, flood: 0.35, quake: 0.55, fire: 0.18 },
-            { name: 'Nowshera', lat: 34.0150, lng: 71.9750, flood: 0.38, quake: 0.52, fire: 0.20 },
-            { name: 'Mansehra', lat: 34.3306, lng: 73.2004, flood: 0.42, quake: 0.60, fire: 0.15 },
-            { name: 'Swabi', lat: 34.1200, lng: 72.4650, flood: 0.32, quake: 0.50, fire: 0.22 },
-            // More Balochistan Cities
-            { name: 'Khuzdar', lat: 27.7384, lng: 66.6344, flood: 0.15, quake: 0.48, fire: 0.25 },
-            { name: 'Turbat', lat: 26.0036, lng: 63.0479, flood: 0.12, quake: 0.40, fire: 0.30 },
-            { name: 'Chaman', lat: 30.9176, lng: 66.4512, flood: 0.20, quake: 0.52, fire: 0.20 },
-            { name: 'Gwadar', lat: 25.1264, lng: 62.3226, flood: 0.10, quake: 0.35, fire: 0.20 },
-            { name: 'Sibi', lat: 29.5436, lng: 67.8733, flood: 0.28, quake: 0.42, fire: 0.32 },
-            { name: 'Zhob', lat: 31.3419, lng: 69.4486, flood: 0.22, quake: 0.45, fire: 0.28 },
-            // Gilgit-Baltistan
-            { name: 'Gilgit', lat: 35.9208, lng: 74.3086, flood: 0.30, quake: 0.68, fire: 0.10 },
-            { name: 'Skardu', lat: 35.2961, lng: 75.6340, flood: 0.25, quake: 0.72, fire: 0.08 },
-            { name: 'Chilas', lat: 35.4122, lng: 74.1045, flood: 0.35, quake: 0.65, fire: 0.12 },
-            // AJK Cities
-            { name: 'Muzaffarabad', lat: 34.3598, lng: 73.4710, flood: 0.40, quake: 0.75, fire: 0.15 },
-            { name: 'Mirpur', lat: 33.1489, lng: 73.7516, flood: 0.35, quake: 0.70, fire: 0.18 },
-            { name: 'Kotli', lat: 33.5188, lng: 73.9022, flood: 0.32, quake: 0.68, fire: 0.20 }
-        ];
-
-        const colors = {
-            low: '#72B995',
-            moderate: '#E9BD69',
-            high: '#E69A70',
-            extreme: '#D98282'
-        };
-
-        function getRiskColor(score) {
-            if (score < 0.3) return colors.low;
-            if (score < 0.6) return colors.moderate;
-            if (score < 0.8) return colors.high;
-            return colors.extreme;
-        }
-
-        function getOverallRisk(city) {
-            return Math.max(city.flood, city.quake, city.fire);
-        }
-
+        let cities = [];
+        let cityMarkers = {};
         let currentLayer = 'all';
-        const markers = [];
+        let eventsLayer = null;
+        let lastUpdated = null;
+        let refreshTimer = null;
 
-        function renderMarkers() {
-            markers.forEach(m => map.removeLayer(m));
-            markers.length = 0;
+        function setRiskMapStatus(message) {
+            const el = document.getElementById('riskMapStatus');
+            if (el) el.textContent = message || '';
+        }
 
-            cities.forEach(city => {
-                let risk = getOverallRisk(city);
-                let type = 'Mixed';
+        function overallRisk(entry) {
+            const values = [];
+            if (typeof entry.flood === 'number') values.push(entry.flood);
+            if (typeof entry.quake === 'number') values.push(entry.quake);
+            return values.length ? Math.max.apply(null, values) : null;
+        }
 
-                if (currentLayer === 'flood') { risk = city.flood; type = 'Flood'; }
-                else if (currentLayer === 'earthquake') { risk = city.quake; type = 'Earthquake'; }
-                else if (currentLayer === 'wildfire') { risk = city.fire; type = 'Wildfire'; }
+        function layerRisk(entry) {
+            if (currentLayer === 'flood') return typeof entry.flood === 'number' ? entry.flood : null;
+            if (currentLayer === 'earthquake') return typeof entry.quake === 'number' ? entry.quake : null;
+            return overallRisk(entry);
+        }
 
-                const marker = L.circleMarker([city.lat, city.lng], {
-                    radius: 12 + (risk * 15),
-                    fillColor: getRiskColor(risk),
-                    color: '#fff',
-                    weight: 2,
-                    fillOpacity: 0.7
-                }).addTo(map);
+        function overallLevel(entry) {
+            const floodLevel = entry.floodLevel || (typeof entry.flood === 'number' ? DGRiskMap.levelFor(entry.flood) : null);
+            const quakeLevel = entry.quakeLevel || (typeof entry.quake === 'number' ? DGRiskMap.levelFor(entry.quake) : null);
+            return DGRiskMap.worseLevel(floodLevel, quakeLevel);
+        }
 
-                marker.bindPopup(`<b>${city.name}</b><br>${type} Risk: ${risk.toFixed(2)}<br>Overall: ${getOverallRisk(city).toFixed(2)}`);
-                markers.push(marker);
+        function layerLevel(entry) {
+            if (currentLayer === 'flood') {
+                return entry.floodLevel || (typeof entry.flood === 'number' ? DGRiskMap.levelFor(entry.flood) : null);
+            }
+            if (currentLayer === 'earthquake') {
+                return entry.quakeLevel || (typeof entry.quake === 'number' ? DGRiskMap.levelFor(entry.quake) : null);
+            }
+            return overallLevel(entry);
+        }
+
+        function popupHtml(entry) {
+            const esc = DGData.escapeHtml;
+            const parts = [];
+            if (typeof entry.flood === 'number') {
+                parts.push('Flood risk: ' + (entry.flood * 100).toFixed(1) + '%' +
+                    (entry.floodLevel ? ' (' + entry.floodLevel + ')' : ''));
+                const liveBits = [];
+                if (typeof entry.liveRain === 'number') liveBits.push('live rain ' + entry.liveRain.toFixed(1) + ' mm');
+                if (typeof entry.forecastRain === 'number') liveBits.push('24h forecast ' + entry.forecastRain.toFixed(1) + ' mm');
+                if (typeof entry.liveRiver === 'number') liveBits.push('est. river ' + entry.liveRiver.toFixed(1) + ' m');
+                if (liveBits.length) parts.push('<small>' + liveBits.join(' &middot; ') + '</small>');
+            }
+            if (typeof entry.quake === 'number') {
+                parts.push('Earthquake risk: ' + (entry.quake * 100).toFixed(1) + '%' +
+                    (entry.quakeLevel ? ' (' + entry.quakeLevel + ')' : ''));
+            }
+            const level = overallLevel(entry) || 'no data';
+            return '<b>' + esc(entry.name) + '</b><br>' + parts.join('<br>') +
+                '<br><small>Overall: ' + level + ' &middot; flood: live OpenWeather data, earthquake live USGS</small>';
+        }
+
+        function clearCityMarkers() {
+            Object.keys(cityMarkers).forEach(name => {
+                const layer = cityMarkers[name].layer;
+                if (map.hasLayer(layer)) map.removeLayer(layer);
+            });
+            cityMarkers = {};
+        }
+
+        function renderCityMarkers() {
+            Object.keys(cityMarkers).forEach(name => {
+                const marker = cityMarkers[name];
+                const level = layerLevel(marker.entry);
+                const risk = layerRisk(marker.entry);
+                const hidden = level === null || risk === null || currentLayer === 'wildfire' || currentLayer === 'quake-events';
+                if (hidden) {
+                    if (map.hasLayer(marker.layer)) map.removeLayer(marker.layer);
+                    return;
+                }
+                marker.layer.setStyle({
+                    radius: 9 + (risk * 14),
+                    fillColor: DGRiskMap.colorForLevel(level)
+                });
+                marker.layer.setPopupContent(popupHtml(marker.entry));
+                if (!map.hasLayer(marker.layer)) marker.layer.addTo(map);
             });
         }
 
-        renderMarkers();
+        function updateCity(city, result) {
+            let marker = cityMarkers[city.name];
+            if (!marker) {
+                const layer = L.circleMarker([city.lat, city.lng], {
+                    radius: 9,
+                    fillColor: '#8A97A8',
+                    color: '#fff',
+                    weight: 2,
+                    fillOpacity: 0.8
+                });
+                layer.bindPopup('<b>' + DGData.escapeHtml(city.name) + '</b>');
+                marker = { layer: layer, entry: { name: city.name, flood: null, quake: null, floodLevel: null, quakeLevel: null, liveRain: null, forecastRain: null, liveRiver: null } };
+                cityMarkers[city.name] = marker;
+            }
+            marker.entry.flood = result.flood;
+            marker.entry.quake = result.quake;
+            marker.entry.floodLevel = result.floodLevel;
+            marker.entry.quakeLevel = result.quakeLevel;
+            marker.entry.liveRain = result.liveRain;
+            marker.entry.forecastRain = result.forecastRain;
+            marker.entry.liveRiver = result.liveRiver;
+            renderCityMarkers();
+        }
+
+        async function loadLiveEvents() {
+            if (eventsLayer) {
+                map.removeLayer(eventsLayer);
+                eventsLayer = null;
+            }
+            try {
+                const data = await DGRiskMap.fetchJson('/api/earthquake/usgs-events?limit=50&minmagnitude=4');
+                eventsLayer = L.layerGroup();
+                (data.events || []).forEach(event => {
+                    if (typeof event.latitude !== 'number' || typeof event.longitude !== 'number') return;
+                    const magnitude = Number(event.magnitude || 0);
+                    const color = magnitude >= 6 ? DGRiskMap.colors.extreme
+                        : magnitude >= 5 ? DGRiskMap.colors.high
+                        : DGRiskMap.colors.moderate;
+                    L.circleMarker([event.latitude, event.longitude], {
+                        radius: 4 + magnitude * 2,
+                        fillColor: color,
+                        color: '#fff',
+                        weight: 1,
+                        fillOpacity: 0.8
+                    }).bindPopup(
+                        '<b>M' + magnitude.toFixed(1) + '</b><br>' +
+                        DGData.escapeHtml(event.place || 'Unknown location') +
+                        '<br><small>' + new Date(event.time).toLocaleString() + '</small>'
+                    ).addTo(eventsLayer);
+                });
+                if (currentLayer === 'quake-events') eventsLayer.addTo(map);
+            } catch (error) {
+                console.warn('Live earthquake events unavailable', error);
+            }
+        }
+
+        async function loadLiveRisk() {
+            setRiskMapStatus('Loading live risk data...');
+            clearCityMarkers();
+            await DGRiskMap.loadLiveRisk(cities, {
+                concurrency: 4,
+                onUpdate: (city, result, count, total) => {
+                    updateCity(city, result);
+                    setRiskMapStatus('Updating live risk: ' + count + '/' + total + ' cities...');
+                }
+            });
+            lastUpdated = new Date();
+            renderCityMarkers();
+            setRiskMapStatus('Live risk updated for ' + cities.length + ' cities at ' + lastUpdated.toLocaleTimeString() + '. Flood: live OpenWeather data; earthquake: live USGS.');
+        }
 
         function changeLayer(type) {
             currentLayer = type;
-            renderMarkers();
+            if (type === 'wildfire') {
+                setRiskMapStatus('Wildfire risk is not available in this deployment.');
+            } else if (type === 'quake-events') {
+                setRiskMapStatus('Showing recent live earthquake events from USGS.');
+            } else if (lastUpdated) {
+                const label = type === 'all' ? 'all risks' : type === 'flood' ? 'flood risk' : type === 'earthquake' ? 'earthquake risk' : type + ' risk';
+                setRiskMapStatus('Showing ' + label + ' \u00b7 updated ' + lastUpdated.toLocaleTimeString());
+            }
+            renderCityMarkers();
+            if (eventsLayer) {
+                if (type === 'quake-events' && !map.hasLayer(eventsLayer)) eventsLayer.addTo(map);
+                if (type !== 'quake-events' && map.hasLayer(eventsLayer)) map.removeLayer(eventsLayer);
+            }
+            const searchInput = document.getElementById('citySearch');
+            if (searchInput) searchInput.disabled = (type === 'quake-events' || type === 'wildfire');
         }
 
-        function refreshMap() {
-            alert('Map data refreshed!');
+        async function refreshMap() {
+            await Promise.all([loadLiveRisk(), loadLiveEvents()]);
         }
+
+        (async function initRiskMap() {
+            try {
+                cities = await DGRiskMap.loadProjectCities();
+            } catch (error) {
+                setRiskMapStatus('Could not load the project city list.');
+                return;
+            }
+            await refreshMap();
+            refreshTimer = setInterval(function () {
+                if (document.visibilityState === 'visible') {
+                    refreshMap();
+                }
+            }, 5 * 60 * 1000);
+        })();
 
         // City Search with Map Focus
         const citySearch = document.getElementById('citySearch');
         const cityDropdown = document.getElementById('cityDropdown');
 
+        function cityMatches(city, value) {
+            return city.name.toLowerCase().includes(value);
+        }
+
+        function renderDropdown(list) {
+            const esc = DGData.escapeHtml;
+            cityDropdown.innerHTML = list.map(city => {
+                const lat = Number(city.lat);
+                const lng = Number(city.lng);
+                return `<div class="city-option" style="padding: 0.75rem 1rem; cursor: pointer; border-bottom: 1px solid rgba(14, 59, 110, 0.07);" data-name="${esc(city.name)}" data-lat="${lat}" data-lng="${lng}">${esc(city.name)}</div>`;
+            }).join('');
+            cityDropdown.querySelectorAll('.city-option').forEach(el => {
+                el.addEventListener('click', () => focusCity(el.dataset.name, Number(el.dataset.lat), Number(el.dataset.lng)));
+            });
+        }
+
         citySearch.addEventListener('input', function () {
             const value = this.value.toLowerCase();
-            const filtered = cities.filter(c => c.name.toLowerCase().includes(value));
-
+            const filtered = cities.filter(c => cityMatches(c, value));
             if (filtered.length > 0 && value.length > 0) {
-                cityDropdown.innerHTML = filtered.map(city =>
-                    `<div class="city-option" style="padding: 0.75rem 1rem; cursor: pointer; border-bottom: 1px solid rgba(14, 59, 110, 0.07);" onmouseover="this.style.background='rgba(15, 107, 192, 0.12)'" onmouseout="this.style.background='transparent'" onclick="focusCity('${city.name}', ${city.lat}, ${city.lng})">${city.name}</div>`
-                ).join('');
+                renderDropdown(filtered.slice(0, 20));
                 cityDropdown.style.display = 'block';
             } else {
                 cityDropdown.style.display = 'none';
@@ -312,10 +411,8 @@
         });
 
         citySearch.addEventListener('focus', function () {
-            if (this.value === '') {
-                cityDropdown.innerHTML = cities.slice(0, 8).map(city =>
-                    `<div class="city-option" style="padding: 0.75rem 1rem; cursor: pointer; border-bottom: 1px solid rgba(14, 59, 110, 0.07);" onmouseover="this.style.background='rgba(15, 107, 192, 0.12)'" onmouseout="this.style.background='transparent'" onclick="focusCity('${city.name}', ${city.lat}, ${city.lng})">${city.name}</div>`
-                ).join('');
+            if (this.value === '' && cities.length) {
+                renderDropdown(cities.slice(0, 8));
                 cityDropdown.style.display = 'block';
             }
         });
@@ -329,29 +426,20 @@
         function focusCity(name, lat, lng) {
             citySearch.value = name;
             cityDropdown.style.display = 'none';
+            if (window.DisasterLocation && DisasterLocation.setChatCity) {
+                DisasterLocation.setChatCity(name);
+            }
+            if (isNaN(lat) || isNaN(lng)) return;
             map.setView([lat, lng], 10);
-            // Open popup for the city
-            markers.forEach(m => {
-                const markerLatLng = m.getLatLng();
-                if (Math.abs(markerLatLng.lat - lat) < 0.01 && Math.abs(markerLatLng.lng - lng) < 0.01) {
-                    m.openPopup();
-                }
-            });
-        }
-
-        function toggleNotifications() {
-            const dropdown = document.getElementById('notifDropdown');
-            const badge = document.getElementById('notifBadge');
-            if (dropdown.style.display === 'none' || dropdown.style.display === '') {
-                dropdown.style.display = 'block';
-                badge.style.display = 'none';
-            } else {
-                dropdown.style.display = 'none';
+            const marker = cityMarkers[name];
+            if (marker && map.hasLayer(marker.layer)) {
+                marker.layer.openPopup();
             }
         }
 
         function toggleUserMenu() {
             const dropdown = document.getElementById('userDropdown');
+            if (!dropdown) return;
             dropdown.style.display = dropdown.style.display === 'none' ? 'block' : 'none';
         }
 
@@ -370,6 +458,7 @@
             }
         }
     </script>
+
     <script src="../js/mobile-nav.js"></script>
     <script src="../js/pwa.js"></script>
     <script src="../js/ui.js"></script>

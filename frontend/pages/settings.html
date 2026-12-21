@@ -4,7 +4,8 @@
 <head>
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<script src="../js/zoom-lock.js"></script>
     <title>Settings - DisasterGuard</title>
     <link rel="stylesheet" href="../css/styles.css">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
@@ -77,7 +78,7 @@
                         Earthquake</a></li>
                 <li><a href="wildfire.html"><i class="fas fa-fire" style="color: var(--accent-tertiary);"></i>
                         Wildfire</a></li>
-                <li><a href="heatmap.html"><i class="fas fa-map-marked-alt"></i> Heatmap</a></li>
+                <li><a href="heatmap.html"><i class="fas fa-map-marked-alt"></i> Risk Map</a></li>
                 <li><a href="weather.html"><i class="fas fa-cloud-sun" style="color: #E9BD69;"></i> Weather</a></li>
                 <li><a href="forecast.html"><i class="fas fa-calendar-alt" style="color: var(--accent-primary);"></i> Weather Forecast</a></li>
             </ul>
@@ -115,19 +116,19 @@
                         style="color: var(--accent-primary); margin-right: 0.5rem;"></i>Notification Preferences</h3>
                 <div style="display: flex; flex-direction: column; gap: 1rem;">
                     <label style="display: flex; align-items: center; gap: 1rem; cursor: pointer;">
-                        <input type="checkbox" checked style="width: 20px; height: 20px;">
+                        <input id="prefEmail" type="checkbox" checked style="width: 20px; height: 20px;">
                         <span>Email Alerts</span>
                     </label>
                     <label style="display: flex; align-items: center; gap: 1rem; cursor: pointer;">
-                        <input type="checkbox" checked style="width: 20px; height: 20px;">
+                        <input id="prefPush" type="checkbox" checked style="width: 20px; height: 20px;">
                         <span>Push Notifications</span>
                     </label>
                     <label style="display: flex; align-items: center; gap: 1rem; cursor: pointer;">
-                        <input type="checkbox" style="width: 20px; height: 20px;">
+                        <input id="prefSms" type="checkbox" style="width: 20px; height: 20px;">
                         <span>SMS Alerts</span>
                     </label>
                     <label style="display: flex; align-items: center; gap: 1rem; cursor: pointer;">
-                        <input type="checkbox" checked style="width: 20px; height: 20px;">
+                        <input id="prefCritical" type="checkbox" checked style="width: 20px; height: 20px;">
                         <span>Critical Alerts Only</span>
                     </label>
                 </div>
@@ -160,23 +161,11 @@
             </div>
         </div>
     </main>
-    <div id="defaultLocationModal" style="display:none; position:fixed; inset:0; background:rgba(14, 59, 110, 0.18); z-index:2000; align-items:center; justify-content:center;">
-        <div style="background:var(--bg-card); padding:1.5rem; border-radius:12px; max-width:360px; width:90%;">
-            <h4 style="margin-bottom:0.75rem;">Default location already set</h4>
-            <p id="defaultModalText" style="margin-bottom:1rem; color:var(--text-muted);"></p>
-            <div style="display:flex; flex-direction:column; gap:0.5rem;">
-                <button class="btn btn-primary" style="width:100%;" onclick="resolveDefaultModal('change')">Change default</button>
-                <button class="btn btn-secondary" style="width:100%;" onclick="resolveDefaultModal('without')">Save without default</button>
-                <button class="btn btn-secondary" style="width:100%;" onclick="resolveDefaultModal('cancel')">Cancel</button>
-            </div>
-        </div>
-    </div>
-
     <!-- User Dropdown -->
     <div id="userDropdown" class="dropdown-menu" style="right: 2rem;">
         <div class="dropdown-header">
-            <p id="dropdownName">John Doe</p>
-            <p id="dropdownEmail">john.doe@email.com</p>
+            <p id="dropdownName">User</p>
+            <p id="dropdownEmail"></p>
         </div>
         <ul class="dropdown-list">
             <li><a href="settings.html" class="dropdown-item"><i class="fas fa-cog"></i> Settings</a></li>
@@ -186,70 +175,143 @@
         </ul>
     </div>
 
+    <script src="../js/api-config.js"></script>
+    <script src="../js/live-data.js"></script>
     <script src="../js/main.js"></script>
     <script>
-        document.addEventListener('DOMContentLoaded', () => {
+        let profileLocation = '';
+        let showAllLocations = false;
+
+        const DEFAULT_PREFS = { email: true, push: true, sms: false, critical: true };
+
+        function userKey() {
+            const user = (window.AuthManager && AuthManager.getUser()) || {};
+            return user.email || 'guest';
+        }
+
+        document.addEventListener('DOMContentLoaded', async () => {
             if (!AuthManager.requireAuth()) {
                 return;
             }
             AuthManager.loadUserName();
-            renderSavedLocations();
+            await loadProfileAndPrefs();
         });
-        let showAllLocations = false;
+
+        // Saved locations stay a browser convenience list; the default location is stored in PostgreSQL.
         function getSavedLocations() {
             try { return JSON.parse(localStorage.getItem('disasterguard_saved_locations') || '[]'); } catch (e) { return []; }
         }
         function setSavedLocations(list) {
             localStorage.setItem('disasterguard_saved_locations', JSON.stringify(list));
         }
-        function getDefaultLocation() {
-            try { return JSON.parse(localStorage.getItem('disasterguard_default_location') || 'null'); } catch (e) { return null; }
+
+        function loadPrefs() {
+            try {
+                return Object.assign({}, DEFAULT_PREFS, JSON.parse(localStorage.getItem('dg_notification_prefs_' + userKey()) || '{}'));
+            } catch (e) {
+                return Object.assign({}, DEFAULT_PREFS);
+            }
         }
-        function setDefaultLocation(value) {
-            localStorage.setItem('disasterguard_default_location', JSON.stringify(value));
+        function applyPrefs(prefs) {
+            const map = { prefEmail: prefs.email, prefPush: prefs.push, prefSms: prefs.sms, prefCritical: prefs.critical };
+            Object.keys(map).forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.checked = !!map[id];
+            });
         }
+        function readPrefs() {
+            return {
+                email: !!document.getElementById('prefEmail').checked,
+                push: !!document.getElementById('prefPush').checked,
+                sms: !!document.getElementById('prefSms').checked,
+                critical: !!document.getElementById('prefCritical').checked
+            };
+        }
+
+        function setLocationMessage(text, isError) {
+            const el = document.getElementById('locationStatus');
+            if (!el) return;
+            el.textContent = text;
+            el.style.color = isError ? 'var(--risk-extreme)' : 'var(--text-muted)';
+        }
+
+        async function loadProfileAndPrefs() {
+            applyPrefs(loadPrefs());
+            try {
+                const data = await DGData.api('/api/user/settings');
+                profileLocation = data.default_location || (data.user && data.user.location) || '';
+                if (profileLocation) {
+                    const list = getSavedLocations();
+                    if (!list.some(x => String(x.city || '').toLowerCase() === profileLocation.toLowerCase())) {
+                        list.unshift({ city: profileLocation, source: 'profile' });
+                        setSavedLocations(list);
+                    }
+                }
+                renderSavedLocations();
+                renderDefaultLocation();
+            } catch (error) {
+                setLocationMessage('Could not load settings: ' + error.message, true);
+            }
+        }
+
         async function showCitySuggestions(query) {
             const ul = document.getElementById('citySuggestions');
-            if (!query || query.length < 2) { ul.style.display = 'none'; ul.innerHTML = ''; return; }
+            if (!query || query.length < 2) {
+                ul.style.display = 'none';
+                ul.innerHTML = '';
+                return;
+            }
             try {
-                const res = await fetch(`/api/weather/autocomplete?query=${encodeURIComponent(query)}`);
+                const res = await fetch('/api/weather/autocomplete?query=' + encodeURIComponent(query));
                 const data = await res.json();
                 const suggestions = data.suggestions || [];
-                ul.innerHTML = suggestions.map(s => {
+                ul.innerHTML = '';
+                suggestions.forEach(s => {
                     const name = (typeof s === 'string') ? s : (s.name || s.city || '');
-                    return `<li style="padding:0.5rem 0.75rem; cursor:pointer;" onclick="selectCitySuggestion('${String(name).replace(/'/g, "\\'")}')">${name}</li>`;
-                }).join('');
+                    if (!name) return;
+                    const li = document.createElement('li');
+                    li.textContent = name;
+                    li.style.cssText = 'padding:0.5rem 0.75rem; cursor:pointer;';
+                    li.addEventListener('click', () => selectCitySuggestion(name));
+                    ul.appendChild(li);
+                });
                 ul.style.display = suggestions.length ? 'block' : 'none';
             } catch (e) {
                 ul.style.display = 'none';
             }
         }
+
         function selectCitySuggestion(city) {
             document.getElementById('savedCity').value = city;
             document.getElementById('citySuggestions').style.display = 'none';
         }
-        let defaultModalResolver = null;
-        function showDefaultLocationModal(existingCity, newCity) {
-            return new Promise(resolve => {
-                defaultModalResolver = resolve;
-                document.getElementById('defaultModalText').textContent = `A default location is already set to ${existingCity}. What do you want to do for ${newCity}?`;
-                document.getElementById('defaultLocationModal').style.display = 'flex';
+
+        async function updateDefaultLocation(city) {
+            const data = await DGData.api('/api/user/profile', {
+                method: 'PUT',
+                body: JSON.stringify({ location: city })
             });
+            profileLocation = (data.user && data.user.location) || city;
+            try {
+                const user = AuthManager.getUser();
+                user.location = profileLocation;
+                localStorage.setItem('user_data', JSON.stringify(user));
+            } catch (e) { /* ignore storage errors */ }
+            renderSavedLocations();
+            renderDefaultLocation();
         }
-        function resolveDefaultModal(choice) {
-            document.getElementById('defaultLocationModal').style.display = 'none';
-            if (defaultModalResolver) { defaultModalResolver(choice); defaultModalResolver = null; }
-        }
+
         async function saveUserLocation() {
-            const city = document.getElementById('savedCity').value.trim();
+            const input = document.getElementById('savedCity');
+            const city = input.value.trim();
             if (!city) {
-                document.getElementById('locationStatus').textContent = 'Please enter a city.';
+                setLocationMessage('Please enter a city.', true);
                 return;
             }
             const makeDefault = document.getElementById('makeDefaultLocation').checked;
-            let value = { city, latitude: 0, longitude: 0, source: 'manual' };
+            let value = { city: city, latitude: 0, longitude: 0, source: 'manual' };
             try {
-                const res = await fetch(`/api/weather/search?city=${encodeURIComponent(city)}`);
+                const res = await fetch('/api/weather/search?city=' + encodeURIComponent(city));
                 if (res.ok) {
                     const data = await res.json();
                     const place = data.city || {};
@@ -259,109 +321,96 @@
                         value = { city: place.name || city, latitude: lat, longitude: lon, source: 'search' };
                     }
                 }
-            } catch (e) {}
-            value.city = value.city || city;
+            } catch (e) { /* keep typed city name */ }
+
             const list = getSavedLocations();
-            if (!list.some(x => x.city.toLowerCase() === value.city.toLowerCase())) {
+            if (!list.some(x => String(x.city || '').toLowerCase() === value.city.toLowerCase())) {
                 list.unshift(value);
             }
             setSavedLocations(list);
-            if (makeDefault) {
-                const existing = getDefaultLocation();
-                if (existing && existing.city.toLowerCase() !== value.city.toLowerCase()) {
-                    const choice = await showDefaultLocationModal(existing.city, value.city);
-                    if (choice === 'change') {
-                        setDefaultLocation(value);
-                    } else if (choice === 'cancel') {
-                        document.getElementById('locationStatus').textContent = 'Cancelled.';
-                        return;
-                    }
-                } else {
-                    setDefaultLocation(value);
-                }
-            }
-            try {
-                const user = (window.AuthManager && typeof window.AuthManager.getUser === 'function') ? window.AuthManager.getUser() : null;
-                if (user && user.email) {
-                    fetch('/api/auth/update-location', {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ email: user.email, location: value.city })
-                    });
-                }
-            } catch (e) {}
-            document.getElementById('savedCity').value = '';
+            input.value = '';
             document.getElementById('makeDefaultLocation').checked = false;
-            document.getElementById('locationStatus').textContent = makeDefault ? 'Location saved and set as default.' : 'Location saved.';
-            renderSavedLocations();
-            renderDefaultLocation();
+
+            if (makeDefault) {
+                try {
+                    await updateDefaultLocation(value.city);
+                    setLocationMessage('Location saved and set as default.', false);
+                } catch (error) {
+                    setLocationMessage('Saved locally, but could not update default: ' + error.message, true);
+                    renderSavedLocations();
+                }
+            } else {
+                renderSavedLocations();
+                setLocationMessage('Location saved.', false);
+            }
         }
+
         function renderSavedLocations() {
             const list = getSavedLocations();
             const ul = document.getElementById('savedLocationsList');
             const btn = document.getElementById('showMoreLocations');
+            if (!ul) return;
+            const esc = DGData.escapeHtml;
             const visible = showAllLocations ? list : list.slice(0, 5);
-            const def = getDefaultLocation();
+            const def = profileLocation;
             ul.innerHTML = visible.map(loc => {
-                const isDefault = def && def.city.toLowerCase() === loc.city.toLowerCase();
-                return `<li style="padding:0.5rem 0.75rem; border:1px solid var(--border-color); border-radius:8px; display:flex; justify-content:space-between; align-items:center;">
-                    <span>${loc.city}${isDefault ? ' <strong style="color:var(--accent-primary);">(default)</strong>' : ''}</span>
-                    <button class="btn btn-secondary" style="padding:0.25rem 0.5rem; font-size:0.8rem;" onclick="setDefaultByName('${loc.city.replace(/'/g, "\\'")}')">Set default</button>
+                const isDefault = def && String(loc.city).toLowerCase() === def.toLowerCase();
+                return `<li style="padding:0.5rem 0.75rem; border:1px solid var(--border-color); border-radius:8px; display:flex; justify-content:space-between; align-items:center; gap:0.5rem;">
+                    <span>${esc(loc.city)}${isDefault ? ' <strong style="color:var(--accent-primary);">(default)</strong>' : ''}</span>
+                    <button class="btn btn-secondary" style="padding:0.25rem 0.5rem; font-size:0.8rem;" data-city="${esc(loc.city)}" onclick="setDefaultByName(this.dataset.city)">Set default</button>
                 </li>`;
             }).join('') || '<li style="color:var(--text-muted);">No saved locations yet.</li>';
-            btn.style.display = (!showAllLocations && list.length > 5) ? 'inline-block' : 'none';
+            if (btn) btn.style.display = (!showAllLocations && list.length > 5) ? 'inline-block' : 'none';
         }
+
         function showAllSavedLocations() {
             showAllLocations = true;
             renderSavedLocations();
         }
-        function setDefaultByName(city) {
-            const loc = getSavedLocations().find(x => x.city.toLowerCase() === city.toLowerCase());
-            if (loc) { setDefaultLocation(loc); renderSavedLocations(); renderDefaultLocation(); }
+
+        async function setDefaultByName(city) {
+            try {
+                await updateDefaultLocation(city);
+                setLocationMessage('Default location updated to ' + city + '.', false);
+            } catch (error) {
+                setLocationMessage('Could not update default location: ' + error.message, true);
+            }
+        }
+
+        function renderDefaultLocation() {
+            if (!document.getElementById('locationStatus')) return;
+            if (profileLocation) {
+                setLocationMessage('Default location: ' + profileLocation, false);
+            } else {
+                setLocationMessage('No default location set.', false);
+            }
         }
 
         function saveSettings() {
-            alert('Settings saved successfully!');
+            try {
+                localStorage.setItem('dg_notification_prefs_' + userKey(), JSON.stringify(readPrefs()));
+                setLocationMessage('Settings saved successfully.', false);
+            } catch (error) {
+                setLocationMessage('Could not save settings: ' + error.message, true);
+            }
         }
+
         function toggleNotifications() {
             const dropdown = document.getElementById('notifDropdown');
             const badge = document.getElementById('notifBadge');
+            if (!dropdown) return;
             if (dropdown.style.display === 'none' || dropdown.style.display === '') {
                 dropdown.style.display = 'block';
-                badge.style.display = 'none';
+                if (badge) badge.style.display = 'none';
             } else {
                 dropdown.style.display = 'none';
             }
         }
         function toggleUserMenu() {
             const dropdown = document.getElementById('userDropdown');
+            if (!dropdown) return;
             dropdown.style.display = dropdown.style.display === 'none' ? 'block' : 'none';
         }
-
-        // Load user data
-        document.addEventListener('DOMContentLoaded', () => {
-            AuthManager.loadUserName();
-            
-            const user = AuthManager.getUser();
-            if (user.name && user.email) {
-                // Update dropdown name and email
-                const dropdownName = document.getElementById('dropdownName');
-                if (dropdownName) dropdownName.textContent = user.name;
-                
-                const dropdownEmail = document.getElementById('dropdownEmail');
-                if (dropdownEmail) dropdownEmail.textContent = user.email;
-                
-                // Update navbar initials
-                const initialsElement = document.getElementById('userInitials');
-                if (initialsElement && user.name) {
-                    const nameParts = user.name.split(' ');
-                    const initials = nameParts.length >= 2 
-                        ? (nameParts[0][0] + nameParts[nameParts.length - 1][0]).toUpperCase()
-                        : user.name.substring(0, 2).toUpperCase();
-                    initialsElement.textContent = initials;
-                }
-            }
-        });
 
         function logout() {
             if (confirm('Are you sure you want to logout?')) {
@@ -372,8 +421,10 @@
 
         // Close dropdown when clicking outside
         document.addEventListener('click', (e) => {
-            if (!e.target.closest('.navbar') && !e.target.closest('#userDropdown')) {
+            if (!e.target.closest('.navbar') && !e.target.closest('.dropdown-menu')) {
+                const notif = document.getElementById('notifDropdown');
                 const dropdown = document.getElementById('userDropdown');
+                if (notif) notif.style.display = 'none';
                 if (dropdown) dropdown.style.display = 'none';
             }
         });

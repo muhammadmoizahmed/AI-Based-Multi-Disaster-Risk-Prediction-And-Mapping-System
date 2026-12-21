@@ -4,7 +4,8 @@
 <head>
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<script src="../js/zoom-lock.js"></script>
     <!-- NO-CACHE METATAGS -->
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
     <meta http-equiv="Pragma" content="no-cache">
@@ -21,6 +22,8 @@
     </script>
     <script src="../js/location.js"></script>
     <script src="../js/api-config.js"></script>
+    <script src="../js/live-data.js"></script>
+    <script src="../js/main.js"></script>
     <link rel="stylesheet" href="../css/theme.css">
     <link rel="stylesheet" href="../css/responsive.css">
     <meta name="theme-color" content="#0A4A9C">
@@ -135,7 +138,7 @@
                     style="display: flex; align-items: center; justify-content: center; width: 50px; height: 50px; background: rgba(15, 107, 192, 0.12); border-radius: var(--radius-md); margin: 0 auto 1rem;">
                     <i class="fas fa-users" style="color: var(--accent-primary); font-size: 1.5rem;"></i>
                 </div>
-                <div class="stat-value" id="totalUsers">1,247</div>
+                <div class="stat-value" id="totalUsers">--</div>
                 <div class="stat-label">Registered Users</div>
             </div>
             <div class="card-3d stat-card">
@@ -143,24 +146,24 @@
                     style="display: flex; align-items: center; justify-content: center; width: 50px; height: 50px; background: rgba(37, 178, 76, 0.12); border-radius: var(--radius-md); margin: 0 auto 1rem;">
                     <i class="fas fa-server" style="color: var(--accent-secondary); font-size: 1.5rem;"></i>
                 </div>
-                <div class="stat-value" id="apiCalls">8.5K</div>
-                <div class="stat-label">API Calls Today</div>
+                <div class="stat-value" id="apiCalls">--</div>
+                <div class="stat-label">Stored Predictions</div>
             </div>
             <div class="card-3d stat-card">
                 <div
                     style="display: flex; align-items: center; justify-content: center; width: 50px; height: 50px; background: rgba(114, 185, 149, 0.14); border-radius: var(--radius-md); margin: 0 auto 1rem;">
                     <i class="fas fa-heartbeat" style="color: var(--risk-low); font-size: 1.5rem;"></i>
                 </div>
-                <div class="stat-value">99.9%</div>
-                <div class="stat-label">System Uptime</div>
+                <div class="stat-value" id="activeUsers">--</div>
+                <div class="stat-label">Active Users</div>
             </div>
             <div class="card-3d stat-card">
                 <div
                     style="display: flex; align-items: center; justify-content: center; width: 50px; height: 50px; background: rgba(233, 161, 141, 0.14); border-radius: var(--radius-md); margin: 0 auto 1rem;">
                     <i class="fas fa-brain" style="color: var(--accent-tertiary); font-size: 1.5rem;"></i>
                 </div>
-                <div class="stat-value">v2.4.1</div>
-                <div class="stat-label">Model Version</div>
+                <div class="stat-value" id="activeAlerts">--</div>
+                <div class="stat-label">Active Alerts</div>
             </div>
         </div>
 
@@ -169,8 +172,8 @@
             <!-- API Usage Chart -->
             <div class="card-3d">
                 <div style="padding: 1.5rem; border-bottom: 1px solid rgba(14, 59, 110, 0.07);">
-                    <h3 style="font-weight: 700;"><i class="fas fa-chart-area"
-                            style="margin-right: 0.5rem; color: var(--accent-primary);"></i>API Usage (Last 24 Hours)
+                    <h3 style="font-weight: 700;"><i class="fas fa-chart-pie"
+                            style="margin-right: 0.5rem; color: var(--accent-primary);"></i>Stored Predictions by Model
                     </h3>
                 </div>
                 <div style="padding: 1.5rem;">
@@ -181,43 +184,8 @@
             <!-- API Status -->
             <div class="card-3d" style="padding: 1.5rem;">
                 <h3 style="font-weight: 700; margin-bottom: 1.5rem;">API Health Status</h3>
-                <div style="display: flex; flex-direction: column; gap: 1rem;">
-                    <div
-                        style="padding: 1rem; background: rgba(114, 185, 149, 0.14); border: 1px solid rgba(114, 185, 149, 0.18); border-radius: var(--radius-md);">
-                        <div style="display: flex; justify-content: space-between; align-items: center;">
-                            <div style="display: flex; align-items: center; gap: 0.75rem;">
-                                <i class="fas fa-satellite" style="color: var(--risk-low);"></i>
-                                <span style="font-weight: 600;">NASA APIs</span>
-                            </div>
-                            <span class="status-badge active">Operational</span>
-                        </div>
-                        <p style="font-size: 0.85rem; color: var(--text-secondary); margin-top: 0.5rem;">EONET, POWER,
-                            FIRMS - All active</p>
-                    </div>
-                    <div
-                        style="padding: 1rem; background: rgba(114, 185, 149, 0.14); border: 1px solid rgba(114, 185, 149, 0.18); border-radius: var(--radius-md);">
-                        <div style="display: flex; justify-content: space-between; align-items: center;">
-                            <div style="display: flex; align-items: center; gap: 0.75rem;">
-                                <i class="fas fa-globe-asia" style="color: var(--risk-low);"></i>
-                                <span style="font-weight: 600;">USGS Earthquake</span>
-                            </div>
-                            <span class="status-badge active">Operational</span>
-                        </div>
-                        <p style="font-size: 0.85rem; color: var(--text-secondary); margin-top: 0.5rem;">Response time:
-                            245ms avg</p>
-                    </div>
-                    <div
-                        style="padding: 1rem; background: rgba(114, 185, 149, 0.14); border: 1px solid rgba(114, 185, 149, 0.18); border-radius: var(--radius-md);">
-                        <div style="display: flex; justify-content: space-between; align-items: center;">
-                            <div style="display: flex; align-items: center; gap: 0.75rem;">
-                                <i class="fas fa-cloud-sun" style="color: var(--risk-low);"></i>
-                                <span style="font-weight: 600;">OpenWeather</span>
-                            </div>
-                            <span class="status-badge active">Operational</span>
-                        </div>
-                        <p style="font-size: 0.85rem; color: var(--text-secondary); margin-top: 0.5rem;">Response time:
-                            180ms avg</p>
-                    </div>
+                <div id="apiHealthList" style="display: flex; flex-direction: column; gap: 1rem;">
+                    <p style="color: var(--text-muted);">Loading API health...</p>
                 </div>
             </div>
         </div>
@@ -245,49 +213,8 @@
                                 <th>Status</th>
                             </tr>
                         </thead>
-                        <tbody>
-                            <tr>
-                                <td>
-                                    <div style="display: flex; align-items: center; gap: 0.75rem;">
-                                        <div
-                                            style="width: 32px; height: 32px; background: var(--gradient-primary); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 0.8rem; font-weight: 700;">
-                                            AS</div>
-                                        <span>Ahmed Shah</span>
-                                    </div>
-                                </td>
-                                <td>ahmed@email.com</td>
-                                <td>User</td>
-                                <td>2 hours ago</td>
-                                <td><span class="status-badge active">Active</span></td>
-                            </tr>
-                            <tr>
-                                <td>
-                                    <div style="display: flex; align-items: center; gap: 0.75rem;">
-                                        <div
-                                            style="width: 32px; height: 32px; background: var(--gradient-secondary); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 0.8rem; font-weight: 700;">
-                                            FK</div>
-                                        <span>Fatima Khan</span>
-                                    </div>
-                                </td>
-                                <td>fatima@email.com</td>
-                                <td>User</td>
-                                <td>5 hours ago</td>
-                                <td><span class="status-badge active">Active</span></td>
-                            </tr>
-                            <tr>
-                                <td>
-                                    <div style="display: flex; align-items: center; gap: 0.75rem;">
-                                        <div
-                                            style="width: 32px; height: 32px; background: linear-gradient(135deg, #0F6BC0, #25B24C); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 0.8rem; font-weight: 700;">
-                                            HR</div>
-                                        <span>Hamid Raza</span>
-                                    </div>
-                                </td>
-                                <td>hamid@email.com</td>
-                                <td>Admin</td>
-                                <td>1 day ago</td>
-                                <td><span class="status-badge active">Active</span></td>
-                            </tr>
+                        <tbody id="recentUsersBody">
+                            <tr><td colspan="5" style="text-align:center;color:var(--text-muted);padding:1.5rem;">Loading recent registrations...</td></tr>
                         </tbody>
                     </table>
                 </div>
@@ -297,36 +224,8 @@
             <div class="card-3d" style="padding: 1.5rem;">
                 <h3 style="font-weight: 700; margin-bottom: 1.5rem;"><i class="fas fa-brain"
                         style="margin-right: 0.5rem; color: var(--accent-tertiary);"></i>ML Model Status</h3>
-                <div style="display: flex; flex-direction: column; gap: 1rem;">
-                    <div style="padding: 1rem; background: rgba(114, 185, 149, 0.08); border-radius: var(--radius-md);">
-                        <div style="display: flex; justify-content: space-between; margin-bottom: 0.5rem;">
-                            <span style="font-weight: 600;">Flood LSTM Model</span>
-                            <span style="color: var(--risk-low); font-weight: 600;">Active</span>
-                        </div>
-                        <p style="font-size: 0.85rem; color: var(--text-secondary);">Accuracy: 94.2% | Last trained: 2
-                            days ago</p>
-                    </div>
-                    <div style="padding: 1rem; background: rgba(114, 185, 149, 0.08); border-radius: var(--radius-md);">
-                        <div style="display: flex; justify-content: space-between; margin-bottom: 0.5rem;">
-                            <span style="font-weight: 600;">Earthquake Predictor</span>
-                            <span style="color: var(--risk-low); font-weight: 600;">Active</span>
-                        </div>
-                        <p style="font-size: 0.85rem; color: var(--text-secondary);">Accuracy: 89.7% | Last trained: 5
-                            days ago</p>
-                    </div>
-                    <div style="padding: 1rem; background: rgba(233, 189, 105, 0.08); border-radius: var(--radius-md);">
-                        <div style="display: flex; justify-content: space-between; margin-bottom: 0.5rem;">
-                            <span style="font-weight: 600;">Fire Detection CNN</span>
-                            <span style="color: var(--risk-moderate); font-weight: 600;">Updating</span>
-                        </div>
-                        <p style="font-size: 0.85rem; color: var(--text-secondary);">Progress: 75% | ETA: 15 mins</p>
-                        <div
-                            style="height: 6px; background: var(--bg-tertiary); border-radius: 3px; margin-top: 0.5rem; overflow: hidden;">
-                            <div
-                                style="height: 100%; width: 75%; background: var(--risk-moderate); border-radius: 3px;">
-                            </div>
-                        </div>
-                    </div>
+                <div id="modelStatusList" style="display: flex; flex-direction: column; gap: 1rem;">
+                    <p style="color: var(--text-muted);">Loading model status...</p>
                 </div>
                 <a href="models.html" class="btn btn-secondary" style="width: 100%; margin-top: 1rem;">
                     <i class="fas fa-cog"></i>
@@ -344,33 +243,9 @@
                     <a href="logs.html" style="color: var(--accent-primary); font-size: 0.9rem;">View All</a>
                 </div>
             </div>
-            <div
+            <div id="recentLogsPreview"
                 style="padding: 1rem; max-height: 250px; overflow-y: auto; font-family: 'Courier New', monospace; font-size: 0.85rem;">
-                <div style="padding: 0.5rem; border-bottom: 1px solid rgba(14, 59, 110, 0.04);">
-                    <span style="color: var(--text-muted);">[2025-04-16 14:32:15]</span>
-                    <span style="color: var(--risk-low);">[INFO]</span>
-                    <span style="color: var(--text-secondary);">NASA EONET API fetched 12 new events</span>
-                </div>
-                <div style="padding: 0.5rem; border-bottom: 1px solid rgba(14, 59, 110, 0.04);">
-                    <span style="color: var(--text-muted);">[2025-04-16 14:30:42]</span>
-                    <span style="color: var(--risk-low);">[INFO]</span>
-                    <span style="color: var(--text-secondary);">Earthquake prediction model updated for Islamabad</span>
-                </div>
-                <div style="padding: 0.5rem; border-bottom: 1px solid rgba(14, 59, 110, 0.04);">
-                    <span style="color: var(--text-muted);">[2025-04-16 14:28:10]</span>
-                    <span style="color: var(--risk-moderate);">[WARN]</span>
-                    <span style="color: var(--text-secondary);">USGS API response time > 500ms</span>
-                </div>
-                <div style="padding: 0.5rem; border-bottom: 1px solid rgba(14, 59, 110, 0.04);">
-                    <span style="color: var(--text-muted);">[2025-04-16 14:25:33]</span>
-                    <span style="color: var(--risk-low);">[INFO]</span>
-                    <span style="color: var(--text-secondary);">User #1247 (Ahmed Shah) registered successfully</span>
-                </div>
-                <div style="padding: 0.5rem;">
-                    <span style="color: var(--text-muted);">[2025-04-16 14:20:00]</span>
-                    <span style="color: var(--risk-low);">[INFO]</span>
-                    <span style="color: var(--text-secondary);">Scheduled data sync completed - 847 records</span>
-                </div>
+                <p style="color: var(--text-muted);">Loading recent audit events...</p>
             </div>
         </div>
     </main>
@@ -391,49 +266,161 @@
 
 
     <script>
-        // API Usage Chart
-        new Chart(document.getElementById('apiChart'), {
-            type: 'line',
-            data: {
-                labels: ['00:00', '04:00', '08:00', '12:00', '16:00', '20:00', 'Now'],
-                datasets: [{
-                    label: 'API Calls',
-                    data: [120, 80, 450, 820, 680, 540, 320],
-                    borderColor: '#0F6BC0',
-                    backgroundColor: 'rgba(15, 107, 192, 0.12)',
-                    fill: true,
-                    tension: 0.4
-                }, {
-                    label: 'Errors',
-                    data: [2, 0, 3, 5, 2, 1, 0],
-                    borderColor: '#D98282',
-                    backgroundColor: 'rgba(217, 130, 130, 0.14)',
-                    fill: true,
-                    tension: 0.4
-                }]
-            },
-            options: {
-                responsive: true,
-                plugins: { legend: { labels: { color: '#5E7691' } } },
-                scales: {
-                    x: { ticks: { color: '#5E7691' }, grid: { color: 'rgba(14, 59, 110, 0.07)' } },
-                    y: { ticks: { color: '#5E7691' }, grid: { color: 'rgba(14, 59, 110, 0.07)' } }
-                }
+        let apiChartInstance = null;
+
+        function escapeText(value) {
+            return DGData.escapeHtml(value == null ? '' : value);
+        }
+
+        function renderApiHealth(checks, online, total) {
+            const list = document.getElementById('apiHealthList');
+            if (!list) return;
+            if (!checks || !checks.length) {
+                list.innerHTML = '<p style="color: var(--text-muted);">No health checks reported.</p>';
+                return;
             }
-        });
+            list.innerHTML = checks.map(item => {
+                const ok = item.status === 'online';
+                const bg = ok ? 'rgba(114, 185, 149, 0.14)' : 'rgba(217, 130, 130, 0.14)';
+                const border = ok ? 'rgba(114, 185, 149, 0.18)' : 'rgba(217, 130, 130, 0.22)';
+                const badge = ok ? 'active' : 'critical';
+                return `
+                    <div style="padding: 1rem; background: ${bg}; border: 1px solid ${border}; border-radius: var(--radius-md);">
+                        <div style="display: flex; justify-content: space-between; align-items: center; gap: 0.75rem;">
+                            <span style="font-weight: 600;">${escapeText(item.name)}</span>
+                            <span class="status-badge ${badge}">${ok ? 'Online' : 'Offline'}</span>
+                        </div>
+                        <p style="font-size: 0.85rem; color: var(--text-secondary); margin-top: 0.5rem;">
+                            ${escapeText(item.endpoint)} &middot; ${Number(item.latency_ms || 0)}ms &middot; ${escapeText(item.detail || '')}
+                        </p>
+                    </div>`;
+            }).join('') + `<p style="font-size: 0.8rem; color: var(--text-muted);">${online || 0} of ${total || checks.length} checks online.</p>`;
+        }
+
+        function renderRecentUsers(users) {
+            const tbody = document.getElementById('recentUsersBody');
+            if (!tbody) return;
+            if (!users || !users.length) {
+                tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--text-muted);padding:1.5rem;">No registered users found.</td></tr>';
+                return;
+            }
+            tbody.innerHTML = users.slice(0, 5).map(user => {
+                const name = user.name || 'User';
+                const initials = name.split(' ').filter(Boolean).map(p => p[0]).slice(0, 2).join('').toUpperCase() || 'U';
+                const statusClass = user.status === 'active' ? 'active' : 'pending';
+                const joined = user.created_at ? new Date(user.created_at).toLocaleString() : '--';
+                return `<tr>
+                    <td><div style="display: flex; align-items: center; gap: 0.75rem;">
+                        <div style="width: 32px; height: 32px; background: var(--gradient-primary); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 0.8rem; font-weight: 700;">${escapeText(initials)}</div>
+                        <span>${escapeText(name)}</span>
+                    </div></td>
+                    <td>${escapeText(user.email)}</td>
+                    <td style="text-transform: capitalize;">${escapeText(user.role || 'user')}</td>
+                    <td>${escapeText(joined)}</td>
+                    <td><span class="status-badge ${statusClass}">${escapeText(user.status || 'unknown')}</span></td>
+                </tr>`;
+            }).join('');
+        }
+
+        function renderModelStatus(models) {
+            const list = document.getElementById('modelStatusList');
+            if (!list) return;
+            const entries = Object.entries(models || {});
+            if (!entries.length) {
+                list.innerHTML = '<p style="color: var(--text-muted);">No model information reported.</p>';
+                return;
+            }
+            const labels = { earthquake: 'Earthquake Predictor', flood_lstm: 'Flood LSTM Model' };
+            list.innerHTML = entries.map(([key, info]) => {
+                const available = !!(info && info.available);
+                const bg = available ? 'rgba(114, 185, 149, 0.08)' : 'rgba(233, 189, 105, 0.10)';
+                return `<div style="padding: 1rem; background: ${bg}; border-radius: var(--radius-md);">
+                    <div style="display: flex; justify-content: space-between; margin-bottom: 0.5rem; gap: 0.5rem;">
+                        <span style="font-weight: 600;">${escapeText(labels[key] || key)}</span>
+                        <span style="color: ${available ? 'var(--risk-low)' : 'var(--risk-moderate)'}; font-weight: 600;">${available ? 'Available' : 'Unavailable'}</span>
+                    </div>
+                    <p style="font-size: 0.85rem; color: var(--text-secondary);">Version: ${escapeText(info && info.version || '--')}</p>
+                </div>`;
+            }).join('') + '<div style="padding: 1rem; background: rgba(14, 59, 110, 0.05); border-radius: var(--radius-md);"><div style="display: flex; justify-content: space-between;"><span style="font-weight: 600;">Wildfire Detection</span><span style="color: var(--text-muted); font-weight: 600;">Not connected</span></div></div>';
+        }
+
+        function renderRecentLogs(logs) {
+            const box = document.getElementById('recentLogsPreview');
+            if (!box) return;
+            if (!logs || !logs.length) {
+                box.innerHTML = '<p style="color: var(--text-muted);">No audit events recorded yet.</p>';
+                return;
+            }
+            box.innerHTML = logs.slice(0, 8).map(log => {
+                const time = log.created_at ? new Date(log.created_at).toLocaleString() : '--';
+                return `<div style="padding: 0.5rem; border-bottom: 1px solid rgba(14, 59, 110, 0.04);">
+                    <span style="color: var(--text-muted);">[${escapeText(time)}]</span>
+                    <span style="color: var(--accent-primary);">[${escapeText(String(log.action || 'event').toUpperCase())}]</span>
+                    <span style="color: var(--text-secondary);">${escapeText(log.details || '')}${log.user_email ? ' &middot; ' + escapeText(log.user_email) : ''}</span>
+                </div>`;
+            }).join('');
+        }
+
+        function renderPredictionChart(metrics) {
+            const canvas = document.getElementById('apiChart');
+            if (!canvas || typeof Chart === 'undefined') return;
+            const flood = Number(metrics.flood_predictions || 0);
+            const quake = Number(metrics.earthquake_predictions || 0);
+            if (apiChartInstance) { apiChartInstance.destroy(); }
+            apiChartInstance = new Chart(canvas, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Flood LSTM', 'Earthquake RF'],
+                    datasets: [{
+                        data: [flood, quake],
+                        backgroundColor: ['#0F6BC0', '#25B24C'],
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: { legend: { position: 'bottom', labels: { color: '#5E7691' } } }
+                }
+            });
+        }
+
+        async function loadAdminDashboard() {
+            try {
+                const [metrics, monitor, logs] = await Promise.all([
+                    DGData.api('/api/admin/metrics'),
+                    DGData.api('/api/admin/api-monitor'),
+                    DGData.api('/api/admin/logs?limit=8')
+                ]);
+                const setText = (id, value) => { const el = document.getElementById(id); if (el) el.textContent = String(value); };
+                setText('totalUsers', metrics.users_total ?? 0);
+                setText('apiCalls', (Number(metrics.earthquake_predictions || 0) + Number(metrics.flood_predictions || 0)));
+                setText('activeUsers', metrics.users_active ?? 0);
+                setText('activeAlerts', metrics.alerts_total ?? 0);
+                renderApiHealth(monitor.checks || [], monitor.online, monitor.total);
+                renderRecentUsers(metrics.recent_users || []);
+                renderModelStatus(metrics.models || {});
+                renderRecentLogs(logs.logs || []);
+                renderPredictionChart(metrics);
+            } catch (error) {
+                const alertBox = document.getElementById('recentLogsPreview');
+                if (alertBox) alertBox.innerHTML = `<p style="color: var(--risk-extreme);">${escapeText(error.message)}</p>`;
+            }
+        }
+
+        if (!AuthManager.checkAdminAuth()) { /* redirecting */ } else {
+            document.addEventListener('DOMContentLoaded', loadAdminDashboard);
+        }
 
         function toggleDebugMode() {
-            alert('Debug mode toggled. Check console for detailed logs.');
+            console.log('DisasterGuard admin debug snapshot requested.');
+            if (typeof Toast !== 'undefined') Toast.show('Debug snapshot written to the browser console.', 'info');
         }
 
         function toggleUserMenu() {
             const dropdown = document.getElementById('userDropdown');
-            if (dropdown) {
-                dropdown.style.display = dropdown.style.display === 'none' ? 'block' : 'none';
-            }
+            if (dropdown) dropdown.style.display = dropdown.style.display === 'none' ? 'block' : 'none';
         }
 
-        // Close dropdown when clicking outside
         document.addEventListener('click', (e) => {
             if (!e.target.closest('.navbar') && !e.target.closest('#userDropdown')) {
                 const dropdown = document.getElementById('userDropdown');
@@ -441,24 +428,9 @@
             }
         });
 
-        function toggleNotifications() {
-            const dropdown = document.getElementById('notifDropdown');
-            const badge = document.getElementById('notifBadge');
-            if (dropdown) {
-                if (dropdown.style.display === 'none' || dropdown.style.display === '') {
-                    dropdown.style.display = 'block';
-                    badge.style.display = 'none';
-                } else {
-                    dropdown.style.display = 'none';
-                }
-            }
-        }
-
         function logout() {
             if (confirm('Are you sure you want to logout?')) {
-                localStorage.removeItem('adminToken');
-                localStorage.removeItem('adminUser');
-                window.location.href = 'admin-login.html';
+                AuthManager.logout();
             }
         }
     </script>

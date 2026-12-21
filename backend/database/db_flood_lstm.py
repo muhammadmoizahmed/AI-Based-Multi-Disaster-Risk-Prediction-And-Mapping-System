@@ -3,11 +3,14 @@
 from __future__ import annotations
 
 import json
+import logging
 import os
 from datetime import date
 from typing import Optional
 
 from database.db_config import get_db_connection, USE_SQLITE
+
+logger = logging.getLogger("disasterguard.database")
 
 
 def _ensure_table(cursor):
@@ -16,6 +19,7 @@ def _ensure_table(cursor):
             """
             CREATE TABLE IF NOT EXISTS flood_lstm_predictions (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
+                user_id INTEGER,
                 city TEXT NOT NULL,
                 latitude REAL,
                 longitude REAL,
@@ -35,6 +39,7 @@ def _ensure_table(cursor):
             """
             CREATE TABLE IF NOT EXISTS flood_lstm_predictions (
                 id SERIAL PRIMARY KEY,
+                user_id INTEGER REFERENCES users(id),
                 city VARCHAR(255) NOT NULL,
                 latitude DOUBLE PRECISION,
                 longitude DOUBLE PRECISION,
@@ -51,7 +56,11 @@ def _ensure_table(cursor):
         )
 
 
-def save_flood_lstm_prediction(result: dict, observation_date: Optional[str] = None) -> bool:
+def save_flood_lstm_prediction(
+    result: dict,
+    observation_date: Optional[str] = None,
+    user_id: Optional[int] = None,
+) -> bool:
     if os.getenv("FLOOD_LSTM_STORE_PREDICTIONS", "true").lower() not in {"1", "true", "yes"}:
         return False
     try:
@@ -70,6 +79,7 @@ def save_flood_lstm_prediction(result: dict, observation_date: Optional[str] = N
             }
         )
         values = (
+            user_id,
             city,
             location.get("latitude"),
             location.get("longitude"),
@@ -90,9 +100,9 @@ def save_flood_lstm_prediction(result: dict, observation_date: Optional[str] = N
                 cursor.execute(
                     """
                     INSERT INTO flood_lstm_predictions
-                    (city, latitude, longitude, model_version, probability, predicted,
+                    (user_id, city, latitude, longitude, model_version, probability, predicted,
                      risk_level, threshold, observation_date, input_metadata)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                     """,
                     values,
                 )
@@ -100,13 +110,14 @@ def save_flood_lstm_prediction(result: dict, observation_date: Optional[str] = N
                 cursor.execute(
                     """
                     INSERT INTO flood_lstm_predictions
-                    (city, latitude, longitude, model_version, probability, predicted,
+                    (user_id, city, latitude, longitude, model_version, probability, predicted,
                      risk_level, threshold, observation_date, input_metadata)
-                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
                     """,
                     values,
                 )
             conn.commit()
         return True
     except Exception:
+        logger.exception("Failed to save flood LSTM prediction")
         return False

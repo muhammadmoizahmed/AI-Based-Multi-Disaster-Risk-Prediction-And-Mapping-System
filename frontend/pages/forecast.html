@@ -3,7 +3,8 @@
 <head>
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<script src="../js/zoom-lock.js"></script>
     <title>Weather Forecast - DisasterGuard</title>
     <link rel="stylesheet" href="../css/styles.css">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -68,7 +69,7 @@
                 <li><a href="flood.html"><i class="fas fa-water" style="color: var(--accent-primary);"></i> Flood/Rain</a></li>
                 <li><a href="earthquake.html?v=3"><i class="fas fa-globe-asia" style="color: var(--accent-secondary);"></i> Earthquake</a></li>
                 <li><a href="wildfire.html"><i class="fas fa-fire" style="color: var(--accent-tertiary);"></i> Wildfire</a></li>
-                <li><a href="heatmap.html"><i class="fas fa-map-marked-alt"></i> Heatmap</a></li>
+                <li><a href="heatmap.html"><i class="fas fa-map-marked-alt"></i> Risk Map</a></li>
                 <li><a href="weather.html"><i class="fas fa-cloud-sun" style="color: #E9BD69;"></i> Weather</a></li>
                 <li><a href="forecast.html" class="active"><i class="fas fa-calendar-alt" style="color: var(--accent-primary);"></i> Weather Forecast</a></li>
             </ul>
@@ -387,8 +388,8 @@
                 const response = await fetch(url);
                 const data = await response.json();
                 
-                if (data.error || data.cod !== '200') {
-                    return generateMockData(city);
+                if (data.error || Number(data.cod) !== 200 || !Array.isArray(data.list) || !data.list.length) {
+                    return [];
                 }
                 
                 // Process 3-hourly data into daily data
@@ -442,81 +443,8 @@
                 return forecast;
             } catch (error) {
                 console.error('Error fetching forecast:', error);
-                return generateMockData(city);
+                return [];
             }
-        }
-        
-        // Generate mock data as fallback
-        function generateMockData(city) {
-            const forecast = [];
-            const today = new Date();
-            
-            for (let i = 0; i < 5; i++) {
-                const date = new Date(today);
-                date.setDate(today.getDate() + i);
-                
-                const conditions = ['Sunny', 'Partly Cloudy', 'Cloudy', 'Light Rain', 'Rain', 'Thunderstorm'];
-                const condition = conditions[Math.floor(Math.random() * conditions.length)];
-                const baseTemp = city.name === 'Karachi' ? 32 : city.name === 'Quetta' ? 25 : 28;
-                
-                forecast.push({
-                    day: i === 0 ? 'Today' : i === 1 ? 'Tomorrow' : date.toLocaleDateString('en-US', { weekday: 'long' }),
-                    date: date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
-                    condition: condition,
-                    high: baseTemp + Math.floor(Math.random() * 8),
-                    low: baseTemp - Math.floor(Math.random() * 10),
-                    humidity: 40 + Math.floor(Math.random() * 40),
-                    wind: 5 + Math.floor(Math.random() * 25),
-                    rainChance: condition.includes('Rain') || condition === 'Thunderstorm' ? 60 + Math.floor(Math.random() * 40) : Math.floor(Math.random() * 30)
-                });
-            }
-            
-            return forecast;
-        }
-
-        // Render selected city forecast
-        function renderSelectedCityForecast(city) {
-            const container = document.getElementById('selectedCityForecast');
-            const forecast = generateMockData(city); // We'll replace with real data when it loads
-            const today = forecast[0];
-            const condition = weatherConditions[today.condition] || { icon: 'fa-question', color: '#5E7691' };
-            
-            container.innerHTML = `
-                <div style="display: flex; justify-content: space-between; align-items: center;">
-                    <div>
-                        <h2 style="font-size: 2.5rem; font-weight: 800; margin-bottom: 0.5rem;">${city.name}</h2>
-                        <p style="color: var(--text-secondary); font-size: 1.1rem;">${city.province}, Pakistan</p>
-                        <p style="color: var(--text-muted); margin-top: 0.5rem;">${today.day}, ${today.date}</p>
-                    </div>
-                    <div style="text-align: right;">
-                        <i class="fas ${condition.icon}" style="font-size: 4rem; color: ${condition.color}; margin-bottom: 0.5rem;"></i>
-                        <div style="font-size: 3rem; font-weight: 800;">${today.high}°C</div>
-                        <div style="color: var(--text-secondary);">Low: ${today.low}°C</div>
-                    </div>
-                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 2rem;">
-                        <div style="text-align: center;">
-                            <i class="fas fa-tint" style="color: var(--accent-primary); font-size: 1.5rem; margin-bottom: 0.5rem;"></i>
-                            <div style="font-weight: 600;">${today.humidity}%</div>
-                            <div style="color: var(--text-secondary); font-size: 0.85rem;">Humidity</div>
-                        </div>
-                        <div style="text-align: center;">
-                            <i class="fas fa-wind" style="color: var(--accent-secondary); font-size: 1.5rem; margin-bottom: 0.5rem;"></i>
-                            <div style="font-weight: 600;">${today.wind} km/h</div>
-                            <div style="color: var(--text-secondary); font-size: 0.85rem;">Wind</div>
-                        </div>
-                        <div style="text-align: center;">
-                            <i class="fas fa-umbrella" style="color: var(--accent-tertiary); font-size: 1.5rem; margin-bottom: 0.5rem;"></i>
-                            <div style="font-weight: 600;">${today.rainChance}%</div>
-                            <div style="color: var(--text-secondary); font-size: 0.85rem;">Rain Chance</div>
-                        </div>
-                        <div style="text-align: center;">
-                            <i class="fas fa-thermometer-half" style="color: var(--accent-quaternary); font-size: 1.5rem; margin-bottom: 0.5rem;"></i>
-                            <div style="font-weight: 600;">${today.condition}</div>
-                            <div style="color: var(--text-secondary); font-size: 0.85rem;">Condition</div>
-                        </div>
-                    </div>
-                </div>
-            `;
         }
 
         // Render 5-day forecast grid
@@ -596,7 +524,23 @@
             `;
             
             const forecast = await fetchForecastData(city);
-            
+            if (!forecast.length) {
+                container.innerHTML = `
+                    <div style="display: flex; justify-content: center; align-items: center; min-height: 200px;">
+                        <div style="text-align: center;">
+                            <i class="fas fa-cloud-bolt" style="font-size: 2rem; color: var(--risk-extreme); margin-bottom: 1rem;"></i>
+                            <h3 style="font-weight: 600;">Forecast unavailable for ${city.name}</h3>
+                            <p style="color: var(--text-secondary); font-size: 0.9rem; margin-top: 0.5rem;">The live weather service could not be reached. Try refreshing in a moment.</p>
+                            <button class="btn btn-primary" style="margin-top: 1rem;" onclick="refreshForecast()"><i class="fas fa-sync-alt"></i> Retry</button>
+                        </div>
+                    </div>`;
+                const gridEl = document.getElementById('forecastGrid');
+                const tableEl = document.getElementById('forecastTableBody');
+                if (gridEl) gridEl.innerHTML = '';
+                if (tableEl) tableEl.innerHTML = '<tr><td colspan="9" style="text-align:center;color:var(--text-secondary);padding:1.5rem;">No forecast data available</td></tr>';
+                return;
+            }
+
             // Update renderSelectedCityForecast to use real data
             const updatedRender = (c, f) => {
                 const cont = document.getElementById('selectedCityForecast');
@@ -694,6 +638,9 @@
         function selectCity(cityName, lat, lng) {
             document.getElementById('citySearch').value = cityName;
             document.getElementById('cityDropdown').style.display = 'none';
+            if (window.DisasterLocation && DisasterLocation.setChatCity) {
+                DisasterLocation.setChatCity(cityName);
+            }
             
             if (lat && lng) {
                 const cityObj = { name: cityName, lat: lat, lng: lng, province: 'Pakistan' };

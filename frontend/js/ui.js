@@ -1,7 +1,28 @@
 (function () {
     'use strict';
 
+    var uiScript = document.currentScript;
+    var uiScriptUrl = uiScript && uiScript.src
+        ? new URL(uiScript.src, window.location.href)
+        : new URL('/js/ui.js', window.location.origin);
+
     var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    function loadChatWidget() {
+        if (window.__dgChatWidgetLoaded || document.querySelector('script[data-dg-chat-widget]')) {
+            return;
+        }
+        if (/\/pages\/live-chat\.html$/i.test(window.location.pathname || '')) {
+            return;
+        }
+        var widgetUrl = new URL('chat-widget.js', uiScriptUrl).href;
+        window.__dgChatWidgetSrc = widgetUrl;
+        var tag = document.createElement('script');
+        tag.src = widgetUrl;
+        tag.async = true;
+        tag.setAttribute('data-dg-chat-widget', 'true');
+        document.body.appendChild(tag);
+    }
 
     function staggerChildren() {
         if (reduceMotion) return;
@@ -133,6 +154,7 @@
         prepareReveals();
         animateCounters();
         markInteractiveCards();
+        loadChatWidget();
     }
 
     if (document.readyState === 'loading') {

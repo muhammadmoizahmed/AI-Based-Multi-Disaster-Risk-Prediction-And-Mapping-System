@@ -4,7 +4,8 @@
 <head>
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<script src="../js/zoom-lock.js"></script>
     <!-- NO-CACHE METATAGS -->
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
     <meta http-equiv="Pragma" content="no-cache">
@@ -19,6 +20,7 @@
         // No localStorage clearing - we need the auth token!
     </script>
     <script src="../js/location.js"></script>
+    <script src="../js/live-data.js"></script>
     <script src="../js/main.js"></script>
     <script src="../js/api-config.js"></script>
     <link rel="stylesheet" href="../css/theme.css">
@@ -117,6 +119,8 @@
             </div>
         </div>
 
+        <div id="adminSettingsStatus" role="status" style="margin-bottom: 1rem; color: var(--text-secondary);"></div>
+
         <!-- Password Change Section -->
         <div class="card-3d" style="margin-bottom: 2rem;">
             <div style="padding: 1.5rem; border-bottom: 1px solid rgba(14, 59, 110, 0.07);">
@@ -197,38 +201,7 @@
                         </tr>
                     </thead>
                     <tbody id="moderatorsTableBody">
-                        <tr>
-                            <td>
-                                <div style="display: flex; align-items: center; gap: 0.75rem;">
-                                    <div style="width: 32px; height: 32px; background: linear-gradient(135deg, #0F6BC0, #25B24C); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 0.8rem; font-weight: 700;">HR</div>
-                                    <span>Hamid Raza</span>
-                                </div>
-                            </td>
-                            <td>hamid@email.com</td>
-                            <td>April 15, 2025</td>
-                            <td><span class="status-badge active">Active</span></td>
-                            <td>
-                                <button class="btn btn-secondary" style="padding: 0.5rem 1rem;" onclick="removeModerator(1)">
-                                    <i class="fas fa-trash"></i> Remove
-                                </button>
-                            </td>
-                        </tr>
-                        <tr>
-                            <td>
-                                <div style="display: flex; align-items: center; gap: 0.75rem;">
-                                    <div style="width: 32px; height: 32px; background: var(--gradient-secondary); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 0.8rem; font-weight: 700;">SK</div>
-                                    <span>Sara Khan</span>
-                                </div>
-                            </td>
-                            <td>sara@email.com</td>
-                            <td>April 10, 2025</td>
-                            <td><span class="status-badge active">Active</span></td>
-                            <td>
-                                <button class="btn btn-secondary" style="padding: 0.5rem 1rem;" onclick="removeModerator(2)">
-                                    <i class="fas fa-trash"></i> Remove
-                                </button>
-                            </td>
-                        </tr>
+                        <tr><td colspan="5" style="text-align:center;padding:1.5rem;color:var(--text-muted);">Loading moderators...</td></tr>
                     </tbody>
                 </table>
             </div>
@@ -338,184 +311,123 @@
     </div>
 
     <script>
-        // Change Password
-        function changePassword(event) {
+        function setSettingsStatus(message, isError) {
+            const el = document.getElementById('adminSettingsStatus');
+            if (el) {
+                el.textContent = message || '';
+                el.style.color = isError ? 'var(--risk-extreme)' : 'var(--risk-low)';
+            }
+        }
+
+        async function changePassword(event) {
             event.preventDefault();
             const currentPassword = document.getElementById('currentPassword').value;
             const newPassword = document.getElementById('newPassword').value;
             const confirmPassword = document.getElementById('confirmPassword').value;
 
             if (newPassword !== confirmPassword) {
-                alert('New passwords do not match!');
+                setSettingsStatus('New passwords do not match.', true);
                 return;
             }
-
             if (newPassword.length < 8) {
-                alert('Password must be at least 8 characters long!');
+                setSettingsStatus('Password must be at least 8 characters long.', true);
                 return;
             }
-
-            // API call to change password
-            fetch('/api/admin/change-password', {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    ...APIManager.getHeaders()
-                },
-                body: JSON.stringify({
-                    currentPassword: currentPassword,
-                    newPassword: newPassword
-                })
-            })
-            .then(response => response.json())
-            .then(data => {
-                if (data.success) {
-                    alert('Password changed successfully!');
-                    resetPasswordForm();
-                } else {
-                    alert('Error: ' + data.message);
-                }
-            })
-            .catch(error => {
-                console.error('Error:', error);
-                alert('Error changing password. Please try again.');
-            });
+            try {
+                const data = await DGData.api('/api/admin/change-password', {
+                    method: 'POST',
+                    body: JSON.stringify({ current_password: currentPassword, new_password: newPassword })
+                });
+                setSettingsStatus(data.message || 'Password changed successfully.', false);
+                resetPasswordForm();
+            } catch (error) {
+                setSettingsStatus('Could not change password: ' + error.message, true);
+            }
         }
 
-        // Reset Password Form
         function resetPasswordForm() {
-            document.getElementById('passwordChangeForm').reset();
+            const form = document.getElementById('passwordChangeForm');
+            if (form) form.reset();
         }
 
-        // Add Moderator
-        function addModerator(event) {
+        async function addModerator(event) {
             event.preventDefault();
-            const name = document.getElementById('modName').value;
-            const email = document.getElementById('modEmail').value;
+            const name = document.getElementById('modName').value.trim();
+            const email = document.getElementById('modEmail').value.trim();
             const password = document.getElementById('modPassword').value;
             const confirmPassword = document.getElementById('modConfirmPassword').value;
 
             if (password !== confirmPassword) {
-                alert('Passwords do not match!');
+                setSettingsStatus('Passwords do not match.', true);
                 return;
             }
-
             if (password.length < 8) {
-                alert('Password must be at least 8 characters long!');
+                setSettingsStatus('Password must be at least 8 characters long.', true);
                 return;
             }
-
-            // API call to add moderator
-            fetch('/api/admin/add-moderator', {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    ...APIManager.getHeaders()
-                },
-                body: JSON.stringify({
-                    name: name,
-                    email: email,
-                    password: password
-                })
-            })
-            .then(response => response.json())
-            .then(data => {
-                if (data.success) {
-                    alert('Moderator added successfully!');
-                    resetModeratorForm();
-                    loadModerators();
-                } else {
-                    alert('Error: ' + data.message);
-                }
-            })
-            .catch(error => {
-                console.error('Error:', error);
-                alert('Error adding moderator. Please try again.');
-            });
-        }
-
-        // Reset Moderator Form
-        function resetModeratorForm() {
-            document.getElementById('addModeratorForm').reset();
-        }
-
-        // Remove Moderator
-        function removeModerator(id) {
-            if (confirm('Are you sure you want to remove this moderator?')) {
-                fetch(`/api/admin/remove-moderator/${id}`, {
-                    method: 'DELETE',
-                    headers: APIManager.getHeaders()
-                })
-                .then(response => response.json())
-                .then(data => {
-                    if (data.success) {
-                        alert('Moderator removed successfully!');
-                        loadModerators();
-                    } else {
-                        alert('Error: ' + data.message);
-                    }
-                })
-                .catch(error => {
-                    console.error('Error:', error);
-                    alert('Error removing moderator. Please try again.');
+            try {
+                const data = await DGData.api('/api/admin/moderators', {
+                    method: 'POST',
+                    body: JSON.stringify({ name: name, email: email, password: password })
                 });
+                setSettingsStatus(data.message || 'Moderator added successfully.', false);
+                resetModeratorForm();
+                await loadModerators();
+            } catch (error) {
+                setSettingsStatus('Could not add moderator: ' + error.message, true);
             }
         }
 
-        // Load Moderators
-        function loadModerators() {
-            fetch('/api/admin/moderators', {
-                headers: APIManager.getHeaders()
-            })
-                .then(response => response.json())
-                .then(data => {
-                    renderModerators(data.moderators || []);
-                })
-                .catch(error => {
-                    console.error('Error:', error);
-                });
+        function resetModeratorForm() {
+            const form = document.getElementById('addModeratorForm');
+            if (form) form.reset();
         }
 
-        // Render Moderators Table
+        async function removeModerator(id) {
+            if (!confirm('Are you sure you want to remove this moderator?')) return;
+            try {
+                await DGData.api(`/api/admin/moderators/${Number(id)}`, { method: 'DELETE' });
+                setSettingsStatus('Moderator removed successfully.', false);
+                await loadModerators();
+            } catch (error) {
+                setSettingsStatus('Could not remove moderator: ' + error.message, true);
+            }
+        }
+
         function renderModerators(moderators) {
             const tbody = document.getElementById('moderatorsTableBody');
-            
-            if (moderators.length === 0) {
-                tbody.innerHTML = `
-                    <tr>
-                        <td colspan="5" style="text-align: center; padding: 2rem; color: var(--text-muted);">
-                            No moderators found
-                        </td>
-                    </tr>
-                `;
+            if (!tbody) return;
+            const esc = DGData.escapeHtml;
+            if (!moderators.length) {
+                tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;padding:2rem;color:var(--text-muted);">No moderators found</td></tr>';
                 return;
             }
-
             tbody.innerHTML = moderators.map(mod => {
-                const initials = mod.name.split(' ').map(n => n[0]).join('').toUpperCase();
-                const addedDate = new Date(mod.created_at).toLocaleDateString();
-                
+                const name = mod.name || 'Moderator';
+                const initials = name.split(/\s+/).filter(Boolean).map(n => n[0]).slice(0, 2).join('').toUpperCase() || 'M';
+                const addedDate = mod.created_at ? new Date(mod.created_at).toLocaleDateString() : '--';
                 return `
                     <tr>
-                        <td>
-                            <div style="display: flex; align-items: center; gap: 0.75rem;">
-                                <div style="width: 32px; height: 32px; background: linear-gradient(135deg, #0F6BC0, #25B24C); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 0.8rem; font-weight: 700;">
-                                    ${initials}
-                                </div>
-                                <span>${mod.name}</span>
-                            </div>
-                        </td>
-                        <td>${mod.email}</td>
-                        <td>${addedDate}</td>
-                        <td><span class="status-badge active">Active</span></td>
-                        <td>
-                            <button class="btn btn-secondary" style="padding: 0.5rem 1rem;" onclick="removeModerator(${mod.id})">
-                                <i class="fas fa-trash"></i> Remove
-                            </button>
-                        </td>
-                    </tr>
-                `;
+                        <td><div style="display: flex; align-items: center; gap: 0.75rem;">
+                            <div style="width: 32px; height: 32px; background: linear-gradient(135deg, #0F6BC0, #25B24C); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 0.8rem; font-weight: 700;">${esc(initials)}</div>
+                            <span>${esc(name)}</span>
+                        </div></td>
+                        <td>${esc(mod.email || '')}</td>
+                        <td>${esc(addedDate)}</td>
+                        <td><span class="status-badge ${mod.status === 'active' ? 'active' : 'pending'}">${esc(mod.status || 'active')}</span></td>
+                        <td><button class="btn btn-secondary" style="padding: 0.5rem 1rem;" onclick="removeModerator(${Number(mod.id)})"><i class="fas fa-trash"></i> Remove</button></td>
+                    </tr>`;
             }).join('');
+        }
+
+        async function loadModerators() {
+            try {
+                const data = await DGData.api('/api/admin/moderators');
+                renderModerators(data.moderators || []);
+            } catch (error) {
+                const tbody = document.getElementById('moderatorsTableBody');
+                if (tbody) tbody.innerHTML = `<tr><td colspan="5" style="text-align:center;padding:2rem;color:var(--risk-extreme);">${DGData.escapeHtml(error.message)}</td></tr>`;
+            }
         }
 
         function toggleUserMenu() {
@@ -523,7 +435,6 @@
             if (dropdown) dropdown.style.display = dropdown.style.display === 'none' ? 'block' : 'none';
         }
 
-        // Close dropdown when clicking outside
         document.addEventListener('click', (e) => {
             if (!e.target.closest('.navbar') && !e.target.closest('#userDropdown')) {
                 const dropdown = document.getElementById('userDropdown');
@@ -533,14 +444,13 @@
 
         function logout() {
             if (confirm('Are you sure you want to logout?')) {
-                localStorage.clear();
-                sessionStorage.clear();
-                window.location.href = 'admin-login.html';
+                AuthManager.logout();
             }
         }
 
-        // Load moderators on page load
-        loadModerators();
+        if (AuthManager.checkAdminAuth()) {
+            document.addEventListener('DOMContentLoaded', loadModerators);
+        }
     </script>
     <script src="../js/mobile-nav.js"></script>
     <script src="../js/pwa.js"></script>

@@ -36,8 +36,10 @@ MIN_HISTORY = 14
 
 _bundle_lock = threading.Lock()
 _data_lock = threading.Lock()
+_threshold_lock = threading.Lock()
 _bundle: Optional[dict] = None
 _history_cache: Optional[pd.DataFrame] = None
+_threshold_cache: Optional[dict] = None
 
 logger = logging.getLogger("disasterguard.flood_lstm")
 
@@ -105,12 +107,78 @@ def preload_model() -> dict:
     return _load_bundle()
 
 
-def _risk_level(probability: float) -> str:
-    if probability >= 0.75:
+def _f1_optimal_threshold(probabilities: np.ndarray, labels: np.ndarray) -> dict:
+    """Pick the probability cutoff with the best F1 against flood labels."""
+    best = {"threshold": 0.5, "f1": 0.0}
+    for candidate in np.round(np.arange(0.05, 0.96, 0.01), 2):
+        predicted = probabilities >= candidate
+        tp = float(np.sum(predicted & (labels == 1)))
+        fp = float(np.sum(predicted & (labels == 0)))
+        fn = float(np.sum(~predicted & (labels == 1)))
+        if tp == 0:
+            continue
+        precision = tp / (tp + fp)
+        recall = tp / (tp + fn)
+        f1 = 0.0 if precision + recall == 0 else 2 * precision * recall / (precision + recall)
+        if f1 > best["f1"]:
+            best = {"threshold": float(candidate), "f1": float(f1)}
+    return best
+
+
+def overall_threshold() -> dict:
+    """Overall decision threshold learned from the historical dataset.
+
+    Runs the trained model over every historical sequence and keeps the
+    probability cutoff with the best F1 against the recorded flood labels.
+    The result is cached for the process lifetime and is what live predictions
+    are classified against.
+    """
+    global _threshold_cache
+    if _threshold_cache is not None:
+        return _threshold_cache
+    with _threshold_lock:
+        if _threshold_cache is not None:
+            return _threshold_cache
+        bundle = _load_bundle()
+        df = _load_history()
+        sequences = []
+        labels = []
+        for _, group in df.groupby("city"):
+            group = group.sort_values("date")
+            values = group[FEATURE_COLUMNS].to_numpy(dtype=float)
+            flooded = group["flood_occurred"].to_numpy(dtype=int)
+            for index in range(MIN_HISTORY, len(group)):
+                sequences.append(values[index - MIN_HISTORY:index])
+                labels.append(flooded[index])
+        result = {
+            "threshold": float(bundle["metadata"].get("threshold", 0.5)),
+            "f1": None,
+            "samples": len(labels),
+            "source": "model_metadata",
+        }
+        if sequences:
+            x = np.asarray(sequences, dtype=float)
+            flat = bundle["scaler"].transform(x.reshape(-1, x.shape[2]))
+            probabilities = bundle["model"].predict(flat.reshape(x.shape), verbose=0).ravel()
+            fitted = _f1_optimal_threshold(probabilities, np.asarray(labels, dtype=int))
+            result.update({"threshold": fitted["threshold"], "f1": fitted["f1"], "source": "historical_dataset"})
+        _threshold_cache = result
+        logger.info("Overall flood threshold from history: %s", _threshold_cache)
+    return _threshold_cache
+
+
+def _risk_level(probability: float, threshold: float = 0.5) -> str:
+    """Risk level relative to the overall decision threshold.
+
+    At the default 0.5 threshold the bands are the familiar
+    0.25 / 0.50 / 0.75 boundaries.
+    """
+    threshold = float(threshold)
+    if probability >= threshold * 1.5:
         return "extreme"
-    if probability >= 0.50:
+    if probability >= threshold:
         return "high"
-    if probability >= 0.25:
+    if probability >= threshold * 0.5:
         return "moderate"
     return "low"
 
@@ -123,7 +191,7 @@ def _classify_probability(probability: float, threshold: float) -> dict:
         "flood_probability": round(probability, 4),
         "flood_predicted": bool(probability >= threshold),
         "risk_score": int(round(probability * 100)),
-        "risk_level": _risk_level(probability),
+        "risk_level": _risk_level(probability, threshold),
         "threshold_used": threshold,
     }
 
@@ -196,7 +264,7 @@ def _prepare_city_history(city: str):
     return window.to_numpy(dtype=float), last, canonical
 
 
-def _predict_array(sequence: np.ndarray) -> dict:
+def _predict_array(sequence: np.ndarray, threshold: Optional[float] = None) -> dict:
     bundle = _load_bundle()
     features = bundle["features"]
     if sequence.ndim != 2 or sequence.shape[1] != len(features):
@@ -209,7 +277,9 @@ def _predict_array(sequence: np.ndarray) -> dict:
     flat = bundle["scaler"].transform(sequence)
     x = flat.reshape(1, lookback, len(features))
     probability = float(bundle["model"].predict(x, verbose=0).ravel()[0])
-    threshold = float(bundle["metadata"].get("threshold", 0.5))
+    if threshold is None:
+        threshold = float(bundle["metadata"].get("threshold", 0.5))
+    threshold = float(threshold)
     return {
         "success": True,
         "model": {
@@ -222,12 +292,14 @@ def _predict_array(sequence: np.ndarray) -> dict:
     }
 
 
-def predict_sequence(sequence):
+def predict_sequence(sequence, user_id=None):
     try:
         arr = np.asarray(sequence, dtype=float)
     except (TypeError, ValueError) as exc:
         raise ValueError("Sequence must contain numeric values.") from exc
-    return _predict_array(arr)
+    result = _predict_array(arr)
+    _store_prediction(result, user_id=user_id)
+    return result
 
 
 def _observation_payload(last: pd.Series) -> dict:
@@ -241,7 +313,7 @@ def _observation_payload(last: pd.Series) -> dict:
     }
 
 
-def predict_by_city(city: str):
+def predict_by_city(city: str, user_id=None):
     seq, last, canonical = _prepare_city_history(city)
     result = _predict_array(seq)
     result["city"] = canonical
@@ -251,22 +323,91 @@ def predict_by_city(city: str):
     result["prediction_horizon"] = "next observed record for this city"
     result["prediction_timestamp"] = pd.Timestamp.utcnow().isoformat()
     result["data_source"] = "historical_dataset"
-    _store_prediction(result)
+    _store_prediction(result, user_id=user_id)
     return result
 
 
-def _estimate_live_river_level(last_river: float, last_rain: float, live_rain: float) -> float:
-    """Estimate the current river level from the last gauge reading and live rainfall.
+def _live_river_level(effective_rain: float) -> float:
+    """River level estimate from live rainfall (no live gauge API exists).
 
-    There is no public live river-gauge API wired in, so the level is a bounded
-    heuristic: the previous level plus a rainfall-driven rise, damped so a single
-    heavy-rain day cannot exceed the physical range seen in training.
+    A typical low-flow level plus a bounded rainfall-driven rise. Historical
+    observations are not injected here, so dry weather cannot inherit a flood
+    level from an old dataset record.
     """
-    baseline = max(float(last_river), 0.3)
-    historical = max(float(last_rain), 0.0)
-    extra = max(float(live_rain) - historical, 0.0)
-    rise = min(extra * 0.02, 3.0)  # ~1m rise per 50mm above the last reading, capped
-    return float(np.clip(baseline + rise, 0.3, 9.94))
+    return float(np.clip(0.3 + max(float(effective_rain), 0.0) * 0.02, 0.3, 9.94))
+
+
+def _haversine_km(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
+    radius = 6371.0
+    phi1, phi2 = np.radians(lat1), np.radians(lat2)
+    d_phi = np.radians(lat2 - lat1)
+    d_lambda = np.radians(lon2 - lon1)
+    a = np.sin(d_phi / 2) ** 2 + np.cos(phi1) * np.cos(phi2) * np.sin(d_lambda / 2) ** 2
+    return float(2 * radius * np.arcsin(np.sqrt(a)))
+
+
+def _catalog_coordinates(city: str, latitude: float, longitude: float):
+    """City-centre coordinates from the app catalog for live weather lookups.
+
+    The flood dataset sometimes stores a point far from the actual city (e.g.
+    Swat is a mountain point 50 km from Mingora, where it snows instead of
+    raining in the valley). When the catalog has no entry for the city name, use
+    the nearest catalog city if it is reasonably close. Name-matched cities keep
+    the dataset point, which is more accurate than some catalog entries.
+    """
+    try:
+        from utils.helpers import PAKISTAN_CITIES, find_pakistan_city
+    except ImportError:  # pragma: no cover - package-style import
+        from backend.utils.helpers import PAKISTAN_CITIES, find_pakistan_city
+    if find_pakistan_city(city):
+        return latitude, longitude
+    nearest = None
+    nearest_km = None
+    for candidate in PAKISTAN_CITIES:
+        distance = _haversine_km(latitude, longitude, candidate["lat"], candidate["lng"])
+        if nearest_km is None or distance < nearest_km:
+            nearest, nearest_km = candidate, distance
+    if nearest is not None and nearest_km is not None and nearest_km <= 60.0:
+        return float(nearest["lat"]), float(nearest["lng"])
+    return latitude, longitude
+
+
+def _resolve_live_city(city: str):
+    """Resolve a city for live prediction: dataset first, then the app catalog.
+
+    Returns (canonical_name, latitude, longitude, city_df_or_None, last_row_or_None).
+    Live prediction only needs coordinates, so any city in the app's Pakistan
+    city catalog (e.g. Islamabad) works even without flood dataset history.
+    """
+    text = str(city or "").strip()
+    if not text:
+        raise ValueError("City is required.")
+    base = text.split(",")[0].strip()
+    df = _load_history()
+    lookup = {str(name).strip().lower(): str(name) for name in df["city"].unique()}
+    canonical = lookup.get(base.lower())
+    if canonical:
+        city_df = df[df["city"] == canonical].sort_values("date").reset_index(drop=True)
+        last = city_df.iloc[-1]
+        latitude = float(last["latitude"])
+        longitude = float(last["longitude"])
+        latitude, longitude = _catalog_coordinates(canonical, latitude, longitude)
+        return canonical, latitude, longitude, city_df, last
+    try:
+        from utils.helpers import find_pakistan_city
+    except ImportError:  # pragma: no cover - package-style import
+        from backend.utils.helpers import find_pakistan_city
+    match = find_pakistan_city(base)
+    if match:
+        return match["name"], float(match["lat"]), float(match["lng"]), None, None
+    try:
+        from services.weather_service import geocode_city
+    except ImportError:  # pragma: no cover - package-style import
+        from backend.services.weather_service import geocode_city
+    found = geocode_city(base)
+    if found:
+        return found["name"], float(found["lat"]), float(found["lon"]), None, None
+    raise ValueError(f"Unknown city '{city}'. Use a Pakistan city name such as Islamabad, Karachi or Lahore.")
 
 
 def _live_weather_for(latitude: float, longitude: float) -> dict:
@@ -284,33 +425,33 @@ def _live_weather_for(latitude: float, longitude: float) -> dict:
         return {"available": False, "reason": str(exc)}
 
 
-def predict_by_city_live(city: str):
-    """Predict flood risk for a city using the latest live OpenWeather conditions.
+def predict_by_city_live(city: str, user_id=None):
+    """Predict flood risk for the current live conditions.
 
-    The final timestep of the 14-step sequence is replaced with today's live
-    rainfall (and a bounded river-level estimate); the previous 13 historical
-    observations preserve the city's temporal context.
+    The 14-step input window is built entirely from the live OpenWeather data
+    (current rain + 24h forecast, a river level estimated from that rain, city
+    coordinates and today's month), and the probability is classified against
+    the overall threshold learned from the historical dataset. The LSTM keeps
+    everything it learned in training; no stale historical observation is fed
+    in as if it were yesterday's weather.
     """
-    seq, last, canonical = _prepare_city_history(city)
-    latitude = float(last["latitude"])
-    longitude = float(last["longitude"])
+    bundle = _load_bundle()
+    canonical, latitude, longitude, _, _ = _resolve_live_city(city)
     live = _live_weather_for(latitude, longitude)
 
     if not live.get("available"):
-        # Graceful fallback: serve the deterministic historical prediction.
-        result = predict_by_city(city)
-        result["data_source"] = "historical_dataset_fallback"
-        result["live_weather"] = live
-        return result
+        raise ValueError(
+            f"Live weather data is unavailable for {canonical}: {live.get('reason', 'OpenWeather request failed')}."
+        )
 
-    live_rain = float(live.get("rainfall_mm") or 0.0)
-    live_river = _estimate_live_river_level(float(last["river_level_m"]), float(last["rainfall_mm"]), live_rain)
-
-    today = pd.Timestamp.utcnow().normalize()
-    month = today.month
+    effective_rain = float(live.get("rainfall_mm") or 0.0)
+    forecast_rain = float(live.get("forecast_24h_mm") or 0.0)
+    today = pd.Timestamp.utcnow().normalize().tz_localize(None)
+    live_river = _live_river_level(effective_rain)
+    month = int(today.month)
     live_row = np.array(
         [
-            live_rain,
+            effective_rain,
             live_river,
             latitude,
             longitude,
@@ -320,36 +461,45 @@ def predict_by_city_live(city: str):
         ],
         dtype=float,
     )
-
-    live_sequence = np.vstack([seq[1:], live_row])
-    result = _predict_array(live_sequence)
+    lookback = int(bundle["metadata"]["lookback"])
+    overall = overall_threshold()
+    result = _predict_array(np.vstack([live_row] * lookback), threshold=overall["threshold"])
+    result["decision_threshold"] = {
+        "value": overall["threshold"],
+        "source": overall["source"],
+        "f1": overall["f1"],
+    }
+    result["input_mode"] = "live_only"
     result["city"] = canonical
     result["location"] = {"city": canonical, "latitude": latitude, "longitude": longitude}
     result["observation"] = {
         "date": str(today.date()),
         "latitude": latitude,
         "longitude": longitude,
-        "rainfall_mm": round(live_rain, 2),
+        "rainfall_mm": round(effective_rain, 2),
+        "rain_last_hour_mm": round(float(live.get("rain_last_hour_mm") or 0.0), 2),
+        "forecast_24h_mm": round(forecast_rain, 2),
         "river_level_m": round(live_river, 2),
+        "river_estimated": True,
         "flood_occurred": None,
     }
     result["live_weather"] = live
     result["last_observation_date"] = str(today.date())
-    result["prediction_horizon"] = "next 24 hours from live conditions"
+    result["prediction_horizon"] = "next step after the live observation (live OpenWeather data)"
     result["prediction_timestamp"] = pd.Timestamp.utcnow().isoformat()
     result["data_source"] = "live_weather"
-    _store_prediction(result)
+    _store_prediction(result, user_id=user_id)
     return result
 
 
-def predict_by_city_auto(city: str, live: bool = False):
-    """Dispatch to live or historical prediction, falling back safely."""
+def predict_by_city_auto(city: str, live: bool = False, user_id=None):
+    """Dispatch to the live-weather prediction or the pure historical one."""
     if live:
-        return predict_by_city_live(city)
-    return predict_by_city(city)
+        return predict_by_city_live(city, user_id=user_id)
+    return predict_by_city(city, user_id=user_id)
 
 
-def _store_prediction(result: dict) -> None:
+def _store_prediction(result: dict, user_id=None) -> None:
     try:
         from database.db_flood_lstm import save_flood_lstm_prediction
     except ImportError:
@@ -358,7 +508,7 @@ def _store_prediction(result: dict) -> None:
         except ImportError:
             return
     try:
-        save_flood_lstm_prediction(result)
+        save_flood_lstm_prediction(result, user_id=user_id)
     except Exception as exc:  # pragma: no cover - persistence must never break inference
         logger.warning("Flood LSTM prediction persistence failed: %s", exc)
 
@@ -437,14 +587,29 @@ def get_city_history(city: str, limit: int = 10):
     return {"success": True, "city": canonical, "records": records, "count": len(records)}
 
 
-def overview(limit: int = 50):
+def overview(limit: int = 50, live: bool = False):
     df = _load_history()
+    cities = sorted(df["city"].unique())
+    predictions = []
+    if live:
+        from concurrent.futures import ThreadPoolExecutor
+
+        def _one(city):
+            try:
+                return predict_by_city_live(city)
+            except Exception:  # unavailable live weather must not break the map
+                return None
+
+        with ThreadPoolExecutor(max_workers=4) as executor:
+            predictions = [p for p in executor.map(_one, cities) if p]
+    else:
+        for city in cities:
+            try:
+                predictions.append(predict_by_city(city))
+            except ValueError:
+                continue
     results = []
-    for city in sorted(df["city"].unique()):
-        try:
-            prediction = predict_by_city(city)
-        except ValueError:
-            continue
+    for prediction in predictions:
         results.append(
             {
                 "city": prediction["city"],
@@ -456,7 +621,8 @@ def overview(limit: int = 50):
                 "rainfall_mm": prediction["observation"]["rainfall_mm"],
                 "river_level_m": prediction["observation"]["river_level_m"],
                 "last_observation_date": prediction["last_observation_date"],
+                "data_source": prediction.get("data_source", "historical_dataset"),
             }
         )
     results = sorted(results, key=lambda row: row["probability"], reverse=True)[: max(1, min(limit, 200))]
-    return {"success": True, "model": "flood_lstm", "cities": results, "count": len(results)}
+    return {"success": True, "model": "flood_lstm", "live": live, "cities": results, "count": len(results)}

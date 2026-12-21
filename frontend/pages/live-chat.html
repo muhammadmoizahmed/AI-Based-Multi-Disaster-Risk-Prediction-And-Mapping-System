@@ -4,7 +4,8 @@
 <head>
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<script src="../js/zoom-lock.js"></script>
     <title>Live Chat - DisasterGuard</title>
     <link rel="stylesheet" href="../css/styles.css">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
@@ -34,6 +35,664 @@
     <link rel="apple-touch-startup-image" href="/assets/splash/splash-768x1024@2x.png" media="screen and (device-width: 768px) and (device-height: 1024px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)">
     <link rel="apple-touch-startup-image" href="/assets/splash/splash-834x1194@2x.png" media="screen and (device-width: 834px) and (device-height: 1194px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)">
     <link rel="apple-touch-startup-image" href="/assets/splash/splash-1024x1366@2x.png" media="screen and (device-width: 1024px) and (device-height: 1366px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)">
+    <style>
+        .dg-sr-only {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            padding: 0;
+            margin: -1px;
+            overflow: hidden;
+            clip: rect(0, 0, 0, 0);
+            white-space: nowrap;
+            border: 0;
+        }
+
+        .main-content.dg-chat-page {
+            display: flex;
+            height: calc(100vh - var(--dg-nav-h, 70px));
+            height: calc(100dvh - var(--dg-nav-h, 70px));
+            padding: 1.5rem 2rem 2rem;
+            min-width: 0;
+        }
+
+        .dg-chat-shell {
+            display: flex;
+            gap: 1.25rem;
+            width: 100%;
+            height: 100%;
+            min-height: 0;
+        }
+
+        .dg-chat-panel {
+            flex: 1;
+            width: 100%;
+            max-width: 100%;
+            min-width: 0;
+            display: flex;
+            flex-direction: column;
+            padding: 0;
+            overflow: hidden;
+            border-radius: var(--radius-lg, var(--radius-md));
+        }
+
+        .dg-chat-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1rem;
+            min-width: 0;
+            max-width: 100%;
+            padding: 1.1rem 1.4rem;
+            border-bottom: 1px solid rgba(14, 59, 110, 0.10);
+            background: linear-gradient(135deg, rgba(15, 107, 192, 0.10), rgba(37, 178, 76, 0.08));
+        }
+
+        .dg-chat-identity {
+            display: flex;
+            align-items: center;
+            gap: 0.9rem;
+            flex: 1 1 auto;
+            min-width: 0;
+        }
+
+        .dg-chat-heading {
+            min-width: 0;
+        }
+
+        .dg-chat-avatar {
+            width: 48px;
+            height: 48px;
+            border-radius: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            color: #fff;
+            font-size: 1.2rem;
+            background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
+            box-shadow: 0 8px 20px rgba(15, 107, 192, 0.25);
+        }
+
+        .main-content .dg-chat-title {
+            margin: 0;
+            font-size: 1.1rem;
+            line-height: 1.25;
+            font-weight: 800;
+            letter-spacing: -0.01em;
+            overflow-wrap: anywhere;
+        }
+
+        .dg-chat-subtitle {
+            margin: 0.2rem 0 0;
+            font-size: 0.82rem;
+            line-height: 1.35;
+            color: var(--text-secondary);
+        }
+
+        .dg-chat-actions {
+            display: flex;
+            gap: 0.5rem;
+            flex-shrink: 0;
+        }
+
+        .dg-icon-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            padding: 0.55rem 0.8rem;
+            font-size: 0.82rem;
+        }
+
+        .dg-chat-messages {
+            flex: 1;
+            min-height: 0;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+            padding: 1.4rem;
+            background: linear-gradient(180deg, rgba(232, 242, 252, 0.35), transparent 38%);
+            scroll-behavior: smooth;
+        }
+
+        #chatMessages.dg-chat-messages {
+            min-height: 0;
+            max-height: none;
+        }
+
+        .dg-msg {
+            display: flex;
+            align-items: flex-start;
+            gap: 0.75rem;
+        }
+
+        .dg-msg-user {
+            justify-content: flex-end;
+        }
+
+        .dg-msg-avatar {
+            width: 38px;
+            height: 38px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            color: #fff;
+            font-size: 0.95rem;
+            background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
+        }
+
+        .dg-msg-user .dg-msg-avatar {
+            background: var(--gradient-primary);
+        }
+
+        .dg-msg-body {
+            max-width: min(76%, 680px);
+            min-width: 0;
+        }
+
+        .dg-bubble {
+            padding: 0.85rem 1rem;
+            border-radius: var(--radius-md);
+            background: var(--bg-tertiary);
+            border: 1px solid rgba(14, 59, 110, 0.06);
+            line-height: 1.6;
+            overflow-wrap: anywhere;
+        }
+
+        .dg-msg-bot .dg-bubble {
+            border-top-left-radius: 4px;
+        }
+
+        .dg-msg-user .dg-bubble {
+            border: 0;
+            border-top-right-radius: 4px;
+            color: #fff;
+            background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
+        }
+
+        .dg-msg-user .dg-bubble strong {
+            color: #fff;
+        }
+
+        .dg-bubble p {
+            margin: 0;
+        }
+
+        .dg-bubble p + p {
+            margin-top: 0.55rem;
+        }
+
+        .dg-bubble ul,
+        .dg-bubble ol {
+            margin: 0.55rem 0 0;
+            padding-left: 1.25rem;
+        }
+
+        .dg-bubble li + li {
+            margin-top: 0.25rem;
+        }
+
+        .dg-bubble code {
+            padding: 0.1rem 0.35rem;
+            border-radius: 5px;
+            font-size: 0.88em;
+            background: rgba(14, 59, 110, 0.08);
+        }
+
+        .dg-msg-meta {
+            display: block;
+            margin-top: 0.35rem;
+            font-size: 0.7rem;
+            color: var(--text-muted);
+        }
+
+        .dg-msg-user .dg-msg-meta {
+            text-align: right;
+        }
+
+        .dg-msg-error .dg-bubble {
+            color: var(--text-primary);
+            background: rgba(217, 130, 130, 0.12);
+            border-color: rgba(217, 130, 130, 0.32);
+        }
+
+        .dg-capabilities {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.4rem;
+            margin-top: 0.75rem;
+        }
+
+        .dg-capabilities span {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+            padding: 0.28rem 0.55rem;
+            border-radius: 999px;
+            font-size: 0.72rem;
+            font-weight: 600;
+            color: var(--text-secondary);
+            background: rgba(15, 107, 192, 0.07);
+            border: 1px solid rgba(15, 107, 192, 0.12);
+        }
+
+        .dg-capabilities i {
+            color: var(--accent-primary);
+        }
+
+        .dg-typing .dg-bubble {
+            display: flex;
+            align-items: center;
+            gap: 0.65rem;
+            padding: 0.75rem 1rem;
+        }
+
+        .dg-typing-dots {
+            display: inline-flex;
+            gap: 0.22rem;
+        }
+
+        .dg-typing-dots span {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: var(--accent-primary);
+            animation: dgTypingBounce 1s infinite ease-in-out;
+        }
+
+        .dg-typing-dots span:nth-child(2) {
+            animation-delay: 0.12s;
+        }
+
+        .dg-typing-dots span:nth-child(3) {
+            animation-delay: 0.24s;
+        }
+
+        .dg-typing-label {
+            font-size: 0.78rem;
+            color: var(--text-secondary);
+        }
+
+        @keyframes dgTypingBounce {
+
+            0%,
+            80%,
+            100% {
+                transform: translateY(0);
+                opacity: 0.45;
+            }
+
+            40% {
+                transform: translateY(-3px);
+                opacity: 1;
+            }
+        }
+
+        .dg-chat-suggestions {
+            padding: 0.7rem 1.4rem 0.35rem;
+            border-top: 1px solid rgba(14, 59, 110, 0.07);
+        }
+
+        .dg-suggestions-label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-size: 0.68rem;
+            font-weight: 800;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            color: var(--text-muted);
+        }
+
+        .dg-chip-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+        }
+
+        .dg-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+            padding: 0.42rem 0.75rem;
+            border-radius: 999px;
+            border: 1px solid rgba(15, 107, 192, 0.18);
+            background: rgba(15, 107, 192, 0.06);
+            color: var(--text-primary);
+            font: inherit;
+            font-size: 0.78rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.18s ease, border-color 0.18s ease, transform 0.18s ease;
+        }
+
+        .dg-chip:hover {
+            background: rgba(15, 107, 192, 0.12);
+            border-color: rgba(15, 107, 192, 0.35);
+            transform: translateY(-1px);
+        }
+
+        .dg-chip i {
+            color: var(--accent-primary);
+        }
+
+        .dg-chip:focus-visible,
+        .dg-icon-btn:focus-visible,
+        .dg-send-btn:focus-visible,
+        .dg-contact:focus-visible,
+        .dg-side-link:focus-visible {
+            outline: 2px solid var(--accent-primary);
+            outline-offset: 2px;
+        }
+
+        .dg-chat-messages::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        .dg-chat-messages::-webkit-scrollbar-thumb {
+            border-radius: 999px;
+            background: rgba(14, 59, 110, 0.16);
+        }
+
+        .dg-chat-messages::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        .dg-chat-composer {
+            padding: 0.9rem 1.4rem 1rem;
+            border-top: 1px solid rgba(14, 59, 110, 0.10);
+            background: rgba(255, 255, 255, 0.62);
+            backdrop-filter: blur(8px);
+        }
+
+        .dg-composer-form {
+            display: flex;
+            align-items: flex-end;
+            gap: 0.65rem;
+        }
+
+        .dg-composer-input {
+            flex: 1;
+            min-width: 0;
+            min-height: 46px;
+            max-height: 140px;
+            resize: none;
+            padding: 0.75rem 0.95rem;
+            border-radius: var(--radius-md);
+            border: 1px solid rgba(14, 59, 110, 0.16);
+            background: var(--bg-primary, #fff);
+            color: var(--text-primary);
+            font: inherit;
+            line-height: 1.5;
+            outline: none;
+            transition: border-color 0.18s ease, box-shadow 0.18s ease;
+        }
+
+        .dg-composer-input:focus {
+            border-color: var(--accent-primary);
+            box-shadow: 0 0 0 3px rgba(15, 107, 192, 0.12);
+        }
+
+        .dg-composer-input::placeholder {
+            color: var(--text-muted);
+        }
+
+        .dg-send-btn {
+            height: 46px;
+            padding: 0 1.2rem;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.45rem;
+            flex-shrink: 0;
+        }
+
+        .dg-send-btn:disabled {
+            opacity: 0.68;
+            cursor: not-allowed;
+        }
+
+        .dg-composer-hint {
+            margin: 0.45rem 0 0;
+            font-size: 0.7rem;
+            color: var(--text-muted);
+        }
+
+        .dg-chat-side {
+            width: 320px;
+            flex-shrink: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+            min-height: 0;
+            overflow-y: auto;
+            padding-right: 0.25rem;
+        }
+
+        .dg-side-card {
+            padding: 1.15rem;
+            flex-shrink: 0;
+        }
+
+        .dg-side-card h4 {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            margin: 0 0 0.9rem;
+            font-size: 0.92rem;
+            font-weight: 800;
+        }
+
+        .dg-side-card h4 i {
+            color: var(--accent-primary);
+        }
+
+        .dg-contact-list {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .dg-contact {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.75rem;
+            padding: 0.65rem 0.75rem;
+            border-radius: var(--radius-sm);
+            background: var(--bg-tertiary);
+            color: inherit;
+            text-decoration: none;
+            transition: background 0.18s ease;
+        }
+
+        .dg-contact:hover {
+            background: rgba(15, 107, 192, 0.12);
+        }
+
+        .dg-contact span {
+            display: flex;
+            align-items: center;
+            gap: 0.45rem;
+            font-size: 0.82rem;
+        }
+
+        .dg-contact strong {
+            color: var(--accent-primary);
+            font-size: 0.9rem;
+        }
+
+        .dg-side-list {
+            margin: 0;
+            padding-left: 1.1rem;
+            color: var(--text-secondary);
+            font-size: 0.84rem;
+            line-height: 1.6;
+        }
+
+        .dg-side-list li + li {
+            margin-top: 0.35rem;
+        }
+
+        .dg-side-links {
+            display: flex;
+            flex-direction: column;
+            gap: 0.45rem;
+        }
+
+        .dg-side-link {
+            display: flex;
+            align-items: center;
+            gap: 0.55rem;
+            padding: 0.55rem 0.7rem;
+            border-radius: var(--radius-sm);
+            color: var(--text-secondary);
+            text-decoration: none;
+            font-size: 0.84rem;
+            font-weight: 600;
+            transition: background 0.18s ease, color 0.18s ease;
+        }
+
+        .dg-side-link:hover {
+            color: var(--accent-primary);
+            background: rgba(15, 107, 192, 0.08);
+        }
+
+        .dg-side-link i {
+            width: 16px;
+            text-align: center;
+            color: var(--accent-primary);
+        }
+
+        @media (max-width: 1100px) {
+            .main-content.dg-chat-page {
+                height: auto;
+                min-height: calc(100vh - var(--dg-nav-h, 70px));
+                padding: 1rem !important;
+            }
+
+            .dg-chat-shell {
+                flex-direction: column;
+                height: auto;
+            }
+
+            .dg-chat-panel {
+                flex: 0 0 auto;
+                width: 100%;
+                max-width: 100%;
+                height: calc(100vh - var(--dg-nav-h, 70px) - 2rem);
+                height: calc(100dvh - var(--dg-nav-h, 70px) - 2rem);
+                min-height: 520px;
+            }
+
+            .dg-chat-side {
+                width: 100%;
+                overflow: visible;
+                padding-right: 0;
+                display: grid;
+                grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            }
+        }
+
+        @media (max-width: 640px) {
+            .main-content.dg-chat-page {
+                padding: 0.65rem !important;
+            }
+
+            .dg-chat-panel {
+                height: calc(100vh - var(--dg-nav-h, 70px) - 1.3rem);
+                height: calc(100dvh - var(--dg-nav-h, 70px) - 1.3rem);
+                min-height: 480px;
+                border-radius: var(--radius-md);
+            }
+
+            .dg-chat-header {
+                padding: 0.85rem 1rem;
+            }
+
+            .dg-chat-avatar {
+                width: 42px;
+                height: 42px;
+                font-size: 1.1rem;
+            }
+
+            .main-content .dg-chat-title {
+                font-size: 0.95rem;
+            }
+
+            .dg-chat-subtitle {
+                font-size: 0.72rem;
+                gap: 0.25rem;
+            }
+
+            .dg-icon-btn {
+                padding: 0.5rem 0.6rem;
+            }
+
+            .dg-icon-btn span {
+                display: none;
+            }
+
+            .dg-chat-messages {
+                padding: 1rem;
+                gap: 0.85rem;
+            }
+
+            .dg-msg-body {
+                max-width: 85%;
+            }
+
+            .dg-msg-avatar {
+                width: 34px;
+                height: 34px;
+                font-size: 0.85rem;
+            }
+
+            .dg-chat-suggestions {
+                padding: 0.6rem 1rem 0.25rem;
+            }
+
+            .dg-chip-row {
+                flex-wrap: nowrap;
+                overflow-x: auto;
+                padding-bottom: 4px;
+                -webkit-overflow-scrolling: touch;
+                scrollbar-width: none;
+            }
+
+            .dg-chip-row::-webkit-scrollbar {
+                display: none;
+            }
+
+            .dg-chip {
+                flex: 0 0 auto;
+                padding: 0.38rem 0.65rem;
+                font-size: 0.74rem;
+            }
+
+            .dg-chat-composer {
+                padding: 0.7rem 1rem 0.8rem;
+            }
+
+            .dg-send-btn {
+                padding: 0 0.9rem;
+            }
+
+            .dg-send-btn span {
+                display: none;
+            }
+
+            .dg-composer-hint {
+                display: none;
+            }
+
+            .dg-chat-side {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
 </head>
 
 <body>
@@ -77,7 +736,7 @@
                         Earthquake</a></li>
                 <li><a href="wildfire.html"><i class="fas fa-fire" style="color: var(--accent-tertiary);"></i>
                         Wildfire</a></li>
-                <li><a href="heatmap.html"><i class="fas fa-map-marked-alt"></i> Heatmap</a></li>
+                <li><a href="heatmap.html"><i class="fas fa-map-marked-alt"></i> Risk Map</a></li>
                 <li><a href="weather.html"><i class="fas fa-cloud-sun" style="color: #E9BD69;"></i> Weather</a></li>
                 <li><a href="forecast.html"><i class="fas fa-calendar-alt" style="color: var(--accent-primary);"></i> Weather Forecast</a></li>
             </ul>
@@ -99,169 +758,140 @@
         </div>
     </aside>
 
-    <main class="main-content" style="margin-top: 70px; margin-left: 280px; padding: 2rem; height: calc(100vh - 70px);">
-        <div style="display: flex; gap: 1.5rem; height: 100%;">
+    <main class="main-content dg-chat-page">
+        <div class="dg-chat-shell">
             <!-- Chat Area -->
-            <div class="card-3d mirror-effect"
-                style="flex: 1; display: flex; flex-direction: column; padding: 0; overflow: hidden;">
+            <section class="card-3d dg-chat-panel" aria-label="Live chat">
                 <!-- Chat Header -->
-                <div
-                    style="padding: 1.5rem; border-bottom: 1px solid rgba(14, 59, 110, 0.10); display: flex; justify-content: space-between; align-items: center; background: linear-gradient(135deg, rgba(15, 107, 192, 0.12), rgba(37, 178, 76, 0.12));">
-                    <div style="display: flex; align-items: center; gap: 1rem;">
-                        <div
-                            style="width: 50px; height: 50px; background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary)); border-radius: 50%; display: flex; align-items: center; justify-content: center;">
-                            <i class="fas fa-robot" style="font-size: 1.5rem; color: white;"></i>
+                <header class="dg-chat-header">
+                    <div class="dg-chat-identity">
+                        <div class="dg-chat-avatar" aria-hidden="true">
+                            <i class="fas fa-headset"></i>
                         </div>
-                        <div>
-                            <h3 style="font-weight: 700; margin-bottom: 0.25rem;">DisasterGuard AI Assistant</h3>
-                            <p style="color: var(--text-secondary); font-size: 0.9rem;"><span
-                                    style="color: var(--risk-low);"><i class="fas fa-circle"
-                                        style="font-size: 0.5rem; margin-right: 0.5rem;"></i>Online</span> - Powered by
-                                Gemini AI</p>
+                        <div class="dg-chat-heading">
+                            <h1 class="dg-chat-title">Live Chat</h1>
+                            <p class="dg-chat-subtitle">Risk &amp; safety guidance</p>
                         </div>
                     </div>
-                    <div style="display: flex; gap: 0.5rem;">
-                        <button class="btn btn-secondary" onclick="clearChat()" title="Clear Chat">
-                            <i class="fas fa-trash"></i>
+                    <div class="dg-chat-actions">
+                        <button type="button" class="btn btn-secondary dg-icon-btn" onclick="clearChat()"
+                            title="Clear conversation" aria-label="Clear conversation">
+                            <i class="fas fa-trash-can"></i><span>Clear</span>
                         </button>
-                        <button class="btn btn-secondary" onclick="exportChat()" title="Export Chat">
-                            <i class="fas fa-download"></i>
+                        <button type="button" class="btn btn-secondary dg-icon-btn" onclick="exportChat()"
+                            title="Export conversation" aria-label="Export conversation">
+                            <i class="fas fa-download"></i><span>Export</span>
                         </button>
                     </div>
-                </div>
+                </header>
 
                 <!-- Messages Area -->
-                <div id="chatMessages"
-                    style="flex: 1; overflow-y: auto; padding: 1.5rem; display: flex; flex-direction: column; gap: 1rem;">
+                <div id="chatMessages" class="dg-chat-messages" role="log" aria-live="polite"
+                    aria-relevant="additions">
                     <!-- Welcome Message -->
-                    <div style="display: flex; gap: 1rem; align-items: flex-start;">
-                        <div
-                            style="width: 40px; height: 40px; background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary)); border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
-                            <i class="fas fa-robot" style="color: white;"></i>
-                        </div>
-                        <div
-                            style="background: var(--bg-tertiary); padding: 1rem; border-radius: var(--radius-md); max-width: 70%; border-top-left-radius: 4px;">
-                            <p style="margin-bottom: 0.5rem;">👋 Hello! I'm your DisasterGuard AI Assistant.</p>
-                            <p style="color: var(--text-secondary); font-size: 0.9rem;">I can help you with:</p>
-                            <ul
-                                style="color: var(--text-secondary); font-size: 0.9rem; margin: 0.5rem 0; padding-left: 1.5rem;">
-                                <li>Disaster predictions and risk assessments</li>
-                                <li>Current weather conditions</li>
-                                <li>Safety guidelines and preparedness tips</li>
-                                <li>Emergency contact information</li>
-                                <li>Flood, earthquake, and wildfire updates</li>
-                            </ul>
-                            <p style="color: var(--text-secondary); font-size: 0.85rem; margin-top: 0.5rem;">
-                                <i class="fas fa-info-circle" style="color: var(--accent-primary);"></i> Type your
-                                question below to get started!
-                            </p>
+                    <div class="dg-msg dg-msg-bot">
+                        <div class="dg-msg-avatar" aria-hidden="true"><i class="fas fa-headset"></i></div>
+                        <div class="dg-msg-body">
+                            <div class="dg-bubble">
+                                <p><strong>Hello! How can I help you today?</strong></p>
+                                <p>Ask about live flood, earthquake and weather risk, or get practical safety
+                                    guidance for emergencies in Pakistan.</p>
+                                <div class="dg-capabilities">
+                                    <span><i class="fas fa-water"></i> Flood risk</span>
+                                    <span><i class="fas fa-globe-asia"></i> Earthquake safety</span>
+                                    <span><i class="fas fa-cloud-sun"></i> Live weather</span>
+                                    <span><i class="fas fa-phone"></i> Emergency help</span>
+                                </div>
+                            </div>
+                            <span class="dg-msg-meta">DisasterGuard Support · ready</span>
                         </div>
                     </div>
                 </div>
 
                 <!-- Quick Suggestions -->
-                <div style="padding: 0.75rem 1.5rem; border-top: 1px solid rgba(14, 59, 110, 0.07);">
-                    <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
-                        <button class="btn btn-secondary" style="font-size: 0.85rem; padding: 0.5rem 1rem;"
+                <div class="dg-chat-suggestions">
+                    <span class="dg-suggestions-label">Suggested questions</span>
+                    <div class="dg-chip-row">
+                        <button type="button" class="dg-chip"
                             onclick="sendQuickMessage('What is the current flood risk in Karachi?')">
-                            <i class="fas fa-water"></i> Karachi Flood Risk
+                            <i class="fas fa-water"></i> Karachi flood risk
                         </button>
-                        <button class="btn btn-secondary" style="font-size: 0.85rem; padding: 0.5rem 1rem;"
+                        <button type="button" class="dg-chip"
                             onclick="sendQuickMessage('What should I do during an earthquake?')">
-                            <i class="fas fa-globe-asia"></i> Earthquake Safety
+                            <i class="fas fa-globe-asia"></i> Earthquake safety
                         </button>
-                        <button class="btn btn-secondary" style="font-size: 0.85rem; padding: 0.5rem 1rem;"
+                        <button type="button" class="dg-chip"
                             onclick="sendQuickMessage('Emergency helpline numbers Pakistan')">
-                            <i class="fas fa-phone"></i> Emergency Numbers
+                            <i class="fas fa-phone"></i> Emergency numbers
                         </button>
-                        <button class="btn btn-secondary" style="font-size: 0.85rem; padding: 0.5rem 1rem;"
+                        <button type="button" class="dg-chip"
                             onclick="sendQuickMessage('Current weather in Lahore')">
-                            <i class="fas fa-cloud-sun"></i> Lahore Weather
+                            <i class="fas fa-cloud-sun"></i> Lahore weather
                         </button>
                     </div>
                 </div>
 
                 <!-- Input Area -->
-                <div
-                    style="padding: 1rem 1.5rem; border-top: 1px solid rgba(14, 59, 110, 0.10); background: var(--bg-tertiary);">
-                    <form id="chatForm" style="display: flex; gap: 1rem;" onsubmit="sendMessage(event)">
-                        <div style="flex: 1; position: relative;">
-                            <input type="text" id="messageInput" class="input-field"
-                                placeholder="Type your message here..." style="width: 100%; padding: 0.875rem 1rem;"
-                                autocomplete="off">
-                        </div>
-                        <button type="submit" class="btn btn-primary" style="padding: 0.875rem 1.5rem;">
-                            <i class="fas fa-paper-plane"></i> Send
+                <div class="dg-chat-composer">
+                    <form id="chatForm" class="dg-composer-form" onsubmit="sendMessage(event)">
+                        <label class="dg-sr-only" for="messageInput">Message</label>
+                        <textarea id="messageInput" class="dg-composer-input" rows="1" maxlength="2000"
+                            placeholder="Ask about flood, earthquake, weather or safety..."
+                            autocomplete="off"></textarea>
+                        <button type="submit" id="sendButton" class="btn btn-primary dg-send-btn">
+                            <i class="fas fa-paper-plane"></i><span>Send</span>
                         </button>
                     </form>
+                    <p class="dg-composer-hint">Press Enter to send · Shift + Enter for a new line</p>
                 </div>
-            </div>
+            </section>
 
             <!-- Sidebar Info -->
-            <div
-                style="width: 300px; display: flex; flex-direction: column; gap: 1rem; overflow-y: auto; max-height: calc(100vh - 70px); padding-right: 0.5rem;">
-                <!-- AI Status Card -->
-                <div class="card-3d" style="padding: 1.5rem; flex-shrink: 0;">
-                    <h4 style="font-weight: 700; margin-bottom: 1rem;"><i class="fas fa-microchip"
-                            style="color: var(--accent-primary); margin-right: 0.5rem;"></i>AI Status</h4>
-                    <div style="display: flex; align-items: center; gap: 1rem; margin-bottom: 1rem;">
-                        <div
-                            style="width: 12px; height: 12px; background: var(--risk-low); border-radius: 50%; animation: pulse 2s infinite;">
-                        </div>
-                        <span>AI Model: Gemini Pro</span>
-                    </div>
-                    <div style="font-size: 0.9rem; color: var(--text-secondary); margin-bottom: 0.5rem;">
-                        <i class="fas fa-clock" style="margin-right: 0.5rem;"></i>Response Time: ~2-3s
-                    </div>
-                    <div style="font-size: 0.9rem; color: var(--text-secondary);">
-                        <i class="fas fa-database" style="margin-right: 0.5rem;"></i>Knowledge: Updated 2024
-                    </div>
-                </div>
-
+            <aside class="dg-chat-side" aria-label="Emergency information">
                 <!-- Emergency Contacts -->
-                <div class="card-3d" style="padding: 1.5rem; flex-shrink: 0;">
-                    <h4 style="font-weight: 700; margin-bottom: 1rem;"><i class="fas fa-phone-alt"
-                            style="color: var(--accent-tertiary); margin-right: 0.5rem;"></i>Emergency Numbers</h4>
-                    <div style="display: flex; flex-direction: column; gap: 0.75rem;">
-                        <div
-                            style="display: flex; justify-content: space-between; align-items: center; padding: 0.75rem; background: var(--bg-tertiary); border-radius: var(--radius-sm);">
-                            <span><i class="fas fa-ambulance" style="color: #D98282; margin-right: 0.5rem;"></i>Rescue
-                                1122</span>
-                            <strong style="color: var(--accent-primary);">1122</strong>
-                        </div>
-                        <div
-                            style="display: flex; justify-content: space-between; align-items: center; padding: 0.75rem; background: var(--bg-tertiary); border-radius: var(--radius-sm);">
-                            <span><i class="fas fa-fire-extinguisher"
-                                    style="color: #E69A70; margin-right: 0.5rem;"></i>Fire Brigade</span>
-                            <strong style="color: var(--accent-primary);">16</strong>
-                        </div>
-                        <div
-                            style="display: flex; justify-content: space-between; align-items: center; padding: 0.75rem; background: var(--bg-tertiary); border-radius: var(--radius-sm);">
-                            <span><i class="fas fa-shield-alt"
-                                    style="color: var(--accent-primary); margin-right: 0.5rem;"></i>Police</span>
-                            <strong style="color: var(--accent-primary);">15</strong>
-                        </div>
-                        <div
-                            style="display: flex; justify-content: space-between; align-items: center; padding: 0.75rem; background: var(--bg-tertiary); border-radius: var(--radius-sm);">
-                            <span><i class="fas fa-heartbeat"
-                                    style="color: #72B995; margin-right: 0.5rem;"></i>Ambulance</span>
-                            <strong style="color: var(--accent-primary);">115</strong>
-                        </div>
+                <section class="card-3d dg-side-card">
+                    <h4><i class="fas fa-phone-alt"></i> Emergency numbers</h4>
+                    <div class="dg-contact-list">
+                        <a class="dg-contact" href="tel:1122">
+                            <span><i class="fas fa-ambulance" style="color: #D98282;"></i> Rescue</span>
+                            <strong>1122</strong>
+                        </a>
+                        <a class="dg-contact" href="tel:16">
+                            <span><i class="fas fa-fire-extinguisher" style="color: #E69A70;"></i> Fire Brigade</span>
+                            <strong>16</strong>
+                        </a>
+                        <a class="dg-contact" href="tel:15">
+                            <span><i class="fas fa-shield-alt" style="color: var(--accent-primary);"></i> Police</span>
+                            <strong>15</strong>
+                        </a>
+                        <a class="dg-contact" href="tel:115">
+                            <span><i class="fas fa-heartbeat" style="color: #72B995;"></i> Ambulance</span>
+                            <strong>115</strong>
+                        </a>
                     </div>
-                </div>
+                </section>
 
-                <!-- Chat Tips -->
-                <div class="card-3d" style="padding: 1.5rem; flex-shrink: 0;">
-                    <h4 style="font-weight: 700; margin-bottom: 1rem;"><i class="fas fa-lightbulb"
-                            style="color: #E9BD69; margin-right: 0.5rem;"></i>Tips</h4>
-                    <ul style="font-size: 0.9rem; color: var(--text-secondary); padding-left: 1rem; line-height: 1.6;">
-                        <li>Be specific about location</li>
-                        <li>Mention disaster type clearly</li>
-                        <li>Ask for safety guidelines</li>
-                        <li>Request real-time updates</li>
+                <!-- Safety Tips -->
+                <section class="card-3d dg-side-card">
+                    <h4><i class="fas fa-shield-halved"></i> Safety first</h4>
+                    <ul class="dg-side-list">
+                        <li>Move to higher ground during a flood warning.</li>
+                        <li>Drop, cover and hold on during an earthquake.</li>
+                        <li>Follow official alerts and avoid rumours.</li>
+                        <li>Keep an emergency kit and charged phone ready.</li>
                     </ul>
-                </div>
-            </div>
+                </section>
+
+                <!-- Quick Links -->
+                <section class="card-3d dg-side-card">
+                    <h4><i class="fas fa-compass"></i> Explore live risk</h4>
+                    <div class="dg-side-links">
+                        <a class="dg-side-link" href="alerts.html"><i class="fas fa-bell"></i> Latest alerts</a>
+                        <a class="dg-side-link" href="heatmap.html"><i class="fas fa-map-marked-alt"></i> Risk Map</a>
+                        <a class="dg-side-link" href="forecast.html"><i class="fas fa-calendar-alt"></i> Weather forecast</a>
+                    </div>
+                </section>
+            </aside>
         </div>
     </main>
 
@@ -282,196 +912,416 @@
     <script src="../js/api-config.js"></script>
     <script src="../js/main.js"></script>
     <script>
-        // Check authentication first
+        const CHAT_STORAGE_KEY = 'disasterguard_chat_v2';
+        const MAX_STORED_MESSAGES = 100;
+        let chatHistory = loadChatHistory();
+        let isSending = false;
+
         document.addEventListener('DOMContentLoaded', () => {
             if (!AuthManager.requireAuth()) {
                 return;
             }
+            restoreChatHistory();
+            const input = document.getElementById('messageInput');
+            if (input) {
+                input.addEventListener('input', autoResizeComposer);
+                input.addEventListener('keydown', (event) => {
+                    if (event.key === 'Enter' && !event.shiftKey) {
+                        event.preventDefault();
+                        const form = document.getElementById('chatForm');
+                        if (form) {
+                            form.requestSubmit();
+                        }
+                    }
+                });
+            }
+            autoResizeComposer();
         });
+
         // Load user name
         AuthManager.loadUserName();
-        
-        // Chat message storage
-        let chatHistory = JSON.parse(localStorage.getItem('chatHistory')) || [];
 
-        // Load chat history on page load - skip old demo history
-        window.onload = function () {
-            // Clear old demo chat history to avoid confusion with new AI
-            localStorage.removeItem('chatHistory');
-            chatHistory = [];
-        };
-
-        // Send message function
-        async function sendMessage(e) {
-            e.preventDefault();
-            const input = document.getElementById('messageInput');
-            const message = input.value.trim();
-
-            if (!message) return;
-
-            // Add user message
-            addUserMessage(message);
-            input.value = '';
-
-            // Save to history
-            chatHistory.push({ type: 'user', content: message, timestamp: new Date().toISOString() });
-            saveChatHistory();
-
-            // Show typing indicator
-            showTypingIndicator();
-
-            // Get AI response (Simulated - Replace with Gemini API)
-            const response = await getAIResponse(message);
-
-            // Remove typing indicator and add bot response
-            removeTypingIndicator();
-            addBotMessage(response);
-
-            // Save bot response to history
-            chatHistory.push({ type: 'bot', content: response, timestamp: new Date().toISOString() });
-            saveChatHistory();
+        function loadChatHistory() {
+            try {
+                const raw = localStorage.getItem(CHAT_STORAGE_KEY);
+                if (!raw) {
+                    return [];
+                }
+                const parsed = JSON.parse(raw);
+                return Array.isArray(parsed)
+                    ? parsed.filter((msg) => msg && (msg.type === 'user' || msg.type === 'bot') && typeof msg.content === 'string')
+                    : [];
+            } catch (error) {
+                return [];
+            }
         }
 
-        // Send quick message
-        function sendQuickMessage(message) {
-            document.getElementById('messageInput').value = message;
-            document.getElementById('chatForm').dispatchEvent(new Event('submit'));
+        function saveChatHistory() {
+            if (chatHistory.length > MAX_STORED_MESSAGES) {
+                chatHistory = chatHistory.slice(-MAX_STORED_MESSAGES);
+            }
+            try {
+                localStorage.setItem(CHAT_STORAGE_KEY, JSON.stringify(chatHistory));
+            } catch (error) {
+                // Storage can be unavailable in private mode; chat still works in memory.
+            }
         }
 
-        // Add user message to chat
-        function addUserMessage(message, save = true) {
-            const chatMessages = document.getElementById('chatMessages');
-            const messageDiv = document.createElement('div');
-            messageDiv.style.cssText = 'display: flex; gap: 1rem; align-items: flex-start; justify-content: flex-end;';
-            messageDiv.innerHTML = `
-                <div style="background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary)); padding: 1rem; border-radius: var(--radius-md); max-width: 70%; border-top-right-radius: 4px;">
-                    <p>${escapeHtml(message)}</p>
-                </div>
-                <div style="width: 40px; height: 40px; background: var(--gradient-primary); border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
-                    <i class="fas fa-user" style="color: white;"></i>
-                </div>
-            `;
-            chatMessages.appendChild(messageDiv);
+        function restoreChatHistory() {
+            if (!chatHistory.length) {
+                return;
+            }
+            const container = document.getElementById('chatMessages');
+            if (!container) {
+                return;
+            }
+            container.innerHTML = '';
+            chatHistory.forEach((msg) => {
+                container.appendChild(buildMessageRow(
+                    msg.type === 'user' ? 'user' : 'bot',
+                    msg.content,
+                    msg.timestamp,
+                    Boolean(msg.error)
+                ));
+            });
             scrollToBottom();
         }
 
-        // Add bot message to chat
-        function addBotMessage(message, save = true) {
-            const chatMessages = document.getElementById('chatMessages');
-            const messageDiv = document.createElement('div');
-            messageDiv.style.cssText = 'display: flex; gap: 1rem; align-items: flex-start;';
-            messageDiv.innerHTML = `
-                <div style="width: 40px; height: 40px; background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary)); border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
-                    <i class="fas fa-robot" style="color: white;"></i>
-                </div>
-                <div style="background: var(--bg-tertiary); padding: 1rem; border-radius: var(--radius-md); max-width: 70%; border-top-left-radius: 4px;">
-                    <p>${formatMessage(message)}</p>
-                </div>
-            `;
-            chatMessages.appendChild(messageDiv);
-            scrollToBottom();
-        }
-
-        // Show typing indicator
-        function showTypingIndicator() {
-            const chatMessages = document.getElementById('chatMessages');
-            const typingDiv = document.createElement('div');
-            typingDiv.id = 'typingIndicator';
-            typingDiv.style.cssText = 'display: flex; gap: 1rem; align-items: flex-start;';
-            typingDiv.innerHTML = `
-                <div style="width: 40px; height: 40px; background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary)); border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
-                    <i class="fas fa-robot" style="color: white;"></i>
-                </div>
-                <div style="background: var(--bg-tertiary); padding: 1rem 1.5rem; border-radius: var(--radius-md);">
-                    <div style="display: flex; gap: 0.3rem;">
-                        <span style="width: 8px; height: 8px; background: var(--accent-primary); border-radius: 50%; animation: bounce 1s infinite;"></span>
-                        <span style="width: 8px; height: 8px; background: var(--accent-primary); border-radius: 50%; animation: bounce 1s infinite 0.1s;"></span>
-                        <span style="width: 8px; height: 8px; background: var(--accent-primary); border-radius: 50%; animation: bounce 1s infinite 0.2s;"></span>
+        function welcomeMarkup() {
+            return `
+                <div class="dg-msg dg-msg-bot">
+                    <div class="dg-msg-avatar" aria-hidden="true"><i class="fas fa-headset"></i></div>
+                    <div class="dg-msg-body">
+                        <div class="dg-bubble">
+                            <p><strong>Hello! How can I help you today?</strong></p>
+                            <p>Ask about live flood, earthquake and weather risk, or get practical safety guidance for emergencies in Pakistan.</p>
+                            <div class="dg-capabilities">
+                                <span><i class="fas fa-water"></i> Flood risk</span>
+                                <span><i class="fas fa-globe-asia"></i> Earthquake safety</span>
+                                <span><i class="fas fa-cloud-sun"></i> Live weather</span>
+                                <span><i class="fas fa-phone"></i> Emergency help</span>
+                            </div>
+                        </div>
+                        <span class="dg-msg-meta">DisasterGuard Support · ready</span>
                     </div>
                 </div>
             `;
-            chatMessages.appendChild(typingDiv);
+        }
+
+        function renderWelcome() {
+            const container = document.getElementById('chatMessages');
+            if (container) {
+                container.innerHTML = welcomeMarkup();
+            }
+        }
+
+        function formatTime(value) {
+            const date = value ? new Date(value) : new Date();
+            if (Number.isNaN(date.getTime())) {
+                return 'just now';
+            }
+            return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        }
+
+        function buildMessageRow(role, content, timestamp, isError) {
+            const row = document.createElement('div');
+            row.className = 'dg-msg ' + (role === 'user' ? 'dg-msg-user' : 'dg-msg-bot') + (isError ? ' dg-msg-error' : '');
+
+            const avatar = document.createElement('div');
+            avatar.className = 'dg-msg-avatar';
+            avatar.setAttribute('aria-hidden', 'true');
+            avatar.innerHTML = role === 'user' ? '<i class="fas fa-user"></i>' : '<i class="fas fa-headset"></i>';
+
+            const body = document.createElement('div');
+            body.className = 'dg-msg-body';
+
+            const bubble = document.createElement('div');
+            bubble.className = 'dg-bubble';
+            bubble.innerHTML = role === 'user'
+                ? `<p>${escapeHtml(content)}</p>`
+                : formatMessage(content);
+
+            const meta = document.createElement('span');
+            meta.className = 'dg-msg-meta';
+            meta.textContent = (role === 'user' ? 'You' : 'DisasterGuard Support') + ' · ' + formatTime(timestamp);
+
+            body.appendChild(bubble);
+            body.appendChild(meta);
+
+            if (role === 'user') {
+                row.appendChild(body);
+                row.appendChild(avatar);
+            } else {
+                row.appendChild(avatar);
+                row.appendChild(body);
+            }
+            return row;
+        }
+
+        function addUserMessage(message, timestamp, persist = true) {
+            const ts = timestamp || new Date().toISOString();
+            const container = document.getElementById('chatMessages');
+            if (!container) {
+                return;
+            }
+            container.appendChild(buildMessageRow('user', message, ts, false));
+            scrollToBottom();
+            if (persist) {
+                chatHistory.push({ type: 'user', content: message, timestamp: ts });
+                saveChatHistory();
+            }
+        }
+
+        function addBotMessage(message, timestamp, isError = false, persist = true) {
+            const ts = timestamp || new Date().toISOString();
+            const container = document.getElementById('chatMessages');
+            if (!container) {
+                return;
+            }
+            container.appendChild(buildMessageRow('bot', message, ts, isError));
+            scrollToBottom();
+            if (persist) {
+                chatHistory.push({ type: 'bot', content: message, timestamp: ts, error: isError });
+                saveChatHistory();
+            }
+        }
+
+        async function sendMessage(event) {
+            event.preventDefault();
+            if (isSending) {
+                return;
+            }
+
+            const input = document.getElementById('messageInput');
+            const message = input.value.trim();
+            if (!message) {
+                return;
+            }
+
+            isSending = true;
+            setSendingState(true);
+            addUserMessage(message);
+            input.value = '';
+            autoResizeComposer();
+            showTypingIndicator();
+
+            const result = await getAIResponse(message, chatHistory.slice(-10));
+
+            removeTypingIndicator();
+            addBotMessage(result.text, null, result.error);
+            isSending = false;
+            setSendingState(false);
+        }
+
+        function sendQuickMessage(message) {
+            const input = document.getElementById('messageInput');
+            input.value = message;
+            autoResizeComposer();
+            document.getElementById('chatForm').requestSubmit();
+        }
+
+        function setSendingState(sending) {
+            const button = document.getElementById('sendButton');
+            if (!button) {
+                return;
+            }
+            button.disabled = sending;
+            button.innerHTML = sending
+                ? '<i class="fas fa-circle-notch fa-spin"></i><span>Sending</span>'
+                : '<i class="fas fa-paper-plane"></i><span>Send</span>';
+            const form = document.getElementById('chatForm');
+            if (form) {
+                form.setAttribute('aria-busy', sending ? 'true' : 'false');
+            }
+        }
+
+        function autoResizeComposer() {
+            const input = document.getElementById('messageInput');
+            if (!input) {
+                return;
+            }
+            input.style.height = 'auto';
+            const nextHeight = input.value.trim()
+                ? Math.min(input.scrollHeight, 140)
+                : 46;
+            input.style.height = nextHeight + 'px';
+        }
+
+        function showTypingIndicator() {
+            const container = document.getElementById('chatMessages');
+            if (!container) {
+                return;
+            }
+            const row = document.createElement('div');
+            row.id = 'typingIndicator';
+            row.className = 'dg-msg dg-msg-bot dg-typing';
+            row.innerHTML = `
+                <div class="dg-msg-avatar" aria-hidden="true"><i class="fas fa-headset"></i></div>
+                <div class="dg-msg-body">
+                    <div class="dg-bubble">
+                        <div class="dg-typing-dots" aria-hidden="true">
+                            <span></span><span></span><span></span>
+                        </div>
+                        <span class="dg-typing-label">Preparing a response…</span>
+                    </div>
+                </div>
+            `;
+            container.appendChild(row);
             scrollToBottom();
         }
 
-        // Remove typing indicator
         function removeTypingIndicator() {
             const indicator = document.getElementById('typingIndicator');
-            if (indicator) indicator.remove();
+            if (indicator) {
+                indicator.remove();
+            }
         }
 
-        // Get AI response from Gemini API via backend
-        async function getAIResponse(message) {
+        function currentCity() {
             try {
-                console.log("Sending message to backend:", message);
+                if (window.DisasterLocation) {
+                    if (DisasterLocation.getChatCity) {
+                        const chatCity = DisasterLocation.getChatCity();
+                        if (chatCity) return chatCity;
+                    }
+                    if (DisasterLocation.getSelected) {
+                        const selected = DisasterLocation.getSelected();
+                        if (selected && selected.city) return selected.city;
+                    }
+                }
+                const cached = JSON.parse(localStorage.getItem('disasterguard_user_location') || 'null');
+                if (cached && cached.value && cached.value.city) return cached.value.city;
+            } catch (error) {
+                // Ignore storage errors.
+            }
+            return null;
+        }
+
+        async function getAIResponse(message, history) {
+            try {
                 const response = await fetch('/api/ai/chat', {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json'
                     },
-                    body: JSON.stringify({ message: message })
+                    body: JSON.stringify({
+                        message: message,
+                        city: currentCity(),
+                        history: (history || []).slice(-10).map(function (msg) {
+                            return { role: msg.type === 'user' ? 'user' : 'bot', content: msg.content };
+                        })
+                    })
                 });
 
-                const data = await response.json();
-                console.log("Received data from backend:", data);
+                const data = await response.json().catch(() => ({}));
 
-                if (data.response) {
-                    return data.response;
-                } else if (data.error) {
-                    console.error("Backend error:", data.error);
-                    return "Backend error: " + data.error;
-                } else {
-                    return "Sorry, I couldn't process your request right now. Please try again later.";
+                if (!response.ok) {
+                    return {
+                        text: data.error || 'The chat service is temporarily unavailable. Please try again in a moment.',
+                        error: true
+                    };
                 }
+                if (data.response) {
+                    return { text: data.response, error: false };
+                }
+                if (data.error) {
+                    return { text: data.error, error: true };
+                }
+                return {
+                    text: 'Sorry, I could not process that request right now. Please try again.',
+                    error: true
+                };
             } catch (error) {
-                console.error("Error calling AI:", error);
-                return "Sorry, there was an error getting a response. Please check your connection and try again.";
+                return {
+                    text: 'Connection problem. Please check your internet connection and try again.',
+                    error: true
+                };
             }
         }
 
-        // Format message with markdown-like syntax
-        function formatMessage(message) {
-            return escapeHtml(message)
-                .replace(/\*\*(.*?)\*\*/g, '<strong style="color: var(--accent-primary);">$1</strong>')
-                .replace(/\n/g, '<br>');
+        function formatInline(text) {
+            return text
+                .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+                .replace(/`([^`]+)`/g, '<code>$1</code>');
         }
 
-        // Escape HTML to prevent XSS
+        function formatMessage(message) {
+            const escaped = escapeHtml(String(message || '')).replace(/\r\n?/g, '\n');
+            const lines = escaped.split('\n');
+            const out = [];
+            let listType = null;
+
+            const closeList = () => {
+                if (listType) {
+                    out.push(`</${listType}>`);
+                    listType = null;
+                }
+            };
+
+            lines.forEach((line) => {
+                const trimmed = line.trim();
+                if (!trimmed) {
+                    closeList();
+                    return;
+                }
+
+                const bullet = trimmed.match(/^[*\-•]\s+(.+)$/);
+                const numbered = trimmed.match(/^\d+[.)]\s+(.+)$/);
+
+                if (bullet) {
+                    if (listType !== 'ul') {
+                        closeList();
+                        out.push('<ul>');
+                        listType = 'ul';
+                    }
+                    out.push(`<li>${formatInline(bullet[1])}</li>`);
+                } else if (numbered) {
+                    if (listType !== 'ol') {
+                        closeList();
+                        out.push('<ol>');
+                        listType = 'ol';
+                    }
+                    out.push(`<li>${formatInline(numbered[1])}</li>`);
+                } else {
+                    closeList();
+                    out.push(`<p>${formatInline(trimmed)}</p>`);
+                }
+            });
+
+            closeList();
+            return out.join('') || '<p></p>';
+        }
+
         function escapeHtml(text) {
             const div = document.createElement('div');
             div.textContent = text;
             return div.innerHTML;
         }
 
-        // Scroll to bottom of chat
         function scrollToBottom() {
             const chatMessages = document.getElementById('chatMessages');
-            chatMessages.scrollTop = chatMessages.scrollHeight;
-        }
-
-        // Clear chat
-        function clearChat() {
-            if (confirm('Are you sure you want to clear the chat history?')) {
-                document.getElementById('chatMessages').innerHTML = `
-                    <div style="display: flex; gap: 1rem; align-items: flex-start;">
-                        <div style="width: 40px; height: 40px; background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary)); border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
-                            <i class="fas fa-robot" style="color: white;"></i>
-                        </div>
-                        <div style="background: var(--bg-tertiary); padding: 1rem; border-radius: var(--radius-md); max-width: 70%; border-top-left-radius: 4px;">
-                            <p>👋 Chat cleared! How can I help you today?</p>
-                        </div>
-                    </div>
-                `;
-                chatHistory = [];
-                localStorage.removeItem('chatHistory');
+            if (chatMessages) {
+                chatMessages.scrollTop = chatMessages.scrollHeight;
             }
         }
 
-        // Export chat
+        function clearChat() {
+            if (!confirm('Clear this conversation? This cannot be undone.')) {
+                return;
+            }
+            chatHistory = [];
+            localStorage.removeItem(CHAT_STORAGE_KEY);
+            renderWelcome();
+        }
+
         function exportChat() {
-            const chatText = chatHistory.map(msg => {
+            if (!chatHistory.length) {
+                alert('There are no messages to export yet.');
+                return;
+            }
+            const chatText = chatHistory.map((msg) => {
                 const time = new Date(msg.timestamp).toLocaleString();
-                return `[${time}] ${msg.type === 'user' ? 'You' : 'AI'}: ${msg.content}`;
+                return `[${time}] ${msg.type === 'user' ? 'You' : 'DisasterGuard Support'}: ${msg.content}`;
             }).join('\n\n');
 
             const blob = new Blob([chatText], { type: 'text/plain' });
@@ -483,36 +1333,20 @@
             URL.revokeObjectURL(url);
         }
 
-        // Save chat history
-        function saveChatHistory() {
-            // Keep only last 100 messages
-            if (chatHistory.length > 100) {
-                chatHistory = chatHistory.slice(-100);
-            }
-            localStorage.setItem('chatHistory', JSON.stringify(chatHistory));
-        }
-
-        function toggleNotifications() {
-            const dropdown = document.getElementById('notifDropdown');
-            const badge = document.getElementById('notifBadge');
-            if (dropdown.style.display === 'none' || dropdown.style.display === '') {
-                dropdown.style.display = 'block';
-                badge.style.display = 'none';
-            } else {
-                dropdown.style.display = 'none';
-            }
-        }
-
         function toggleUserMenu() {
             const dropdown = document.getElementById('userDropdown');
-            dropdown.style.display = dropdown.style.display === 'none' ? 'block' : 'none';
+            if (dropdown) {
+                dropdown.style.display = dropdown.style.display === 'none' ? 'block' : 'none';
+            }
         }
 
         // Close dropdown when clicking outside
-        document.addEventListener('click', (e) => {
-            if (!e.target.closest('.navbar') && !e.target.closest('#userDropdown')) {
+        document.addEventListener('click', (event) => {
+            if (!event.target.closest('.navbar') && !event.target.closest('#userDropdown')) {
                 const dropdown = document.getElementById('userDropdown');
-                if (dropdown) dropdown.style.display = 'none';
+                if (dropdown) {
+                    dropdown.style.display = 'none';
+                }
             }
         });
 

@@ -3,7 +3,8 @@
 <head>
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<script src="js/zoom-lock.js"></script>
     <title>Email Verification - DisasterGuard</title>
     <link rel="stylesheet" href="css/styles.css">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -111,9 +112,9 @@
                     </div>
                 </div>
 
-                <a href="dashboard.html" class="btn btn-primary" style="width: 100%; padding: 1rem;">
-                    <i class="fas fa-rocket"></i>
-                    Go to Dashboard
+                <a href="login.html" class="btn btn-primary" style="width: 100%; padding: 1rem;">
+                    <i class="fas fa-sign-in-alt"></i>
+                    Go to Sign In
                 </a>
 
                 <p style="text-align: center; margin-top: 1.5rem; color: var(--text-muted); font-size: 0.9rem;">
@@ -172,33 +173,27 @@
             }
             
             showToast('Verifying...', 'info');
-            
+
             fetch('/api/auth/verify-pin', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ email: userEmail, password: pin })
+                body: JSON.stringify({ email: userEmail, pin: pin })
             })
-            .then(res => res.json())
-            .then(data => {
-                if (data.success) {
+            .then(async (res) => {
+                const data = await res.json().catch(() => ({}));
+                return { ok: res.ok, data };
+            })
+            .then(({ ok, data }) => {
+                if (ok && data.success) {
                     showToast('Email verified successfully!', 'success');
                     localStorage.removeItem('pending_email');
-                    
-                    // Store user data for dropdown
-                    const pendingEmail = localStorage.getItem('pending_email') || localStorage.getItem('user_email') || '';
-                    if (pendingEmail) {
-                        const userData = { name: pendingEmail.split('@')[0], email: pendingEmail };
-                        localStorage.setItem('user_data', JSON.stringify(userData));
-                        localStorage.setItem('auth_token', 'verified_token_' + Date.now());
-                    }
-                    
-                    // Show success view
+
+                    // Show success view (real login happens on the sign-in page)
                     document.getElementById('pinView').style.display = 'none';
                     document.getElementById('successView').style.display = 'block';
-                    
-                    // Redirect to dashboard after 2 seconds
+
                     setTimeout(() => {
-                        window.location.href = 'dashboard.html';
+                        window.location.href = 'login.html';
                     }, 2000);
                 } else {
                     showToast(data.message || 'Invalid PIN', 'error');

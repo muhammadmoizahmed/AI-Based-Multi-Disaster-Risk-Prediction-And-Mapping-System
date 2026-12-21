@@ -164,7 +164,7 @@ class AuthManager {
         localStorage.removeItem('user_data');
         // Check if current URL has /admin in it
         const isAdminPage = window.location.pathname.includes('/admin');
-        window.location.href = isAdminPage ? '/admin/login.html' : '/login.html';
+        window.location.href = isAdminPage ? '/admin/admin-login.html' : '/login.html';
     }
     
     static requireAuth() {
@@ -179,7 +179,7 @@ class AuthManager {
     static checkAdminAuth() {
         // Case 1: Not authenticated at all → redirect to admin login
         if (!this.isAuthenticated()) {
-            window.location.href = '/admin/login.html';
+            window.location.href = '/admin/admin-login.html';
             return false;
         }
         
@@ -204,7 +204,7 @@ class AuthManager {
         if (this.isAuthenticated() && this.isAdminOrModerator()) {
             window.location.href = '/admin/dashboard.html';
         } else {
-            window.location.href = '/admin/login.html';
+            window.location.href = '/admin/admin-login.html';
         }
     }
     
