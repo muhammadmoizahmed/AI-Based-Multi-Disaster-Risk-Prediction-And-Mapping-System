@@ -123,14 +123,6 @@
                         <input id="prefPush" type="checkbox" checked style="width: 20px; height: 20px;">
                         <span>Push Notifications</span>
                     </label>
-                    <label style="display: flex; align-items: center; gap: 1rem; cursor: pointer;">
-                        <input id="prefSms" type="checkbox" style="width: 20px; height: 20px;">
-                        <span>SMS Alerts</span>
-                    </label>
-                    <label style="display: flex; align-items: center; gap: 1rem; cursor: pointer;">
-                        <input id="prefCritical" type="checkbox" checked style="width: 20px; height: 20px;">
-                        <span>Critical Alerts Only</span>
-                    </label>
                 </div>
             </div>
             <div class="card-3d" style="padding: 2rem;">
@@ -220,11 +212,16 @@
             });
         }
         function readPrefs() {
+            const existing = loadPrefs();
+            function checked(id, fallback) {
+                const el = document.getElementById(id);
+                return el ? !!el.checked : fallback;
+            }
             return {
-                email: !!document.getElementById('prefEmail').checked,
-                push: !!document.getElementById('prefPush').checked,
-                sms: !!document.getElementById('prefSms').checked,
-                critical: !!document.getElementById('prefCritical').checked
+                email: checked('prefEmail', existing.email),
+                push: checked('prefPush', existing.push),
+                sms: existing.sms,
+                critical: existing.critical
             };
         }
 
