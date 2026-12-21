@@ -565,6 +565,10 @@
         const cityDropdown = document.getElementById('cityDropdown');
         let supportedCities = [];
         let selectedCity = 'Karachi';
+        try {
+            const requestedCity = new URLSearchParams(window.location.search).get('city');
+            if (requestedCity && requestedCity.trim()) selectedCity = requestedCity.trim();
+        } catch (e) {}
 
         citySearch.value = selectedCity;
 

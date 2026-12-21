@@ -202,6 +202,15 @@
                         <button class="btn btn-primary" type="button" onclick="sendFloodRequest()">
                             <i class="fas fa-paper-plane"></i> Send request
                         </button>
+                        <div style="margin-top: 0.75rem; padding: 0.7rem; background: rgba(37, 178, 76, 0.06); border-radius: var(--radius-md);">
+                            <label for="floodOpenCity" style="display: block; font-size: 0.78rem; color: var(--text-secondary); margin-bottom: 0.35rem;">Open a city on the Flood page</label>
+                            <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+                                <input id="floodOpenCity" class="input-field" type="text" value="Karachi" style="flex: 1 1 140px; padding: 0.5rem 0.65rem;">
+                                <button class="btn btn-secondary" type="button" onclick="openModelPage('flood')">
+                                    <i class="fas fa-arrow-right"></i> Open Flood page
+                                </button>
+                            </div>
+                        </div>
                     </div>
                     <div>
                         <p style="font-size: 0.8rem; color: var(--text-secondary); margin-bottom: 0.3rem;">Request</p>
@@ -258,6 +267,15 @@
                         <button class="btn btn-primary" type="button" onclick="sendQuakeRequest()">
                             <i class="fas fa-paper-plane"></i> Send request
                         </button>
+                        <div style="margin-top: 0.75rem; padding: 0.7rem; background: rgba(37, 178, 76, 0.06); border-radius: var(--radius-md);">
+                            <label for="quakeOpenCity" style="display: block; font-size: 0.78rem; color: var(--text-secondary); margin-bottom: 0.35rem;">Open a city on the Earthquake page</label>
+                            <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+                                <input id="quakeOpenCity" class="input-field" type="text" value="Islamabad" style="flex: 1 1 140px; padding: 0.5rem 0.65rem;">
+                                <button class="btn btn-secondary" type="button" onclick="openModelPage('earthquake')">
+                                    <i class="fas fa-arrow-right"></i> Open Earthquake page
+                                </button>
+                            </div>
+                        </div>
                     </div>
                     <div>
                         <p style="font-size: 0.8rem; color: var(--text-secondary); margin-bottom: 0.3rem;">Request</p>
@@ -339,6 +357,15 @@
                         <button class="btn btn-primary" id="apiWildfirePredictBtn" type="button" onclick="apiSendWildfire()" disabled>
                             <i class="fas fa-paper-plane"></i> Send photo to CNN
                         </button>
+                        <div style="margin-top: 0.75rem; padding: 0.7rem; background: rgba(37, 178, 76, 0.06); border-radius: var(--radius-md);">
+                            <label for="wildfireOpenCity" style="display: block; font-size: 0.78rem; color: var(--text-secondary); margin-bottom: 0.35rem;">Open a city on the Wildfire page</label>
+                            <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+                                <input id="wildfireOpenCity" class="input-field" type="text" value="Lahore" style="flex: 1 1 140px; padding: 0.5rem 0.65rem;">
+                                <button class="btn btn-secondary" type="button" onclick="openModelPage('wildfire')">
+                                    <i class="fas fa-arrow-right"></i> Open Wildfire page
+                                </button>
+                            </div>
+                        </div>
                     </div>
                     <div>
                         <p style="font-size: 0.8rem; color: var(--text-secondary); margin-bottom: 0.3rem;">Request</p>
@@ -658,6 +685,7 @@
             apiSetField('quakeLon', Number(hit.longitude).toFixed(4));
             apiSetField('quakeProvince', hit.province || 'Unknown');
             apiSetField('quakeCityName', hit.city);
+            apiSetField('quakeOpenCity', hit.city);
         }
 
         function apiSetField(id, value) {
@@ -967,8 +995,27 @@
             );
         }
 
+        // ===== Open the matching monitoring page with a city =====
+        function openModelPage(kind) {
+            let url = '';
+            if (kind === 'flood') {
+                const city = (document.getElementById('floodOpenCity')?.value || document.getElementById('floodCity')?.value || '').trim();
+                url = 'flood.html?city=' + encodeURIComponent(city);
+            } else if (kind === 'earthquake') {
+                const city = (document.getElementById('quakeOpenCity')?.value || document.getElementById('quakeCity')?.value || '').trim();
+                url = 'earthquake.html?v=3&city=' + encodeURIComponent(city);
+            } else if (kind === 'wildfire') {
+                const city = (document.getElementById('wildfireOpenCity')?.value || document.getElementById('apiWildfireCity')?.value || '').trim();
+                url = 'wildfire.html?city=' + encodeURIComponent(city);
+            }
+            if (url) window.location.href = url;
+        }
+
         // ===== Wire up =====
         document.getElementById('quakeCity').addEventListener('change', quakePrefillFromCity);
+        document.getElementById('floodCity').addEventListener('change', () => {
+            apiSetField('floodOpenCity', document.getElementById('floodCity')?.value || '');
+        });
         document.getElementById('floodSequence').value = JSON.stringify(
             Array.from({ length: 14 }, (_, i) => [0, 0.8, 24.8607, 67.0011, i === 0 ? 0 : 30, 0.5, 0.866]),
             null,
