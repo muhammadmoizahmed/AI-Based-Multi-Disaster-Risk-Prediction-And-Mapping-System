@@ -207,9 +207,6 @@
                 <button class="btn btn-secondary" type="button" data-api-tab="wildfire" onclick="showApiTab('wildfire')">
                     <i class="fas fa-fire"></i> Wildfire CNN
                 </button>
-                <button class="btn btn-secondary" type="button" data-api-tab="custom" onclick="showApiTab('custom')">
-                    <i class="fas fa-code"></i> Custom Request
-                </button>
             </div>
             <p style="font-size: 0.82rem; color: var(--text-muted); margin-bottom: 1.1rem;">
                 Select a model, enter data in its fields, then press a send button. Every request goes to the real API on this server.
@@ -443,73 +440,6 @@
                 </div>
             </div>
 
-            <!-- Custom request -->
-            <div id="api-panel-custom" class="api-panel">
-                <div style="display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; margin-bottom: 0.35rem;">
-                    <h3 style="font-weight: 700; margin: 0;"><i class="fas fa-code" style="color: var(--accent-quaternary); margin-right: 0.5rem;"></i>Custom Request</h3>
-                    <span class="status-badge active">Any endpoint</span>
-                </div>
-                <p style="font-size: 0.82rem; color: var(--text-muted); margin-bottom: 1.1rem;">Build your own request - choose the method, URL, headers and JSON body.</p>
-
-                <div class="api-row">
-                    <div>
-                        <label for="customExample" style="display: block; font-size: 0.8rem; color: var(--text-secondary); margin-bottom: 0.3rem;">Example endpoint</label>
-                        <select id="customExample" class="input-field" onchange="customFillExample()" style="width: 100%; padding: 0.6rem 0.7rem; margin-bottom: 0.65rem;">
-                            <option value="">Choose an example...</option>
-                            <option value="flood_city">Flood - city prediction (GET)</option>
-                            <option value="flood_seq">Flood - raw sequence (POST)</option>
-                            <option value="quake_city">Earthquake - city risk (GET)</option>
-                            <option value="quake_event">Earthquake - custom event (POST)</option>
-                            <option value="wildfire_info">Wildfire - model info (GET)</option>
-                            <option value="wildfire_events">Wildfire - fire reports (GET)</option>
-                            <option value="wildfire_history">Wildfire - prediction history (GET)</option>
-                            <option value="weather_city">Weather - search city (GET)</option>
-                            <option value="health">Health check (GET)</option>
-                        </select>
-                        <div style="display: flex; gap: 0.6rem; margin-bottom: 0.65rem; flex-wrap: wrap;">
-                            <div style="flex: 0 0 130px;">
-                                <label for="customMethod" style="display: block; font-size: 0.8rem; color: var(--text-secondary); margin-bottom: 0.3rem;">Method</label>
-                                <select id="customMethod" class="input-field" style="width: 100%; padding: 0.6rem 0.7rem;">
-                                    <option>GET</option>
-                                    <option>POST</option>
-                                    <option>PUT</option>
-                                    <option>PATCH</option>
-                                    <option>DELETE</option>
-                                </select>
-                            </div>
-                            <div style="flex: 1 1 180px;">
-                                <label for="customUrl" style="display: block; font-size: 0.8rem; color: var(--text-secondary); margin-bottom: 0.3rem;">URL</label>
-                                <input id="customUrl" class="input-field" type="text" value="/api/wildfire/model-info" autocomplete="off"
-                                    style="width: 100%; padding: 0.6rem 0.7rem;">
-                            </div>
-                        </div>
-                        <label for="customHeaders" style="display: block; font-size: 0.8rem; color: var(--text-secondary); margin-bottom: 0.3rem;">Headers (JSON, optional)</label>
-                        <input id="customHeaders" class="input-field" type="text" placeholder='{"Accept": "application/json"}'
-                            style="width: 100%; padding: 0.6rem 0.7rem; margin-bottom: 0.65rem;">
-                        <label for="customBody" style="display: block; font-size: 0.8rem; color: var(--text-secondary); margin-bottom: 0.3rem;">Body (JSON, optional - used for POST/PUT/PATCH)</label>
-                        <textarea id="customBody" class="input-field" spellcheck="false"
-                            style="width: 100%; min-height: 110px; font-family: Consolas, monospace; font-size: 0.78rem; padding: 0.7rem; margin-bottom: 0.65rem;"></textarea>
-                        <button class="btn btn-primary" type="button" onclick="sendCustomRequest()">
-                            <i class="fas fa-paper-plane"></i> Send request
-                        </button>
-                    </div>
-                    <div>
-                        <p style="font-size: 0.8rem; color: var(--text-secondary); margin-bottom: 0.3rem;">Request</p>
-                        <div id="customRequestPreview" class="api-request-box"></div>
-                    </div>
-                </div>
-
-                <div style="margin-top: 1rem;">
-                    <div style="display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 0.4rem;">
-                        <p style="font-size: 0.8rem; color: var(--text-secondary); margin: 0;">Response</p>
-                        <div id="customResponseMeta"></div>
-                    </div>
-                    <p id="customResponseSummary" style="font-size: 0.9rem; font-weight: 700; margin: 0 0 0.4rem;"></p>
-                    <pre id="customResponseJson" class="api-json">Send a request to see the response here.</pre>
-                </div>
-            </div>
-        </div>
-
         <!-- How to use -->
         <div class="card-3d" style="padding: 1.5rem;">
             <h3 style="font-weight: 700; margin-bottom: 0.75rem;"><i class="fas fa-circle-info" style="color: var(--accent-primary); margin-right: 0.5rem;"></i>How to use this dashboard</h3>
@@ -518,7 +448,6 @@
                 <li>Press <strong>Send request</strong> - the real API on this server is called, nothing is faked.</li>
                 <li>Check the green status chip, the plain-language summary and the JSON response.</li>
                 <li>Enter your own values: flood rainfall/river level (what-if), a custom earthquake event, or upload your own photo for the CNN.</li>
-                <li>Use the <strong>Custom Request</strong> tab to send any method, URL, headers and JSON body yourself.</li>
             </ol>
         </div>
     </main>
@@ -1034,76 +963,6 @@
             );
         }
 
-        // ===== Custom request =====
-        function customFillExample() {
-            const key = document.getElementById('customExample')?.value;
-            if (!key) return;
-            const set = (method, url, body) => {
-                apiSetField('customMethod', method);
-                apiSetField('customUrl', url);
-                apiSetField('customBody', body || '');
-            };
-            if (key === 'flood_city') set('GET', '/api/flood-lstm/predict-by-city?city=Karachi&live=false');
-            else if (key === 'flood_seq') set('POST', '/api/flood-lstm/predict', document.getElementById('floodSequence')?.value || '');
-            else if (key === 'quake_city') set('GET', '/api/earthquake/risk-by-city?city=Islamabad&live=false');
-            else if (key === 'quake_event') set('POST', '/api/earthquake/predict', JSON.stringify(buildQuakeEventBody(), null, 2));
-            else if (key === 'wildfire_info') set('GET', '/api/wildfire/model-info');
-            else if (key === 'wildfire_events') set('GET', '/api/wildfire/events?limit=10&days=60');
-            else if (key === 'wildfire_history') set('GET', '/api/wildfire/predictions?limit=10');
-            else if (key === 'weather_city') set('GET', '/api/weather/search?city=Lahore');
-            else if (key === 'health') set('GET', '/health');
-            const preview = document.getElementById('customRequestPreview');
-            apiRenderPreview(preview, {
-                method: document.getElementById('customMethod')?.value || 'GET',
-                url: document.getElementById('customUrl')?.value || '',
-                body: (document.getElementById('customBody')?.value || '').trim() || undefined
-            });
-        }
-
-        async function sendCustomRequest() {
-            const method = document.getElementById('customMethod')?.value || 'GET';
-            const url = (document.getElementById('customUrl')?.value || '').trim();
-            if (!url) {
-                apiSetText('customResponseSummary', 'Please enter a URL first.');
-                return;
-            }
-            let headers = {};
-            const headersText = (document.getElementById('customHeaders')?.value || '').trim();
-            if (headersText) {
-                try {
-                    headers = JSON.parse(headersText);
-                } catch (e) {
-                    apiSetText('customResponseSummary', 'Headers JSON is invalid: ' + e.message);
-                    return;
-                }
-            }
-            let body;
-            const bodyText = (document.getElementById('customBody')?.value || '').trim();
-            if (bodyText && method !== 'GET' && method !== 'HEAD') {
-                try {
-                    body = JSON.parse(bodyText);
-                } catch (e) {
-                    apiSetText('customResponseSummary', 'Body JSON is invalid: ' + e.message);
-                    return;
-                }
-            }
-            const result = await apiRun({
-                method: method,
-                url: url,
-                headers: headers,
-                body: body,
-                previewId: 'customRequestPreview',
-                metaId: 'customResponseMeta',
-                jsonId: 'customResponseJson'
-            });
-            apiSetText(
-                'customResponseSummary',
-                result.ok
-                    ? `Request succeeded (${result.status}) in ${result.ms} ms.`
-                    : `Request failed (${result.status || 'network error'}) - see the JSON below.`
-            );
-        }
-
         // ===== Flood what-if: predict with the user's own rainfall / river level =====
         async function sendFloodWhatIf() {
             const city = document.getElementById('floodCity')?.value;
@@ -1213,10 +1072,6 @@
                 method: 'POST',
                 url: '/api/wildfire/predict',
                 formFields: [['file', 'satellite photo (PNG) + location fields']]
-            });
-            apiRenderPreview(document.getElementById('customRequestPreview'), {
-                method: 'GET',
-                url: '/api/wildfire/model-info'
             });
             refreshModelInfo();
             loadFloodCities();
