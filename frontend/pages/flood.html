@@ -201,11 +201,10 @@
                     </div>
                 </div>
                 <div style="text-align: center;">
-                    <p style="color: var(--text-secondary); margin-bottom: 1rem;">Model &amp; Horizon</p>
+                    <p style="color: var(--text-secondary); margin-bottom: 1rem;">Model</p>
                     <div style="display: flex; flex-direction: column; gap: 0.75rem; font-size: 0.9rem;">
                         <div><span style="color: var(--text-muted);">Model</span><br><strong id="modelNameValue">Flood LSTM</strong></div>
                         <div><span style="color: var(--text-muted);">Version</span><br><strong id="modelVersionValue">--</strong></div>
-                        <div><span style="color: var(--text-muted);">Horizon</span><br><strong id="horizonValue">next observed record</strong></div>
                         <div><span style="color: var(--text-muted);">Last Observation</span><br><strong id="lastObservationValue">--</strong></div>
                         <div><span style="color: var(--text-muted);">Live Weather</span><br><strong id="liveWeatherValue">--</strong></div>
                     </div>
@@ -436,7 +435,6 @@
                 const data = await res.json();
                 setText('modelNameValue', data.model.name);
                 setText('modelVersionValue', 'v' + data.model.version);
-                setText('horizonValue', data.model.prediction_horizon || 'next observed record');
             } catch (e) {
                 setText('modelVersionValue', 'unavailable');
             }
@@ -552,7 +550,6 @@
                 setText('metricProbability', percent.toFixed(1) + '%');
                 setText('metricClass', p.flood_predicted ? 'Flood' : 'No flood');
                 setText('modelVersionValue', 'v' + data.model.version);
-                setText('horizonValue', data.prediction_horizon);
                 setText('lastObservationValue', data.last_observation_date);
                 const label = document.getElementById('floodRiskLabel');
                 if (label) label.className = 'risk-badge ' + (p.risk_level === 'extreme' ? 'critical' : p.risk_level);
