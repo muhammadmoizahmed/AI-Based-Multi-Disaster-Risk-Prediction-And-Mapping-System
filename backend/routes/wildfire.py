@@ -18,6 +18,7 @@ from fastapi.concurrency import run_in_threadpool
 
 from services.wildfire_satellite import (
     SatelliteUpstreamError,
+    ensure_pakistan_coordinates,
     fetch_active_fire_events,
     fetch_imagery_patch,
     geocode_place,
@@ -56,8 +57,9 @@ async def get_satellite_patch(
     patch_km: float = Query(2.5, description="Patch width in kilometres (0.5-20)"),
     zoom: Optional[int] = Query(None, description="Optional XYZ zoom override (8-18)"),
 ):
-    """Fetch a live satellite image patch (Esri World Imagery) for a location."""
+    """Fetch a live satellite image patch (Esri World Imagery) for a location in Pakistan."""
     try:
+        lat, lon = ensure_pakistan_coordinates(lat, lon)
         patch = await run_in_threadpool(
             fetch_imagery_patch, lat=lat, lon=lon, patch_km=patch_km, zoom=zoom
         )
@@ -162,7 +164,16 @@ async def predict(
         )
 
     context = None
-    if latitude is not None and longitude is not None:
+    if latitude is not None or longitude is not None:
+        if latitude is None or longitude is None:
+            raise HTTPException(
+                status_code=422,
+                detail="Provide both latitude and longitude, or neither.",
+            )
+        try:
+            latitude, longitude = ensure_pakistan_coordinates(latitude, longitude)
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
         context = {
             "latitude": latitude,
             "longitude": longitude,

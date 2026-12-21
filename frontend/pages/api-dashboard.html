@@ -223,9 +223,10 @@
                 <div class="api-row">
                     <div>
                         <label for="floodCity" style="display: block; font-size: 0.8rem; color: var(--text-secondary); margin-bottom: 0.3rem;">City</label>
-                        <select id="floodCity" class="input-field" style="width: 100%; padding: 0.65rem 0.8rem; margin-bottom: 0.7rem;">
+                        <select id="floodCity" class="input-field" style="width: 100%; padding: 0.65rem 0.8rem; margin-bottom: 0.35rem;">
                             <option value="">Loading cities...</option>
                         </select>
+                        <p id="floodCityNote" style="font-size: 0.74rem; color: var(--text-muted); margin: 0 0 0.7rem;">Loading supported cities...</p>
                         <label style="display: flex; align-items: center; gap: 0.5rem; font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 0.85rem;">
                             <input type="checkbox" id="floodLive"> Use live weather data
                         </label>
@@ -240,14 +241,14 @@
                             <div style="display: flex; gap: 0.6rem; flex-wrap: wrap; margin-bottom: 0.35rem;">
                                 <div style="flex: 1 1 120px;">
                                     <label for="floodRainMm" style="display: block; font-size: 0.75rem; color: var(--text-secondary); margin-bottom: 0.2rem;">Rainfall (mm)</label>
-                                    <input id="floodRainMm" class="input-field" type="number" min="0" step="0.1" value="0" placeholder="e.g. 50" style="width: 100%; padding: 0.5rem 0.6rem;">
+                                    <input id="floodRainMm" class="input-field" type="number" min="0" max="100000" step="0.1" value="0" placeholder="0 - 100000 (e.g. 50)" style="width: 100%; padding: 0.5rem 0.6rem;">
                                 </div>
                                 <div style="flex: 1 1 120px;">
                                     <label for="floodRiverM" style="display: block; font-size: 0.75rem; color: var(--text-secondary); margin-bottom: 0.2rem;">River level (m)</label>
-                                    <input id="floodRiverM" class="input-field" type="number" min="0" step="0.01" value="0.8" placeholder="e.g. 2.5" style="width: 100%; padding: 0.5rem 0.6rem;">
+                                    <input id="floodRiverM" class="input-field" type="number" min="0" max="100000" step="0.01" value="0.8" placeholder="0 - 100000 (e.g. 2.5)" style="width: 100%; padding: 0.5rem 0.6rem;">
                                 </div>
                             </div>
-                            <p style="font-size: 0.74rem; color: var(--text-muted); margin-bottom: 0.55rem;">Dataset range: rainfall 0-287 mm, river level 0.3-9.9 m. Values above the range are extrapolated and flagged in the result.</p>
+                            <p style="font-size: 0.74rem; color: var(--text-muted); margin-bottom: 0.55rem;"><strong>Allowed:</strong> rainfall 0-100000 mm, river level 0-100000 m. <strong>Dataset range:</strong> rainfall 0-287 mm, river level 0.3-9.9 m - values above it are extrapolated and flagged in the result.</p>
                             <button class="btn btn-secondary" type="button" onclick="sendFloodWhatIf()">
                                 <i class="fas fa-flask"></i> Run weather simulation
                             </button>
@@ -283,6 +284,7 @@
                     </p>
                     <p style="font-size: 0.78rem; color: var(--text-muted); margin: 0.4rem 0 0.6rem;">
                         14 rows × 7 features in this order: rainfall_mm, river_level_m, latitude, longitude, days_since_previous, month_sin, month_cos.
+                        <br><strong>Allowed ranges:</strong> rainfall 0-100000, river level 0-100000, latitude -90 to 90, longitude -180 to 180, days_since_previous 0 or more, month_sin/month_cos -1 to 1. Exactly 14 rows.
                     </p>
                     <textarea id="floodSequence" class="input-field" spellcheck="false"
                         style="width: 100%; min-height: 150px; font-family: Consolas, monospace; font-size: 0.78rem; padding: 0.7rem;"></textarea>
@@ -347,20 +349,20 @@
                     </p>
                     <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 0.65rem; margin: 0.75rem 0;">
                         <div>
-                            <label for="quakeMag" style="display: block; font-size: 0.75rem; color: var(--text-secondary); margin-bottom: 0.2rem;">Magnitude</label>
-                            <input id="quakeMag" class="input-field" type="number" step="0.1" min="0" max="10" value="4.5" style="width: 100%; padding: 0.5rem 0.6rem;">
+                            <label for="quakeMag" style="display: block; font-size: 0.75rem; color: var(--text-secondary); margin-bottom: 0.2rem;">Magnitude (0-10)</label>
+                            <input id="quakeMag" class="input-field" type="number" step="0.1" min="0" max="10" value="4.5" placeholder="0 - 10" style="width: 100%; padding: 0.5rem 0.6rem;">
                         </div>
                         <div>
-                            <label for="quakeDepth" style="display: block; font-size: 0.75rem; color: var(--text-secondary); margin-bottom: 0.2rem;">Depth (km)</label>
-                            <input id="quakeDepth" class="input-field" type="number" step="0.1" min="0" max="700" value="10" style="width: 100%; padding: 0.5rem 0.6rem;">
+                            <label for="quakeDepth" style="display: block; font-size: 0.75rem; color: var(--text-secondary); margin-bottom: 0.2rem;">Depth (km, 0-700)</label>
+                            <input id="quakeDepth" class="input-field" type="number" step="0.1" min="0" max="700" value="10" placeholder="0 - 700" style="width: 100%; padding: 0.5rem 0.6rem;">
                         </div>
                         <div>
-                            <label for="quakeLat" style="display: block; font-size: 0.75rem; color: var(--text-secondary); margin-bottom: 0.2rem;">Latitude</label>
-                            <input id="quakeLat" class="input-field" type="number" step="0.0001" value="33.6844" style="width: 100%; padding: 0.5rem 0.6rem;">
+                            <label for="quakeLat" style="display: block; font-size: 0.75rem; color: var(--text-secondary); margin-bottom: 0.2rem;">Latitude (-90 to 90)</label>
+                            <input id="quakeLat" class="input-field" type="number" step="0.0001" min="-90" max="90" value="33.6844" style="width: 100%; padding: 0.5rem 0.6rem;">
                         </div>
                         <div>
-                            <label for="quakeLon" style="display: block; font-size: 0.75rem; color: var(--text-secondary); margin-bottom: 0.2rem;">Longitude</label>
-                            <input id="quakeLon" class="input-field" type="number" step="0.0001" value="73.0479" style="width: 100%; padding: 0.5rem 0.6rem;">
+                            <label for="quakeLon" style="display: block; font-size: 0.75rem; color: var(--text-secondary); margin-bottom: 0.2rem;">Longitude (-180 to 180)</label>
+                            <input id="quakeLon" class="input-field" type="number" step="0.0001" min="-180" max="180" value="73.0479" style="width: 100%; padding: 0.5rem 0.6rem;">
                         </div>
                         <div>
                             <label for="quakeProvince" style="display: block; font-size: 0.75rem; color: var(--text-secondary); margin-bottom: 0.2rem;">Province</label>
@@ -375,6 +377,7 @@
                             <input id="quakeDate" class="input-field" type="date" style="width: 100%; padding: 0.5rem 0.6rem;">
                         </div>
                     </div>
+                    <p style="font-size: 0.74rem; color: var(--text-muted); margin: 0 0 0.6rem;"><strong>Allowed ranges:</strong> magnitude 0-10, depth 0-700 km, latitude -90 to 90, longitude -180 to 180. Province and city name are free text (prefilled from the city dropdown above); date is optional and defaults to today.</p>
                     <button class="btn btn-primary" type="button" onclick="sendQuakePredict()">
                         <i class="fas fa-paper-plane"></i> Predict with these values
                     </button>
@@ -393,7 +396,9 @@
                     <div>
                         <label for="apiWildfireCity" style="display: block; font-size: 0.8rem; color: var(--text-secondary); margin-bottom: 0.3rem;">City (satellite photo)</label>
                         <input id="apiWildfireCity" class="input-field" type="text" value="Lahore" autocomplete="off"
-                            style="width: 100%; padding: 0.65rem 0.8rem; margin-bottom: 0.7rem;">
+                            placeholder="Pakistan city or place (e.g. Lahore, Swat)" maxlength="120"
+                            style="width: 100%; padding: 0.65rem 0.8rem; margin-bottom: 0.35rem;">
+                        <p style="font-size: 0.74rem; color: var(--text-muted); margin: 0 0 0.7rem;">Pakistan places only (2+ characters). Photo: PNG, JPEG or WebP, up to 10 MB; the CNN resizes it to 96×96 RGB. Satellite patches are 2.5 km wide.</p>
                         <div style="display: flex; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 0.85rem;">
                             <button class="btn btn-secondary" id="apiWildfireSatBtn" type="button" onclick="apiLoadWildfireSatellite()">
                                 <i class="fas fa-satellite"></i> Load photo
@@ -693,12 +698,25 @@
             if (!select) return;
             try {
                 const data = await (await fetch('/api/flood-lstm/cities')).json();
-                floodCities = data.cities || [];
-                select.innerHTML = floodCities.map(c =>
-                    `<option value="${c.city}"${c.city === 'Karachi' ? ' selected' : ''}>${c.city}${c.history_available ? '' : ' (short history)'}</option>`
-                ).join('');
+                const all = data.cities || [];
+                floodCities = all.filter(c => c.history_available);
+                const hidden = all.filter(c => !c.history_available).map(c => c.city);
+                if (floodCities.length) {
+                    const preferred = floodCities.find(c => c.city === 'Karachi') ? 'Karachi' : floodCities[0].city;
+                    select.innerHTML = floodCities.map(c =>
+                        `<option value="${c.city}"${c.city === preferred ? ' selected' : ''}>${c.city}</option>`
+                    ).join('');
+                } else {
+                    select.innerHTML = '<option value="">No city has enough history</option>';
+                }
+                apiSetText(
+                    'floodCityNote',
+                    `${floodCities.length} cities have enough history (14+ records).` +
+                    (hidden.length ? ` Hidden (too few records): ${hidden.join(', ')}.` : '')
+                );
             } catch (e) {
                 select.innerHTML = '<option value="">Cities unavailable</option>';
+                apiSetText('floodCityNote', 'Could not load the supported city list.');
             }
         }
 
@@ -731,6 +749,11 @@
         function apiSetField(id, value) {
             const el = document.getElementById(id);
             if (el) el.value = value;
+        }
+
+        function apiReadNumber(id) {
+            const raw = (document.getElementById(id)?.value ?? '').trim();
+            return raw === '' ? NaN : Number(raw);
         }
 
         // ===== Flood =====
@@ -816,10 +839,10 @@
 
         function buildQuakeEventBody() {
             const body = {
-                magnitude: Number(document.getElementById('quakeMag')?.value),
-                depth_km: Number(document.getElementById('quakeDepth')?.value),
-                latitude: Number(document.getElementById('quakeLat')?.value),
-                longitude: Number(document.getElementById('quakeLon')?.value),
+                magnitude: apiReadNumber('quakeMag'),
+                depth_km: apiReadNumber('quakeDepth'),
+                latitude: apiReadNumber('quakeLat'),
+                longitude: apiReadNumber('quakeLon'),
                 province: document.getElementById('quakeProvince')?.value || 'Unknown',
                 city: document.getElementById('quakeCityName')?.value || 'Unknown'
             };
@@ -829,10 +852,20 @@
         }
 
         async function sendQuakePredict() {
+            const body = buildQuakeEventBody();
+            const problems = [];
+            if (!Number.isFinite(body.magnitude) || body.magnitude < 0 || body.magnitude > 10) problems.push('Magnitude must be between 0 and 10.');
+            if (!Number.isFinite(body.depth_km) || body.depth_km < 0 || body.depth_km > 700) problems.push('Depth must be between 0 and 700 km.');
+            if (!Number.isFinite(body.latitude) || body.latitude < -90 || body.latitude > 90) problems.push('Latitude must be between -90 and 90.');
+            if (!Number.isFinite(body.longitude) || body.longitude < -180 || body.longitude > 180) problems.push('Longitude must be between -180 and 180.');
+            if (problems.length) {
+                apiSetText('quakeResponseSummary', problems.join(' '));
+                return;
+            }
             const result = await apiRun({
                 method: 'POST',
                 url: '/api/earthquake/predict',
-                body: buildQuakeEventBody(),
+                body: body,
                 previewId: 'quakeRequestPreview',
                 metaId: 'quakeResponseMeta',
                 jsonId: 'quakeResponseJson'
@@ -969,14 +1002,18 @@
 
         // ===== Flood weather-only what-if: user's rainfall / river level only =====
         async function sendFloodWhatIf() {
-            const rain = Number(document.getElementById('floodRainMm')?.value);
-            const river = Number(document.getElementById('floodRiverM')?.value);
+            const rain = apiReadNumber('floodRainMm');
+            const river = apiReadNumber('floodRiverM');
             if (!Number.isFinite(rain) || !Number.isFinite(river)) {
                 apiSetText('floodResponseSummary', 'Please enter valid numbers for rainfall and river level.');
                 return;
             }
             if (rain < 0 || river < 0) {
-                apiSetText('floodResponseSummary', 'Rainfall and river level cannot be negative.');
+                apiSetText('floodResponseSummary', 'Rainfall and river level cannot be negative (allowed range 0-100000).');
+                return;
+            }
+            if (rain > 100000 || river > 100000) {
+                apiSetText('floodResponseSummary', 'Allowed range is 0-100000 for rainfall (mm) and river level (m).');
                 return;
             }
             const result = await apiRun({

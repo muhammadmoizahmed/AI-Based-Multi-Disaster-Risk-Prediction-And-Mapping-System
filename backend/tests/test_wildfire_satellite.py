@@ -367,6 +367,42 @@ def test_api_satellite_errors(monkeypatch):
     assert response.status_code == 422
 
 
+def test_ensure_pakistan_coordinates():
+    assert sat.ensure_pakistan_coordinates(31.418, 73.079) == (31.418, 73.079)
+    with pytest.raises(ValueError, match="Pakistan-only"):
+        sat.ensure_pakistan_coordinates(48.8566, 2.3522)  # Paris
+
+
+def test_api_satellite_rejects_outside_pakistan(monkeypatch):
+    def should_not_run(*args, **kwargs):
+        raise AssertionError("imagery must not be fetched outside Pakistan")
+
+    monkeypatch.setattr("routes.wildfire.fetch_imagery_patch", should_not_run)
+    response = asyncio.run(_request("GET", "/api/wildfire/satellite?lat=48.8566&lon=2.3522&patch_km=2.5"))
+    assert response.status_code == 422
+    assert "Pakistan-only" in response.json()["detail"]
+
+
+def test_api_predict_rejects_coordinates_outside_pakistan():
+    files = {"file": ("patch.png", _make_png(), "image/png")}
+    outside = asyncio.run(
+        _request(
+            "POST",
+            "/api/wildfire/predict",
+            files=files,
+            data={"latitude": "48.8566", "longitude": "2.3522"},
+        )
+    )
+    assert outside.status_code == 422
+    assert "Pakistan-only" in outside.json()["detail"]
+
+    partial = asyncio.run(
+        _request("POST", "/api/wildfire/predict", files=files, data={"latitude": "31.418"})
+    )
+    assert partial.status_code == 422
+    assert "both latitude and longitude" in partial.json()["detail"]
+
+
 def test_api_geocode(monkeypatch):
     monkeypatch.setattr(
         "routes.wildfire.geocode_place",

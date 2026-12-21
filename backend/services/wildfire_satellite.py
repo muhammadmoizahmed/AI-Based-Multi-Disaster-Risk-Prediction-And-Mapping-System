@@ -110,6 +110,22 @@ def _validate_coordinates(lat: float, lon: float) -> tuple[float, float]:
     return lat, lon
 
 
+def ensure_pakistan_coordinates(lat: float, lon: float) -> tuple[float, float]:
+    """Validate coordinates and require them to fall inside the Pakistan bounding box."""
+    lat, lon = _validate_coordinates(lat, lon)
+    bbox = PAKISTAN_BBOX
+    if not (
+        bbox["min_lat"] <= lat <= bbox["max_lat"]
+        and bbox["min_lon"] <= lon <= bbox["max_lon"]
+    ):
+        raise ValueError(
+            "Wildfire monitoring is Pakistan-only: latitude must be "
+            f"{bbox['min_lat']}-{bbox['max_lat']} and longitude "
+            f"{bbox['min_lon']}-{bbox['max_lon']}."
+        )
+    return lat, lon
+
+
 def zoom_for_patch(lat: float, patch_km: float, size: int = DEFAULT_PATCH_SIZE) -> int:
     """Choose the XYZ zoom whose ground resolution best matches ``patch_km``."""
     meters_per_pixel = (patch_km * 1000.0) / size
