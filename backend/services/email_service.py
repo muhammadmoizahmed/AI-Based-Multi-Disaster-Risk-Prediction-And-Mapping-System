@@ -93,22 +93,22 @@ def send_alert_email(
     severity: str = "moderate",
     location: str = "",
 ) -> bool:
-    """Send a disaster alert notification to one user."""
+    """Send a single disaster alert notification to one user."""
     if not to_email:
         return False
     severity_label = str(severity or "moderate").capitalize()
     type_label = str(alert_type or "alert").capitalize()
-    where = f" for <strong>{location}</strong>" if location else ""
-    email_body = f"""
-    <h2>DisasterGuard Alert</h2>
-    <p>Hi {name or 'there'},</p>
-    <p>A new <strong>{type_label}</strong> alert has been issued{where}:</p>
-    <p style="font-size: 18px; color: #0F6BC0;"><strong>{message}</strong></p>
-    <p>Severity: <strong>{severity_label}</strong></p>
-    <p>Open DisasterGuard for live details and safety guidance.</p>
-    <p>Best regards,<br>DisasterGuard Team</p>
-    """
-    return send_email(to_email, f"[{severity_label}] DisasterGuard {type_label} Alert", email_body)
+    where = f" for {location}" if location else " for Pakistan"
+    intro = f"A new {type_label.lower()} alert was issued{where}:"
+    return send_email(
+        to_email,
+        f"[{severity_label}] DisasterGuard {type_label} Alert",
+        _alert_email_html(
+            name,
+            [{"type": alert_type, "message": message, "severity": severity, "location": location}],
+            intro,
+        ),
+    )
 
 
 def send_test_email(to_email: str, name: str) -> bool:
@@ -122,10 +122,12 @@ def send_test_email(to_email: str, name: str) -> bool:
     return send_email(to_email, "DisasterGuard email test", email_body)
 
 
-def send_alert_digest_email(to_email: str, name: str, alerts: list) -> bool:
-    """Send one digest email listing several new risk alerts."""
-    if not to_email or not alerts:
-        return False
+def _frontend_base_url() -> str:
+    return (os.getenv('FRONTEND_BASE_URL') or 'http://localhost:5000').rstrip('/')
+
+
+def _alert_email_html(name: str, alerts: list, intro: str) -> str:
+    """Shared branded HTML shell for alert notification emails."""
     colors = {"extreme": "#D98282", "high": "#E69A70", "moderate": "#E9BD69", "low": "#72B995"}
     rows = []
     for alert in alerts:
@@ -133,21 +135,66 @@ def send_alert_digest_email(to_email: str, name: str, alerts: list) -> bool:
         color = colors.get(severity, "#0F6BC0")
         location = alert.get("location") or ""
         rows.append(
-            f'<li style="margin-bottom: 10px;">'
-            f'<span style="color:{color}; font-weight:700;">[{severity.upper()}]</span> '
-            f'<strong>{alert.get("type", "alert").capitalize()}</strong> - {alert.get("message", "")}'
-            + (f' <span style="color:#5E7691;">({location})</span>' if location else '')
-            + '</li>'
+            '<tr>'
+            '<td style="padding:12px 16px;border-bottom:1px solid #E8EEF7;vertical-align:top;white-space:nowrap;">'
+            f'<span style="display:inline-block;padding:2px 8px;border-radius:999px;'
+            f'background:{color}33;color:#33465F;font-size:11px;font-weight:700;letter-spacing:0.4px;">'
+            f'{severity.upper()}</span>'
+            '</td>'
+            '<td style="padding:12px 16px;border-bottom:1px solid #E8EEF7;">'
+            f'<strong style="color:#0A4A9C;font-size:14px;">{str(alert.get("type") or "alert").capitalize()}</strong><br>'
+            f'<span style="color:#33465F;font-size:14px;line-height:1.45;">{alert.get("message") or ""}</span>'
+            + (f'<br><span style="color:#7A8CA3;font-size:12px;">{location}</span>' if location else '')
+            + '</td></tr>'
         )
-    email_body = f"""
-    <h2>DisasterGuard risk alerts</h2>
-    <p>Hi {name or 'there'},</p>
-    <p>{len(alerts)} new risk alert(s) were detected from live data:</p>
-    <ul>{''.join(rows)}</ul>
-    <p>Open DisasterGuard for details, maps and safety guidance.</p>
-    <p>Best regards,<br>DisasterGuard Team</p>
-    """
-    return send_email(to_email, f"DisasterGuard: {len(alerts)} new risk alert(s)", email_body)
+    alerts_url = _frontend_base_url() + '/pages/alerts.html'
+    return f"""\
+<div style="background:#F4F8FD;padding:24px 12px;font-family:'Segoe UI',Arial,sans-serif;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;margin:0 auto;background:#ffffff;border-radius:14px;overflow:hidden;border:1px solid #E3ECF7;">
+    <tr>
+      <td style="background:#0A4A9C;padding:20px 24px;">
+        <span style="color:#ffffff;font-size:20px;font-weight:800;letter-spacing:0.3px;">Disaster<span style="color:#7ED0A0;">Guard</span></span>
+        <div style="color:#BFD6F2;font-size:12px;margin-top:4px;">Pakistan Disaster Risk Alerts</div>
+      </td>
+    </tr>
+    <tr>
+      <td style="padding:24px 24px 8px;">
+        <p style="margin:0 0 8px;color:#1C2B3A;font-size:16px;">Hi {name or 'there'},</p>
+        <p style="margin:0 0 16px;color:#33465F;font-size:14px;line-height:1.5;">{intro}</p>
+      </td>
+    </tr>
+    <tr>
+      <td style="padding:0 24px;">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border:1px solid #E8EEF7;border-radius:10px;overflow:hidden;">
+          {''.join(rows)}
+        </table>
+      </td>
+    </tr>
+    <tr>
+      <td style="padding:20px 24px 24px;">
+        <a href="{alerts_url}" style="display:inline-block;background:#0A4A9C;color:#ffffff;text-decoration:none;padding:10px 18px;border-radius:8px;font-size:14px;font-weight:600;">View alerts in DisasterGuard</a>
+      </td>
+    </tr>
+    <tr>
+      <td style="padding:16px 24px;background:#F7FAFE;border-top:1px solid #E8EEF7;color:#7A8CA3;font-size:11px;line-height:1.5;">
+        You receive this email because you have a DisasterGuard account. Notification preferences can be managed on the Settings page.<br>
+        DisasterGuard &middot; AI-based multi-disaster risk prediction for Pakistan
+      </td>
+    </tr>
+  </table>
+</div>"""
+
+
+def send_alert_digest_email(to_email: str, name: str, alerts: list) -> bool:
+    """Send one professional digest email listing several new risk alerts."""
+    if not to_email or not alerts:
+        return False
+    intro = f"{len(alerts)} new risk alert(s) were detected in Pakistan from live data:"
+    return send_email(
+        to_email,
+        f"DisasterGuard: {len(alerts)} new risk alert(s) in Pakistan",
+        _alert_email_html(name, alerts, intro),
+    )
 
 
 def smtp_configured() -> bool:

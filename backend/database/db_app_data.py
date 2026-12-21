@@ -236,17 +236,20 @@ def _refresh_risk_alerts_locked() -> dict:
     try:
         from services.usgs_earthquake_service import fetch_usgs_events
 
-        # Pakistan region only (bounding box around the country).
+        # Pakistan only: bounding box plus a place check so events located in
+        # neighbouring countries are not reported.
         for event in fetch_usgs_events(
             minmagnitude=4.5,
             minlatitude=23.5,
             maxlatitude=37.5,
             minlongitude=60.5,
             maxlongitude=77.5,
-            limit=20,
+            limit=50,
         ).get("events", []):
-            magnitude = float(event.get("magnitude") or 0)
             place = event.get("place") or "Pakistan region"
+            if "pakistan" not in place.lower():
+                continue
+            magnitude = float(event.get("magnitude") or 0)
             severity = "high" if magnitude >= 5.5 else "moderate"
             alert = _raise_alert("earthquake", f"M{magnitude:.1f} earthquake: {place}", severity, place)
             if alert:
