@@ -5,7 +5,7 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <title>API Dashboard - DisasterGuard</title>
+    <title>Demo Requests - DisasterGuard</title>
     <link rel="stylesheet" href="../css/styles.css">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
         rel="stylesheet">
@@ -37,18 +37,51 @@
             margin: 0;
             color: var(--text-primary);
         }
-        .api-request {
-            background: rgba(15, 107, 192, 0.06);
+        .api-request-box {
+            background: rgba(15, 107, 192, 0.045);
+            border: 1px solid rgba(14, 59, 110, 0.10);
             border-left: 3px solid var(--accent-primary);
-            border-radius: 8px;
-            padding: 0.7rem 0.85rem;
+            border-radius: var(--radius-md);
+            padding: 0.8rem 0.9rem;
+            max-height: 320px;
+            overflow: auto;
+        }
+        .api-method-chip {
+            display: inline-block;
+            padding: 0.15rem 0.55rem;
+            border-radius: 6px;
+            font-weight: 800;
+            font-size: 0.7rem;
+            letter-spacing: 0.04em;
+            color: #fff;
+            background: var(--accent-primary);
+        }
+        .api-method-chip[data-method="POST"] { background: var(--accent-secondary); }
+        .api-method-chip[data-method="PUT"],
+        .api-method-chip[data-method="PATCH"] { background: #E9BD69; color: #0E3B6E; }
+        .api-method-chip[data-method="DELETE"] { background: var(--risk-extreme); }
+        .api-request-url {
             font-family: 'Cascadia Code', Consolas, 'Courier New', monospace;
             font-size: 0.78rem;
+            color: var(--text-primary);
+            word-break: break-all;
+        }
+        .api-block-label {
+            color: var(--text-muted);
+            text-transform: uppercase;
+            font-size: 0.64rem;
+            letter-spacing: 0.08em;
+            font-weight: 700;
+            margin: 0.65rem 0 0.2rem;
+        }
+        .api-block {
+            margin: 0;
+            font-family: 'Cascadia Code', Consolas, 'Courier New', monospace;
+            font-size: 0.75rem;
             line-height: 1.5;
+            color: var(--text-primary);
             white-space: pre-wrap;
             word-break: break-word;
-            margin: 0;
-            color: var(--text-primary);
         }
         .api-row { display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; align-items: start; }
         @media (max-width: 1100px) {
@@ -108,7 +141,7 @@
                 <li><a href="live-chat.html"><i class="fas fa-comments" style="color: var(--accent-primary);"></i> Live Chat</a></li>
                 <li><a href="profile.html"><i class="fas fa-user" style="color: var(--accent-primary);"></i> Profile</a></li>
                 <li><a href="settings.html"><i class="fas fa-cog"></i> Settings</a></li>
-                <li><a href="api-dashboard.html" class="active"><i class="fas fa-plug" style="color: var(--accent-secondary);"></i> API Dashboard</a></li>
+                <li><a href="api-dashboard.html" class="active"><i class="fas fa-plug" style="color: var(--accent-secondary);"></i> Demo Requests</a></li>
             </ul>
         </div>
         <div class="sidebar-section">
@@ -123,8 +156,8 @@
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem; position: relative; z-index: 100; gap: 1rem; flex-wrap: wrap;">
             <div>
                 <h1 style="font-size: 2rem; font-weight: 800; margin-bottom: 0.5rem;">
-                    <i class="fas fa-plug" style="color: var(--accent-secondary); margin-right: 0.75rem;"></i>
-                    API Dashboard
+                    <i class="fas fa-flask" style="color: var(--accent-secondary); margin-right: 0.75rem;"></i>
+                    Demo Requests <span style="font-size: 0.95rem; font-weight: 600; color: var(--text-muted);">(just for testing)</span>
                 </h1>
                 <p style="color: var(--text-secondary); margin: 0;">
                     Send real requests to all three models and check if they answer correctly.
@@ -232,7 +265,7 @@
                     </div>
                     <div>
                         <p style="font-size: 0.8rem; color: var(--text-secondary); margin-bottom: 0.3rem;">Request</p>
-                        <pre id="floodRequestPreview" class="api-request">GET /api/flood-lstm/predict-by-city?city=Karachi&live=false</pre>
+                        <div id="floodRequestPreview" class="api-request-box"></div>
                     </div>
                 </div>
 
@@ -299,7 +332,7 @@
                     </div>
                     <div>
                         <p style="font-size: 0.8rem; color: var(--text-secondary); margin-bottom: 0.3rem;">Request</p>
-                        <pre id="quakeRequestPreview" class="api-request">GET /api/earthquake/risk-by-city?city=Islamabad&live=false</pre>
+                        <div id="quakeRequestPreview" class="api-request-box"></div>
                     </div>
                 </div>
 
@@ -391,7 +424,7 @@
                     </div>
                     <div>
                         <p style="font-size: 0.8rem; color: var(--text-secondary); margin-bottom: 0.3rem;">Request</p>
-                        <pre id="wildfireRequestPreview" class="api-request">POST /api/wildfire/predict (multipart image + location)</pre>
+                        <div id="wildfireRequestPreview" class="api-request-box"></div>
                         <div id="apiWildfireImageWrap" style="display: none; margin-top: 0.7rem; text-align: center;">
                             <img id="apiWildfireImage" alt="Satellite photo for the CNN test"
                                 style="width: 190px; max-width: 100%; aspect-ratio: 1 / 1; object-fit: cover; border-radius: 10px; border: 1px solid rgba(14, 59, 110, 0.14);">
@@ -462,7 +495,7 @@
                     </div>
                     <div>
                         <p style="font-size: 0.8rem; color: var(--text-secondary); margin-bottom: 0.3rem;">Request</p>
-                        <pre id="customRequestPreview" class="api-request">GET /api/wildfire/model-info</pre>
+                        <div id="customRequestPreview" class="api-request-box"></div>
                     </div>
                 </div>
 
@@ -555,26 +588,57 @@
             apiSetText('statLastLatency', apiLastMs == null ? 'No request yet' : apiLastMs + ' ms round trip');
         }
 
+        function apiRenderPreview(container, options) {
+            if (!container) return;
+            container.textContent = '';
+            const head = document.createElement('div');
+            head.style.display = 'flex';
+            head.style.alignItems = 'center';
+            head.style.gap = '0.5rem';
+            head.style.flexWrap = 'wrap';
+            const chip = document.createElement('span');
+            chip.className = 'api-method-chip';
+            chip.setAttribute('data-method', options.method);
+            chip.textContent = options.method;
+            const url = document.createElement('code');
+            url.className = 'api-request-url';
+            url.textContent = options.url;
+            head.append(chip, url);
+            container.append(head);
+
+            const addBlock = (label, text) => {
+                const labelEl = document.createElement('div');
+                labelEl.className = 'api-block-label';
+                labelEl.textContent = label;
+                const block = document.createElement('pre');
+                block.className = 'api-block';
+                block.textContent = text;
+                container.append(labelEl, block);
+            };
+
+            const headers = options.headers || (options.body !== undefined ? { 'Content-Type': 'application/json' } : null);
+            if (headers && Object.keys(headers).length) {
+                addBlock('Headers', JSON.stringify(headers, null, 2));
+            }
+            if (options.formFields && options.formFields.length) {
+                addBlock('Form fields', options.formFields.map(([key, value]) => `${key}: ${value}`).join('\n'));
+            }
+            if (options.body !== undefined) {
+                addBlock('Body', typeof options.body === 'string' ? options.body : JSON.stringify(options.body, null, 2));
+            } else if (!options.formFields) {
+                addBlock('Body', '(none)');
+            }
+        }
+
         async function apiRun(options) {
             const method = options.method || 'GET';
-            const preview = document.getElementById(options.previewId);
-            if (preview) {
-                const lines = [method + ' ' + options.url];
-                const headers = options.headers || (options.body !== undefined ? { 'Content-Type': 'application/json' } : null);
-                if (headers && Object.keys(headers).length) {
-                    lines.push('', 'Headers: ' + JSON.stringify(headers));
-                }
-                if (options.formData) {
-                    lines.push('', 'Body: multipart/form-data');
-                    (options.formFields || []).forEach(([key, value]) => lines.push('  ' + key + ': ' + value));
-                } else if (options.body !== undefined) {
-                    lines.push('', 'Body:');
-                    lines.push(typeof options.body === 'string' ? options.body : JSON.stringify(options.body, null, 2));
-                } else {
-                    lines.push('', 'Body: (none)');
-                }
-                preview.textContent = lines.join('\n');
-            }
+            apiRenderPreview(document.getElementById(options.previewId), {
+                method: method,
+                url: options.url,
+                headers: options.headers,
+                body: options.body,
+                formFields: options.formFields
+            });
             const meta = document.getElementById(options.metaId);
             const jsonEl = document.getElementById(options.jsonId);
             if (meta) meta.innerHTML = '<span style="color: var(--text-muted); font-size: 0.8rem;">Sending request…</span>';
@@ -872,7 +936,10 @@
             const city = document.getElementById('apiWildfireCity')?.value.trim();
             if (!city) return;
             const preview = document.getElementById('wildfireRequestPreview');
-            if (preview) preview.textContent = `GET /api/wildfire/geocode?q=${city}\nGET /api/wildfire/satellite?lat=...&lon=...&patch_km=2.5`;
+            apiRenderPreview(preview, {
+                method: 'GET',
+                url: `/api/wildfire/geocode?q=${encodeURIComponent(city)} → /api/wildfire/satellite (2.5 km patch)`
+            });
             const meta = document.getElementById('wildfireResponseMeta');
             const jsonEl = document.getElementById('wildfireResponseJson');
             if (meta) meta.innerHTML = '<span style="color: var(--text-muted); font-size: 0.8rem;">Loading satellite photo…</span>';
@@ -924,7 +991,11 @@
             const url = URL.createObjectURL(file);
             apiShowWildfireImage(url, `Uploaded photo: ${file.name}`);
             const preview = document.getElementById('wildfireRequestPreview');
-            if (preview) preview.textContent = 'POST /api/wildfire/predict (multipart uploaded image)';
+            apiRenderPreview(preview, {
+                method: 'POST',
+                url: '/api/wildfire/predict',
+                formFields: [['file', `${file.name} (${file.type || 'image/png'}, ${(file.size / 1024).toFixed(1)} KB)`]]
+            });
         });
 
         async function apiSendWildfire() {
@@ -982,12 +1053,11 @@
             else if (key === 'weather_city') set('GET', '/api/weather/search?city=Lahore');
             else if (key === 'health') set('GET', '/health');
             const preview = document.getElementById('customRequestPreview');
-            if (preview) {
-                const method = document.getElementById('customMethod')?.value || 'GET';
-                const url = document.getElementById('customUrl')?.value || '';
-                const body = document.getElementById('customBody')?.value || '';
-                preview.textContent = method + ' ' + url + (body ? '\n\n' + body : '');
-            }
+            apiRenderPreview(preview, {
+                method: document.getElementById('customMethod')?.value || 'GET',
+                url: document.getElementById('customUrl')?.value || '',
+                body: (document.getElementById('customBody')?.value || '').trim() || undefined
+            });
         }
 
         async function sendCustomRequest() {
@@ -1131,6 +1201,23 @@
         document.addEventListener('DOMContentLoaded', () => {
             apiSetText('statApiBase', window.location.origin);
             apiUpdateStats();
+            apiRenderPreview(document.getElementById('floodRequestPreview'), {
+                method: 'GET',
+                url: '/api/flood-lstm/predict-by-city?city=Karachi&live=false'
+            });
+            apiRenderPreview(document.getElementById('quakeRequestPreview'), {
+                method: 'GET',
+                url: '/api/earthquake/risk-by-city?city=Islamabad&live=false'
+            });
+            apiRenderPreview(document.getElementById('wildfireRequestPreview'), {
+                method: 'POST',
+                url: '/api/wildfire/predict',
+                formFields: [['file', 'satellite photo (PNG) + location fields']]
+            });
+            apiRenderPreview(document.getElementById('customRequestPreview'), {
+                method: 'GET',
+                url: '/api/wildfire/model-info'
+            });
             refreshModelInfo();
             loadFloodCities();
             loadQuakeCities();
