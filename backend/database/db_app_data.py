@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import json
 import logging
+import os
+import threading
 import time
 from typing import Optional
 
@@ -64,6 +66,38 @@ def get_alerts(user_id: int, limit: int = 50):
             cursor.close()
 
 
+def _email_alert_recipients(alert_type, message, severity, location, user_id) -> None:
+    """Send an alert email to the affected user(s) through SMTP.
+
+    Runs in a background thread from ``create_alert`` so a slow or unavailable
+    SMTP server never delays the request that created the alert.
+    """
+    try:
+        from services.email_service import send_alert_email, smtp_configured
+    except ImportError:
+        from backend.services.email_service import send_alert_email, smtp_configured
+    if not smtp_configured():
+        return
+    try:
+        from database.db_users import get_all_users, get_user_by_id
+    except ImportError:
+        from backend.database.db_users import get_all_users, get_user_by_id
+
+    if user_id is not None:
+        user = get_user_by_id(user_id)
+        recipients = [user] if user else []
+    else:
+        recipients = [u for u in get_all_users() if str(u.get("status") or "active").lower() == "active"]
+    for user in recipients:
+        email = (user or {}).get("email")
+        if not email:
+            continue
+        try:
+            send_alert_email(email, user.get("name") or "there", alert_type, message, severity, location)
+        except Exception:
+            logger.exception("Alert email failed for %s", email)
+
+
 def create_alert(
     type: str,
     message: str,
@@ -83,12 +117,18 @@ def create_alert(
                 (user_id, type, message, severity, location),
             )
             conn.commit()
-            return True
         except Exception:
             logger.exception("Failed to create alert")
             return False
         finally:
             cursor.close()
+    if os.getenv("ALERT_EMAILS_ENABLED", "true").lower() in {"1", "true", "yes"}:
+        threading.Thread(
+            target=_email_alert_recipients,
+            args=(type, message, severity, location, user_id),
+            daemon=True,
+        ).start()
+    return True
 
 
 _LAST_ALERT_SEED = 0.0

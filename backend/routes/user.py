@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi.concurrency import run_in_threadpool
 
 from database.db_app_data import (
     get_alerts,
@@ -114,6 +115,25 @@ async def toggle_2fa(data: dict, current_user: dict = Depends(get_current_user))
         "success": True,
         "two_factor_enabled": enabled,
         "message": "Two-factor authentication enabled" if enabled else "Two-factor authentication disabled",
+    }
+
+
+@router.post("/api/user/test-email")
+async def test_email(current_user: dict = Depends(get_current_user)):
+    """Send a test email to the signed-in user to confirm SMTP delivery."""
+    try:
+        from services.email_service import send_test_email, smtp_configured
+    except ImportError:
+        from backend.services.email_service import send_test_email, smtp_configured
+    if not smtp_configured():
+        return {"success": False, "message": "SMTP is not configured on the server."}
+    email = current_user.get("email")
+    if not email:
+        return {"success": False, "message": "Your account has no email address."}
+    sent = await run_in_threadpool(send_test_email, email, current_user.get("name") or "there")
+    return {
+        "success": bool(sent),
+        "message": "Test email sent to your address." if sent else "Could not send the test email. SMTP login failed - check the server SMTP settings.",
     }
 
 

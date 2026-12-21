@@ -124,6 +124,12 @@
                         <span>Push Notifications</span>
                     </label>
                 </div>
+                <div style="margin-top: 1.25rem; display: flex; align-items: center; gap: 1rem; flex-wrap: wrap;">
+                    <button class="btn btn-secondary" type="button" onclick="sendTestEmail()">
+                        <i class="fas fa-envelope-circle-check"></i> Send test email
+                    </button>
+                    <span id="testEmailStatus" style="font-size: 0.85rem; color: var(--text-muted);"></span>
+                </div>
             </div>
             <div class="card-3d" style="padding: 2rem;">
                 <h3 style="font-weight: 700; margin-bottom: 1.5rem;"><i class="fas fa-location-dot"
@@ -389,6 +395,17 @@
                 setLocationMessage('Settings saved successfully.', false);
             } catch (error) {
                 setLocationMessage('Could not save settings: ' + error.message, true);
+            }
+        }
+
+        async function sendTestEmail() {
+            const status = document.getElementById('testEmailStatus');
+            if (status) status.textContent = 'Sending...';
+            try {
+                const data = await DGData.api('/api/user/test-email', { method: 'POST' });
+                if (status) status.textContent = data.message || (data.success ? 'Test email sent.' : 'Could not send.');
+            } catch (error) {
+                if (status) status.textContent = error.message || 'Could not send the test email.';
             }
         }
 

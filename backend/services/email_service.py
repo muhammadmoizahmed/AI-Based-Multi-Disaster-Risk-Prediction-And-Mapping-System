@@ -83,3 +83,45 @@ def send_2fa_email(to_email: str, code: str) -> bool:
     <p>Best regards,<br>DisasterGuard Team</p>
     """
     return send_email(to_email, "Your sign-in code - DisasterGuard", email_body)
+
+
+def send_alert_email(
+    to_email: str,
+    name: str,
+    alert_type: str,
+    message: str,
+    severity: str = "moderate",
+    location: str = "",
+) -> bool:
+    """Send a disaster alert notification to one user."""
+    if not to_email:
+        return False
+    severity_label = str(severity or "moderate").capitalize()
+    type_label = str(alert_type or "alert").capitalize()
+    where = f" for <strong>{location}</strong>" if location else ""
+    email_body = f"""
+    <h2>DisasterGuard Alert</h2>
+    <p>Hi {name or 'there'},</p>
+    <p>A new <strong>{type_label}</strong> alert has been issued{where}:</p>
+    <p style="font-size: 18px; color: #0F6BC0;"><strong>{message}</strong></p>
+    <p>Severity: <strong>{severity_label}</strong></p>
+    <p>Open DisasterGuard for live details and safety guidance.</p>
+    <p>Best regards,<br>DisasterGuard Team</p>
+    """
+    return send_email(to_email, f"[{severity_label}] DisasterGuard {type_label} Alert", email_body)
+
+
+def send_test_email(to_email: str, name: str) -> bool:
+    """Send a test message so a user can confirm SMTP delivery works."""
+    email_body = f"""
+    <h2>SMTP test - DisasterGuard</h2>
+    <p>Hi {name or 'there'},</p>
+    <p>This is a test email. If you can read it, email notifications are working for your account.</p>
+    <p>Best regards,<br>DisasterGuard Team</p>
+    """
+    return send_email(to_email, "DisasterGuard email test", email_body)
+
+
+def smtp_configured() -> bool:
+    """Whether SMTP credentials are present in the environment."""
+    return bool(SMTP_EMAIL and SMTP_PASSWORD)
