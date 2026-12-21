@@ -109,6 +109,19 @@ async def forgot_password(data: ForgotPasswordData):
     send_password_reset_email(data.email, reset_pin)
     return {"success": True, "message": "Password reset link sent"}
 
+@router.post("/resend-pin")
+async def resend_pin(data: dict):
+    email = (data.get("email") or "").strip()
+    if not email:
+        return _error("Email is required", 400)
+    verification_pin = str(hash_password(email))[:6]
+    verification_pins[email] = verification_pin
+    try:
+        send_verification_email(email, email.split('@')[0], verification_pin)
+    except Exception:
+        pass
+    return {"success": True, "message": "Verification code resent"}
+
 
 @router.get("/google")
 async def google_login(request: Request):

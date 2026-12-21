@@ -256,9 +256,13 @@ def get_user_count():
             return 0
         try:
             cursor = conn.cursor()
-            cursor.execute("SELECT COUNT(*) FROM users")
-            count = cursor.fetchone()[0]
-            return count
+            cursor.execute("SELECT COUNT(*) as count FROM users")
+            row = cursor.fetchone()
+            if row is None:
+                return 0
+            if isinstance(row, dict):
+                return int(row.get('count', 0) or 0)
+            return int(row[0] or 0)
         except Exception as e:
             print(f"Error counting users: {e}")
             return 0

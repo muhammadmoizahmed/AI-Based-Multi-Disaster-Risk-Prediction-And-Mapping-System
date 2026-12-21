@@ -15,6 +15,50 @@
         rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <!-- NO-CACHE METATAGS ONLY (DON'T CLEAR LOCALSTORAGE) -->
+
+    <!-- Edit User Modal -->
+    <div id="editUserModal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.45); z-index:2000; align-items:center; justify-content:center; padding:1rem;">
+        <div class="card-3d" style="width:min(560px,100%); padding:1.5rem; background:var(--bg-card);">
+            <div style="display:flex; justify-content:space-between; align-items:start; gap:1rem; margin-bottom:1rem;">
+                <div>
+                    <h3 style="margin:0; font-weight:800;">Edit User</h3>
+                    <p id="editUserMeta" style="margin:0.35rem 0 0; color:var(--text-muted); font-size:0.9rem;"></p>
+                </div>
+                <button class="btn btn-secondary" type="button" onclick="closeEditModal()" style="padding:0.6rem 0.9rem;"><i class="fas fa-times"></i></button>
+            </div>
+            <form id="editUserForm" onsubmit="saveUserEdit(event)">
+                <input type="hidden" id="editUserId">
+                <div class="input-group" style="margin-bottom:1rem;">
+                    <label style="display:block; margin-bottom:0.5rem; color:var(--text-muted); font-weight:600;">Name</label>
+                    <input id="editName" class="input-field" required style="width:100%; padding:0.9rem 1rem;">
+                </div>
+                <div class="input-group" style="margin-bottom:1rem;">
+                    <label style="display:block; margin-bottom:0.5rem; color:var(--text-muted); font-weight:600;">Email</label>
+                    <input id="editEmail" type="email" class="input-field" required style="width:100%; padding:0.9rem 1rem;">
+                </div>
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:1rem; margin-bottom:1.25rem;">
+                    <div class="input-group">
+                        <label style="display:block; margin-bottom:0.5rem; color:var(--text-muted); font-weight:600;">Role</label>
+                        <select id="editRole" class="input-field" style="width:100%; padding:0.9rem 1rem;">
+                            <option value="user">user</option>
+                            <option value="admin">admin</option>
+                        </select>
+                    </div>
+                    <div class="input-group">
+                        <label style="display:block; margin-bottom:0.5rem; color:var(--text-muted); font-weight:600;">Status</label>
+                        <select id="editStatus" class="input-field" style="width:100%; padding:0.9rem 1rem;">
+                            <option value="active">active</option>
+                            <option value="inactive">inactive</option>
+                        </select>
+                    </div>
+                </div>
+                <div style="display:flex; gap:0.75rem; justify-content:flex-end;">
+                    <button type="button" class="btn btn-secondary" onclick="closeEditModal()">Cancel</button>
+                    <button type="submit" id="saveUserBtn" class="btn btn-primary"><i class="fas fa-save"></i> Save Changes</button>
+                </div>
+            </form>
+        </div>
+    </div>
     <script>
         // No localStorage clearing - we need the auth token!
     </script>
@@ -50,7 +94,7 @@
     <div class="bg-grid"></div>
     <nav class="navbar">
         <div class="navbar-content">
-            <a href="../index.html" class="logo">
+            <a href="dashboard.html" class="logo">
                 <img src="../assets/logo-mark.png" alt="" class="logo-mark" aria-hidden="true">
                 <span class="logo-word">Disaster<span class="logo-word-accent">Guard</span></span> <span
                     style="font-size: 0.6em; background: #72B995; padding: 0.25rem 0.5rem; border-radius: 4px; margin-left: 0.5rem;color: #fff !important;font-weight: 700;letter-spacing: 0.5px;-webkit-text-fill-color: #fff !important;">ADMIN</span>
@@ -151,7 +195,6 @@
                     ? `/api/admin/users?page=${currentPage}&search=${encodeURIComponent(searchQuery)}`
                     : `/api/admin/users?page=${currentPage}`;
                 
-                console.log('Fetching users from:', url);
                 const response = await fetch(url, {
                     headers: {
                         'Authorization': `Bearer ${localStorage.getItem('auth_token')}`
@@ -159,7 +202,6 @@
                 });
                 const data = await response.json();
                 
-                console.log('API Response:', JSON.stringify(data, null, 2));
                 renderUsers(data.users || []);
             } catch (error) {
                 console.error('Error fetching users:', error);
@@ -259,9 +301,65 @@
             return date.toLocaleDateString();
         }
 
-        // Edit user
-        function editUser(userId) {
-            window.location.href = `edit-user.html?id=${userId}`;
+        let editingUserId = null;
+
+        function openEditModal(user) {
+            editingUserId = user.id;
+            document.getElementById('editUserId').value = user.id;
+            document.getElementById('editName').value = user.name || '';
+            document.getElementById('editEmail').value = user.email || '';
+            document.getElementById('editRole').value = (user.role || 'user').toLowerCase();
+            document.getElementById('editStatus').value = (user.status || 'active').toLowerCase();
+            document.getElementById('editUserMeta').textContent = `ID #${user.id} ? ${user.provider || 'local'} ? ${user.ip_address || 'no IP'}`;
+            document.getElementById('editUserModal').style.display = 'flex';
+        }
+
+        function closeEditModal() {
+            editingUserId = null;
+            document.getElementById('editUserModal').style.display = 'none';
+            document.getElementById('editUserForm').reset();
+        }
+
+        async function editUser(userId) {
+            const token = localStorage.getItem('auth_token');
+            if (!token) { window.location.href = 'admin-login.html'; return; }
+            try {
+                const res = await fetch(`/api/admin/users/${userId}`, { headers: { 'Authorization': `Bearer ${token}` } });
+                const data = await res.json();
+                const u = data.user;
+                if (!u) { alert('User not found'); return; }
+                openEditModal(u);
+            } catch (e) { alert('User load failed'); }
+        }
+
+        async function saveUserEdit(event) {
+            event.preventDefault();
+            const token = localStorage.getItem('auth_token');
+            if (!token) { window.location.href = 'admin-login.html'; return; }
+            if (!editingUserId) return;
+            const payload = {
+                name: document.getElementById('editName').value.trim(),
+                email: document.getElementById('editEmail').value.trim(),
+                role: document.getElementById('editRole').value,
+                status: document.getElementById('editStatus').value
+            };
+            const btn = document.getElementById('saveUserBtn');
+            btn.disabled = true; btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Saving...';
+            try {
+                const upd = await fetch(`/api/admin/users/${editingUserId}`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+                    body: JSON.stringify(payload)
+                });
+                const out = await upd.json();
+                if (!upd.ok || !out.success) { alert(out.message || out.detail || 'Update failed'); return; }
+                closeEditModal();
+                fetchUsers();
+            } catch (e) {
+                alert('Update failed');
+            } finally {
+                btn.disabled = false; btn.innerHTML = '<i class="fas fa-save"></i> Save Changes';
+            }
         }
 
         // Search functionality
@@ -269,6 +367,10 @@
             searchQuery = e.target.value;
             currentPage = 1;
             fetchUsers();
+        });
+
+        document.getElementById('editUserModal').addEventListener('click', (e) => {
+            if (e.target.id === 'editUserModal') closeEditModal();
         });
 
         // Load users on page load

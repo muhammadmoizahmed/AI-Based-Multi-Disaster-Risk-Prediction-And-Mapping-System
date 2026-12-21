@@ -58,7 +58,7 @@
 
     <nav class="navbar">
         <div class="navbar-content">
-            <a href="../index.html" class="logo">
+            <a href="../dashboard.html" class="logo">
                 <img src="../assets/logo-mark.png" alt="" class="logo-mark" aria-hidden="true">
                 <span class="logo-word">Disaster<span class="logo-word-accent">Guard</span></span>
             </a>
@@ -374,17 +374,17 @@
                 <div id="quakeMap" role="img" aria-label="Fire reports map"
                     style="height: 420px; border-radius: 0 0 var(--radius-md) var(--radius-md);"></div>
                 <div style="display: flex; gap: 1.5rem; padding: 0.8rem 1rem; background: var(--bg-tertiary); border-radius: var(--radius-md); margin: 0 1rem 1rem; font-size: 0.8rem; flex-wrap: wrap; row-gap: 0.35rem;">
-                    <span><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:#e0533d;margin-right:6px;"></span>Reported fire</span>
-                    <span>Source: NASA EONET (Pakistan only)</span>
+                    <span><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:#e0533d;margin-right:6px;"></span>Live hotspot</span>
+                    <span id="fireSourceLabel">Source: NASA FIRMS (Pakistan only)</span>
                 </div>
             </div>
 
             <div class="card-3d" style="align-self: start;">
                 <div style="padding: 1.5rem; border-bottom: 1px solid rgba(14, 59, 110, 0.07);">
-                    <h3 style="font-weight: 700;">Recent Fire Reports</h3>
+                    <h3 style="font-weight: 700;">Live Fire Hotspots</h3>
                 </div>
                 <div id="recentFireList" style="padding: 1rem; max-height: 480px; overflow-y: auto;">
-                    <p style="color: var(--text-muted); font-size: 0.85rem; padding: 0.75rem;">Loading fire reports...</p>
+                    <p style="color: var(--text-muted); font-size: 0.85rem; padding: 0.75rem;">Loading live hotspots...</p>
                 </div>
             </div>
         </div>
@@ -443,8 +443,8 @@
             <div class="alert-item warning" style="margin: 0.5rem;">
                 <div class="alert-icon"><i class="fas fa-exclamation-triangle"></i></div>
                 <div class="alert-content">
-                    <h4>No fire reports in Pakistan</h4>
-                    <p>NASA EONET has no recent reports</p>
+                    <h4>No active hotspots in Pakistan</h4>
+                    <p>No live NASA FIRMS hotspots detected right now</p>
                 </div>
             </div>
         </div>
@@ -480,7 +480,7 @@
         // Load user name
         AuthManager.loadUserName();
 
-        // Initialize Pakistan fire reports map (markers are loaded live from NASA EONET)
+        // Initialize Pakistan fire hotspots map (markers are loaded live from NASA FIRMS)
         const quakeMap = L.map('quakeMap', {
             minZoom: 4,
             maxBounds: [[23.0, 60.0], [38.0, 79.0]],
@@ -1206,8 +1206,9 @@
         async function loadWildfireEvents() {
             const listEl = document.getElementById('recentFireList');
             const countEl = document.getElementById('mapCount');
+            const sourceEl = document.getElementById('fireSourceLabel');
             try {
-                const res = await fetch('/api/wildfire/events?limit=20&days=60');
+                const res = await fetch('/api/wildfire/events?limit=50&days=2');
                 const data = await res.json();
                 if (!res.ok) {
                     throw new Error(typeof data.detail === 'string' ? data.detail : 'Events unavailable');
@@ -1216,18 +1217,20 @@
                 fireEventMarkers = [];
                 wildfireEventsById = {};
                 const events = data.events || [];
-                if (countEl) countEl.textContent = `${events.length} report${events.length === 1 ? '' : 's'} in Pakistan`;
+                if (countEl) countEl.textContent = `${events.length} hotspot${events.length === 1 ? '' : 's'} in Pakistan`;
+                if (sourceEl) sourceEl.textContent = `Source: ${data.source || 'NASA FIRMS'}${data.live ? ' (Active/Live)' : ' (Unavailable)'}`;
                 if (listEl) {
                     listEl.innerHTML = events.length ? events.slice(0, 8).map(ev => `
                         <div class="alert-item" style="border-left: 3px solid #e0533d;">
                             <div class="alert-icon"><i class="fas fa-fire" style="color:#e0533d;"></i></div>
                             <div class="alert-content">
-                                <h4>${wildfireEscape(ev.title || 'Fire report')}</h4>
-                                <p>${Number(ev.latitude).toFixed(2)}, ${Number(ev.longitude).toFixed(2)}</p>
+                                <h4>${wildfireEscape(ev.title || 'Active hotspot')}</h4>
+                                <p>${wildfireFormatCoord(ev.latitude, ev.longitude)} &bull; ${wildfireFormatTime(ev.date)}</p>
+                                <p style="color: var(--text-muted); font-size: 0.75rem; margin-top: 0.15rem;">${ev.magnitude ? `FRP/heat: ${ev.magnitude.value} ${ev.magnitude.unit}` : (ev.confidence ? `Confidence: ${ev.confidence}` : 'Live satellite hotspot')}</p>
                             </div>
-                            <span class="alert-time">${wildfireEscape(String(wildfireFormatTime(ev.date)).split(',')[0])}</span>
+                            <button class="btn btn-secondary" type="button" style="padding: 0.35rem 0.65rem; font-size: 0.75rem;" onclick="wildfireUseEvent('${wildfireEscape(ev.id)}')">Use location</button>
                         </div>
-                    `).join('') : '<p style="color: var(--text-muted); font-size: 0.85rem; padding: 0.75rem;">No fire reports in Pakistan in the last 60 days. NASA EONET rarely reports fires here, so this is normal.</p>';
+                    `).join('') : '<p style="color: var(--text-muted); font-size: 0.85rem; padding: 0.75rem;">Pakistan mein is waqt koi active NASA FIRMS hotspot detect nahi hua. Ye normal hai.</p>';
                 }
                 if (typeof L === 'undefined' || !quakeMap) return;
                 const bounds = [];
@@ -1235,34 +1238,28 @@
                     if (!ev || ev.latitude == null || ev.longitude == null) return;
                     wildfireEventsById[String(ev.id)] = ev;
                     const marker = L.circleMarker([ev.latitude, ev.longitude], {
-                        radius: 8,
+                        radius: 7,
                         color: '#ffffff',
                         weight: 1.5,
                         fillColor: '#e0533d',
-                        fillOpacity: 0.85
-                    }).addTo(quakeMap);
-                    const safeTitle = wildfireEscape(ev.title || 'Fire report');
-                    const safeDate = wildfireEscape(wildfireFormatTime(ev.date));
-                    const safeId = wildfireEscape(String(ev.id));
-                    marker.bindPopup(
-                        `<div style="min-width: 190px; max-width: 240px; font-family: inherit;">` +
-                        `<p style="font-weight: 700; margin-bottom: 0.25rem;">${safeTitle}</p>` +
-                        `<p style="font-size: 0.78rem; color: #5E7691; margin-bottom: 0.35rem;">Reported: ${safeDate}</p>` +
-                        `<button type="button" onclick="wildfireUseEvent('${safeId}')" style="background: #0F6BC0; color: #fff; border: none; border-radius: 6px; padding: 0.5rem 0.75rem; font-size: 0.82rem; cursor: pointer; font-weight: 700;">` +
-                        `<i class="fas fa-camera"></i> Check this place</button>` +
-                        `</div>`
+                        fillOpacity: 0.9
+                    }).addTo(quakeMap).bindPopup(
+                        `<strong>${wildfireEscape(ev.title || 'Active hotspot')}</strong><br>` +
+                        `${wildfireFormatCoord(ev.latitude, ev.longitude)}<br>` +
+                        `${wildfireFormatTime(ev.date)}<br>` +
+                        `${ev.magnitude ? `FRP/heat: ${ev.magnitude.value} ${ev.magnitude.unit}<br>` : ''}` +
+                        `${ev.confidence ? `Confidence: ${wildfireEscape(ev.confidence)}<br>` : ''}` +
+                        `<button type="button" onclick="wildfireUseEvent('${wildfireEscape(ev.id)}')" style="margin-top:6px;cursor:pointer;">Use location</button>`
                     );
                     fireEventMarkers.push(marker);
                     bounds.push([ev.latitude, ev.longitude]);
                 });
                 if (bounds.length) {
-                    try { quakeMap.fitBounds(bounds, { padding: [30, 30], maxZoom: 7 }); } catch (e) {}
-                } else {
-                    quakeMap.setView([30.3753, 69.3451], 5);
+                    quakeMap.fitBounds(bounds, { padding: [30, 30], maxZoom: 7 });
                 }
             } catch (err) {
                 if (countEl) countEl.textContent = 'Unavailable';
-                if (listEl) listEl.innerHTML = '<p style="color: var(--text-muted); font-size: 0.85rem; padding: 0.75rem;">Fire reports could not load.</p>';
+                if (listEl) listEl.innerHTML = '<p style="color: var(--text-muted); font-size: 0.85rem; padding: 0.75rem;">Live hotspots load nahi ho sake.</p>';
                 console.warn('Wildfire events unavailable:', err);
             }
         }

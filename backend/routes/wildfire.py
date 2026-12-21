@@ -122,10 +122,10 @@ async def geocode(q: str = Query(..., min_length=2, max_length=120)):
 
 @router.get("/events")
 async def get_fire_events(
-    limit: int = Query(20, ge=1, le=50),
-    days: int = Query(60, ge=1, le=365),
+    limit: int = Query(50, ge=1, le=100),
+    days: int = Query(2, ge=1, le=10),
 ):
-    """Recently detected wildfire events from NASA EONET in Pakistan (for map markers)."""
+    """Live active fire hotspots for Pakistan from NASA FIRMS (fallback: EONET)."""
     try:
         payload = await run_in_threadpool(fetch_active_fire_events, limit=limit, days=days)
     except ValueError as exc:
