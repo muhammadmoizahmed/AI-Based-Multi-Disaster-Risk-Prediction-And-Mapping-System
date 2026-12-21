@@ -26,8 +26,8 @@ class SequenceRequest(BaseModel):
 
 
 class FloodWhatIfRequest(BaseModel):
-    rainfall_mm: float = Field(..., ge=0, le=2000)
-    river_level_m: float = Field(..., ge=0, le=50)
+    rainfall_mm: float = Field(..., ge=0, le=100000)
+    river_level_m: float = Field(..., ge=0, le=100000)
     month: Optional[int] = Field(None, ge=1, le=12)
 
 

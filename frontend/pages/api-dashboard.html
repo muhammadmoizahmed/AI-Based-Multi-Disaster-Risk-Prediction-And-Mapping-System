@@ -500,6 +500,21 @@
             if (el) el.textContent = 'Updated ' + new Date().toLocaleTimeString();
         }
 
+        function apiErrorText(data, fallback) {
+            const detail = data && data.detail;
+            if (typeof detail === 'string' && detail.trim()) return detail.trim();
+            if (Array.isArray(detail) && detail.length) {
+                return detail.map(item => {
+                    if (typeof item === 'string') return item;
+                    const loc = Array.isArray(item.loc) ? item.loc.filter(part => part !== 'body').join('.') : '';
+                    const msg = item.msg || item.message || 'invalid value';
+                    return (loc ? loc + ': ' : '') + msg;
+                }).join('; ');
+            }
+            const err = data && (data.error || data.message);
+            return (typeof err === 'string' && err.trim()) ? err.trim() : (fallback || 'Request failed.');
+        }
+
         function apiMetaHtml(ok, status, ms) {
             const cls = ok ? 'active' : 'critical';
             const label = status ? `${status} ${ok ? 'OK' : 'ERROR'}` : 'NETWORK ERROR';
@@ -744,7 +759,7 @@
                       (p.flood_predicted
                           ? `FLOOD PREDICTED (above the ${(threshold * 100).toFixed(0)}% threshold)`
                           : `no flood predicted (below the ${(threshold * 100).toFixed(0)}% threshold)`)
-                    : (result.ok ? '' : 'Request failed - see the error below.')
+                    : (result.ok ? '' : apiErrorText(result.data, result.status ? 'Request failed (HTTP ' + result.status + ')' : 'Request failed.'))
             );
         }
 
@@ -795,7 +810,7 @@
                       (p.damage_predicted
                           ? `DAMAGE LIKELY (above the ${(threshold * 100).toFixed(0)}% threshold)`
                           : `no damage predicted (below the ${(threshold * 100).toFixed(0)}% threshold)`)
-                    : (result.ok ? '' : 'Request failed - see the error below.')
+                    : (result.ok ? '' : apiErrorText(result.data, result.status ? 'Request failed (HTTP ' + result.status + ')' : 'Request failed.'))
             );
         }
 
@@ -948,7 +963,7 @@
                       (p.burn_scar_detected
                           ? `BURN SCAR FOUND (above the ${(threshold * 100).toFixed(0)}% threshold)`
                           : `no burn scar found (below the ${(threshold * 100).toFixed(0)}% threshold)`)
-                    : (result.ok ? '' : 'Request failed - see the error below.')
+                    : (result.ok ? '' : apiErrorText(result.data, result.status ? 'Request failed (HTTP ' + result.status + ')' : 'Request failed.'))
             );
         }
 
@@ -989,7 +1004,7 @@
                           ? `FLOOD PREDICTED (above the ${(threshold * 100).toFixed(0)}% threshold)`
                           : `no flood predicted (below the ${(threshold * 100).toFixed(0)}% threshold)`) +
                       (notes ? ' · ' + notes : '')
-                    : 'Request failed - see the error below.'
+                    : apiErrorText(result.data, result.status ? 'Request failed (HTTP ' + result.status + ')' : 'Request failed.')
             );
         }
 

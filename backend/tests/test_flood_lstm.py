@@ -248,10 +248,13 @@ def test_api_what_if():
     assert body["scenario"]["mode"] == "weather_only"
     assert "prediction" in body
 
-    heavy = asyncio.run(_request("POST", "/api/flood-lstm/what-if", json={"rainfall_mm": 60, "river_level_m": 10}))
+    heavy = asyncio.run(_request("POST", "/api/flood-lstm/what-if", json={"rainfall_mm": 60, "river_level_m": 100}))
     light = asyncio.run(_request("POST", "/api/flood-lstm/what-if", json={"rainfall_mm": 4, "river_level_m": 1}))
     assert heavy.status_code == 200 and light.status_code == 200
-    assert heavy.json()["prediction"]["flood_probability"] > light.json()["prediction"]["flood_probability"]
+    heavy_body = heavy.json()
+    assert heavy_body["prediction"]["flood_probability"] > light.json()["prediction"]["flood_probability"]
+    assert heavy_body["prediction"]["flood_predicted"] is True
+    assert any("above the training maximum" in note for note in heavy_body["scenario"]["notes"])
 
     bad = asyncio.run(_request("POST", "/api/flood-lstm/what-if", json={"rainfall_mm": -1, "river_level_m": 1}))
     assert bad.status_code == 422

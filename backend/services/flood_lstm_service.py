@@ -261,10 +261,10 @@ def predict_what_if(rainfall_mm: float, river_level_m: float, month: Optional[in
         raise ValueError("Rainfall and river level must be finite numbers.")
     if rain < 0 or river < 0:
         raise ValueError("Rainfall and river level cannot be negative.")
-    if rain > 2000:
-        raise ValueError("Rainfall must be 2000 mm or less.")
-    if river > 50:
-        raise ValueError("River level must be 50 m or less.")
+    if rain > 100000:
+        raise ValueError("Rainfall must be 100000 mm or less.")
+    if river > 100000:
+        raise ValueError("River level must be 100000 m or less.")
 
     defaults = _scenario_defaults()
     scenario_month = int(month) if month is not None else int(pd.Timestamp.utcnow().month)
