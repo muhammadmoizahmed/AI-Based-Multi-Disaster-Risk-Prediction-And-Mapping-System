@@ -1,0 +1,819 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>API Dashboard - DisasterGuard</title>
+    <link rel="stylesheet" href="../css/styles.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="../css/theme.css">
+    <link rel="stylesheet" href="../css/responsive.css">
+    <meta name="theme-color" content="#0A4A9C">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="DisasterGuard">
+    <meta name="application-name" content="DisasterGuard">
+    <link rel="manifest" href="../manifest.webmanifest">
+    <style>
+        .api-panel { display: none; }
+        .api-panel.active { display: block; }
+        .api-json {
+            background: rgba(14, 59, 110, 0.045);
+            border: 1px solid rgba(14, 59, 110, 0.10);
+            border-radius: var(--radius-md);
+            padding: 1rem;
+            font-family: 'Cascadia Code', Consolas, 'Courier New', monospace;
+            font-size: 0.78rem;
+            line-height: 1.55;
+            max-height: 380px;
+            overflow: auto;
+            white-space: pre-wrap;
+            word-break: break-word;
+            margin: 0;
+            color: var(--text-primary);
+        }
+        .api-request {
+            background: rgba(15, 107, 192, 0.06);
+            border-left: 3px solid var(--accent-primary);
+            border-radius: 8px;
+            padding: 0.7rem 0.85rem;
+            font-family: 'Cascadia Code', Consolas, 'Courier New', monospace;
+            font-size: 0.78rem;
+            line-height: 1.5;
+            white-space: pre-wrap;
+            word-break: break-word;
+            margin: 0;
+            color: var(--text-primary);
+        }
+        .api-row { display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; align-items: start; }
+        @media (max-width: 1100px) {
+            .api-row { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="bg-mesh"></div>
+    <div class="bg-grid"></div>
+
+    <nav class="navbar">
+        <div class="navbar-content">
+            <a href="../index.html" class="logo">
+                <img src="../assets/logo-mark.png" alt="" class="logo-mark" aria-hidden="true">
+                <span class="logo-word">Disaster<span class="logo-word-accent">Guard</span></span>
+            </a>
+            <div style="display: flex; align-items: center; gap: 1.5rem;">
+                <!-- User Menu -->
+                <div style="display: flex; align-items: center; gap: 0.75rem; cursor: pointer;"
+                    onclick="toggleUserMenu()">
+                    <div
+                        style="width: 40px; height: 40px; background: var(--gradient-primary); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 700;">
+                        <span id="userInitials">JD</span>
+                    </div>
+                    <span id="userName" style="font-weight: 600;">John Doe</span>
+                    <i class="fas fa-chevron-down" style="color: var(--text-muted);"></i>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <aside class="sidebar">
+        <div class="sidebar-section">
+            <p class="sidebar-title">Main</p>
+            <ul class="sidebar-menu">
+                <li><a href="../dashboard.html"><i class="fas fa-home"></i> Dashboard</a></li>
+                <li><a href="alerts.html"><i class="fas fa-bell"></i> Alerts</a></li>
+                <li><a href="history.html"><i class="fas fa-history"></i> History</a></li>
+            </ul>
+        </div>
+        <div class="sidebar-section">
+            <p class="sidebar-title">Disaster Monitoring</p>
+            <ul class="sidebar-menu">
+                <li><a href="flood.html"><i class="fas fa-water" style="color: var(--accent-primary);"></i> Flood/Rain</a></li>
+                <li><a href="earthquake.html?v=3"><i class="fas fa-globe-asia" style="color: var(--accent-secondary);"></i> Earthquake</a></li>
+                <li><a href="wildfire.html"><i class="fas fa-fire" style="color: var(--accent-tertiary);"></i> Wildfire</a></li>
+                <li><a href="heatmap.html"><i class="fas fa-map-marked-alt" style="color: var(--accent-quaternary);"></i> Heatmap</a></li>
+                <li><a href="weather.html"><i class="fas fa-cloud-sun" style="color: #E9BD69;"></i> Weather</a></li>
+                <li><a href="forecast.html"><i class="fas fa-calendar-alt" style="color: var(--accent-primary);"></i> Weather Forecast</a></li>
+            </ul>
+        </div>
+        <div class="sidebar-section">
+            <p class="sidebar-title">Support</p>
+            <ul class="sidebar-menu">
+                <li><a href="live-chat.html"><i class="fas fa-comments" style="color: var(--accent-primary);"></i> Live Chat</a></li>
+                <li><a href="profile.html"><i class="fas fa-user" style="color: var(--accent-primary);"></i> Profile</a></li>
+                <li><a href="settings.html"><i class="fas fa-cog"></i> Settings</a></li>
+                <li><a href="api-dashboard.html" class="active"><i class="fas fa-plug" style="color: var(--accent-secondary);"></i> API Dashboard</a></li>
+            </ul>
+        </div>
+        <div class="sidebar-section">
+            <p class="sidebar-title">Account</p>
+            <ul class="sidebar-menu">
+                <li><a href="#" onclick="logout()"><i class="fas fa-sign-out-alt"></i> Logout</a></li>
+            </ul>
+        </div>
+    </aside>
+
+    <main class="main-content" style="margin-top: 0; margin-left: 280px; padding: 2rem; min-width: 0;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem; position: relative; z-index: 100; gap: 1rem; flex-wrap: wrap;">
+            <div>
+                <h1 style="font-size: 2rem; font-weight: 800; margin-bottom: 0.5rem;">
+                    <i class="fas fa-plug" style="color: var(--accent-secondary); margin-right: 0.75rem;"></i>
+                    API Dashboard
+                </h1>
+                <p style="color: var(--text-secondary); margin: 0;">
+                    Send real requests to all three models and check if they answer correctly.
+                    <span id="liveStatus" role="status" aria-live="polite" style="margin-left: 0.75rem; color: var(--risk-moderate); font-weight: 600;">Connecting...</span>
+                    <span id="lastUpdated" style="margin-left: 0.75rem; color: var(--text-muted); font-size: 0.85rem;"></span>
+                </p>
+            </div>
+            <button class="btn btn-primary" type="button" onclick="refreshModelInfo()">
+                <i class="fas fa-sync-alt" id="refreshIcon"></i>
+                Refresh model info
+            </button>
+        </div>
+
+        <!-- Live overview statistics -->
+        <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem; margin-bottom: 1.5rem;">
+            <div class="card-3d" style="padding: 1.25rem;">
+                <p style="color: var(--text-secondary); font-size: 0.85rem;">Models online</p>
+                <h2 id="statModels" style="font-size: 1.8rem; font-weight: 800; margin-top: 0.35rem;">--</h2>
+                <p style="color: var(--text-muted); font-size: 0.78rem; margin-top: 0.35rem;">Flood · Earthquake · Wildfire</p>
+            </div>
+            <div class="card-3d" style="padding: 1.25rem;">
+                <p style="color: var(--text-secondary); font-size: 0.85rem;">Last response</p>
+                <h2 id="statLastStatus" style="font-size: 1.8rem; font-weight: 800; margin-top: 0.35rem;">--</h2>
+                <p id="statLastLatency" style="color: var(--text-muted); font-size: 0.78rem; margin-top: 0.35rem;">No request yet</p>
+            </div>
+            <div class="card-3d" style="padding: 1.25rem;">
+                <p style="color: var(--text-secondary); font-size: 0.85rem;">API base</p>
+                <h2 id="statApiBase" style="font-size: 1.05rem; font-weight: 800; margin-top: 0.6rem; word-break: break-all;">--</h2>
+                <p style="color: var(--text-muted); font-size: 0.78rem; margin-top: 0.35rem;">Same server as this page</p>
+            </div>
+            <div class="card-3d" style="padding: 1.25rem;">
+                <p style="color: var(--text-secondary); font-size: 0.85rem;">Requests sent</p>
+                <h2 id="statRequests" style="font-size: 1.8rem; font-weight: 800; margin-top: 0.35rem;">0</h2>
+                <p style="color: var(--text-muted); font-size: 0.78rem; margin-top: 0.35rem;">This session</p>
+            </div>
+        </div>
+
+        <!-- Model tester -->
+        <div class="card-3d" style="padding: 1.5rem; margin-bottom: 1.5rem;">
+            <div style="display: flex; gap: 0.5rem; flex-wrap: wrap; border-bottom: 1px solid rgba(14, 59, 110, 0.07); padding-bottom: 0.9rem; margin-bottom: 1.25rem;">
+                <button class="btn btn-secondary active" type="button" data-api-tab="flood" onclick="showApiTab('flood')">
+                    <i class="fas fa-water"></i> Flood LSTM
+                </button>
+                <button class="btn btn-secondary" type="button" data-api-tab="earthquake" onclick="showApiTab('earthquake')">
+                    <i class="fas fa-globe-asia"></i> Earthquake
+                </button>
+                <button class="btn btn-secondary" type="button" data-api-tab="wildfire" onclick="showApiTab('wildfire')">
+                    <i class="fas fa-fire"></i> Wildfire CNN
+                </button>
+            </div>
+
+            <!-- Flood LSTM -->
+            <div id="api-panel-flood" class="api-panel active">
+                <div style="display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; margin-bottom: 0.35rem;">
+                    <h3 style="font-weight: 700; margin: 0;"><i class="fas fa-water" style="color: var(--accent-primary); margin-right: 0.5rem;"></i>Flood LSTM</h3>
+                    <span class="status-badge active">LSTM · TensorFlow</span>
+                </div>
+                <p id="floodInfoLine" style="font-size: 0.82rem; color: var(--text-muted); margin-bottom: 1.1rem;">Loading model info...</p>
+
+                <div class="api-row">
+                    <div>
+                        <label for="floodCity" style="display: block; font-size: 0.8rem; color: var(--text-secondary); margin-bottom: 0.3rem;">City</label>
+                        <select id="floodCity" class="input-field" style="width: 100%; padding: 0.65rem 0.8rem; margin-bottom: 0.7rem;">
+                            <option value="">Loading cities...</option>
+                        </select>
+                        <label style="display: flex; align-items: center; gap: 0.5rem; font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 0.85rem;">
+                            <input type="checkbox" id="floodLive"> Use live weather data
+                        </label>
+                        <button class="btn btn-primary" type="button" onclick="sendFloodRequest()">
+                            <i class="fas fa-paper-plane"></i> Send request
+                        </button>
+                    </div>
+                    <div>
+                        <p style="font-size: 0.8rem; color: var(--text-secondary); margin-bottom: 0.3rem;">Request</p>
+                        <pre id="floodRequestPreview" class="api-request">GET /api/flood-lstm/predict-by-city?city=Karachi&live=false</pre>
+                    </div>
+                </div>
+
+                <div style="margin-top: 1rem;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 0.4rem;">
+                        <p style="font-size: 0.8rem; color: var(--text-secondary); margin: 0;">Response</p>
+                        <div id="floodResponseMeta"></div>
+                    </div>
+                    <pre id="floodResponseJson" class="api-json">Send a request to see the response here.</pre>
+                </div>
+
+                <details style="margin-top: 1rem; border-top: 1px solid rgba(14, 59, 110, 0.08); padding-top: 0.75rem;">
+                    <summary style="cursor: pointer; font-weight: 700; font-size: 0.85rem; color: var(--text-secondary);">Advanced: raw 14-step sequence (POST /predict)</summary>
+                    <p style="font-size: 0.78rem; color: var(--text-muted); margin: 0.6rem 0;">
+                        14 rows × 7 features in this order: rainfall_mm, river_level_m, latitude, longitude, days_since_previous, month_sin, month_cos.
+                    </p>
+                    <textarea id="floodSequence" class="input-field" spellcheck="false"
+                        style="width: 100%; min-height: 150px; font-family: Consolas, monospace; font-size: 0.78rem; padding: 0.7rem;"></textarea>
+                    <div style="display: flex; gap: 0.5rem; flex-wrap: wrap; margin-top: 0.6rem;">
+                        <button class="btn btn-secondary" type="button" onclick="floodFillSequence()">
+                            <i class="fas fa-download"></i> Fill from city history
+                        </button>
+                        <button class="btn btn-primary" type="button" onclick="sendFloodSequence()">
+                            <i class="fas fa-paper-plane"></i> POST sequence
+                        </button>
+                    </div>
+                </details>
+            </div>
+
+            <!-- Earthquake -->
+            <div id="api-panel-earthquake" class="api-panel">
+                <div style="display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; margin-bottom: 0.35rem;">
+                    <h3 style="font-weight: 700; margin: 0;"><i class="fas fa-globe-asia" style="color: var(--accent-secondary); margin-right: 0.5rem;"></i>Earthquake Risk</h3>
+                    <span class="status-badge active">RandomForest · scikit-learn</span>
+                </div>
+                <p id="quakeInfoLine" style="font-size: 0.82rem; color: var(--text-muted); margin-bottom: 1.1rem;">Loading model info...</p>
+
+                <div class="api-row">
+                    <div>
+                        <label for="quakeCity" style="display: block; font-size: 0.8rem; color: var(--text-secondary); margin-bottom: 0.3rem;">City</label>
+                        <select id="quakeCity" class="input-field" style="width: 100%; padding: 0.65rem 0.8rem; margin-bottom: 0.7rem;">
+                            <option value="">Loading cities...</option>
+                        </select>
+                        <label style="display: flex; align-items: center; gap: 0.5rem; font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 0.85rem;">
+                            <input type="checkbox" id="quakeLive"> Use live USGS events
+                        </label>
+                        <button class="btn btn-primary" type="button" onclick="sendQuakeRequest()">
+                            <i class="fas fa-paper-plane"></i> Send request
+                        </button>
+                    </div>
+                    <div>
+                        <p style="font-size: 0.8rem; color: var(--text-secondary); margin-bottom: 0.3rem;">Request</p>
+                        <pre id="quakeRequestPreview" class="api-request">GET /api/earthquake/risk-by-city?city=Islamabad&live=false</pre>
+                    </div>
+                </div>
+
+                <div style="margin-top: 1rem;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 0.4rem;">
+                        <p style="font-size: 0.8rem; color: var(--text-secondary); margin: 0;">Response</p>
+                        <div id="quakeResponseMeta"></div>
+                    </div>
+                    <pre id="quakeResponseJson" class="api-json">Send a request to see the response here.</pre>
+                </div>
+
+                <details style="margin-top: 1rem; border-top: 1px solid rgba(14, 59, 110, 0.08); padding-top: 0.75rem;">
+                    <summary style="cursor: pointer; font-weight: 700; font-size: 0.85rem; color: var(--text-secondary);">Advanced: custom event (POST /predict)</summary>
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 0.65rem; margin: 0.75rem 0;">
+                        <div>
+                            <label for="quakeMag" style="display: block; font-size: 0.75rem; color: var(--text-secondary); margin-bottom: 0.2rem;">Magnitude</label>
+                            <input id="quakeMag" class="input-field" type="number" step="0.1" min="0" max="10" value="4.5" style="width: 100%; padding: 0.5rem 0.6rem;">
+                        </div>
+                        <div>
+                            <label for="quakeDepth" style="display: block; font-size: 0.75rem; color: var(--text-secondary); margin-bottom: 0.2rem;">Depth (km)</label>
+                            <input id="quakeDepth" class="input-field" type="number" step="0.1" min="0" max="700" value="10" style="width: 100%; padding: 0.5rem 0.6rem;">
+                        </div>
+                        <div>
+                            <label for="quakeLat" style="display: block; font-size: 0.75rem; color: var(--text-secondary); margin-bottom: 0.2rem;">Latitude</label>
+                            <input id="quakeLat" class="input-field" type="number" step="0.0001" value="33.6844" style="width: 100%; padding: 0.5rem 0.6rem;">
+                        </div>
+                        <div>
+                            <label for="quakeLon" style="display: block; font-size: 0.75rem; color: var(--text-secondary); margin-bottom: 0.2rem;">Longitude</label>
+                            <input id="quakeLon" class="input-field" type="number" step="0.0001" value="73.0479" style="width: 100%; padding: 0.5rem 0.6rem;">
+                        </div>
+                        <div>
+                            <label for="quakeProvince" style="display: block; font-size: 0.75rem; color: var(--text-secondary); margin-bottom: 0.2rem;">Province</label>
+                            <input id="quakeProvince" class="input-field" type="text" value="ICT" style="width: 100%; padding: 0.5rem 0.6rem;">
+                        </div>
+                        <div>
+                            <label for="quakeCityName" style="display: block; font-size: 0.75rem; color: var(--text-secondary); margin-bottom: 0.2rem;">City name</label>
+                            <input id="quakeCityName" class="input-field" type="text" value="Islamabad" style="width: 100%; padding: 0.5rem 0.6rem;">
+                        </div>
+                        <div>
+                            <label for="quakeDate" style="display: block; font-size: 0.75rem; color: var(--text-secondary); margin-bottom: 0.2rem;">Date</label>
+                            <input id="quakeDate" class="input-field" type="date" style="width: 100%; padding: 0.5rem 0.6rem;">
+                        </div>
+                    </div>
+                    <button class="btn btn-primary" type="button" onclick="sendQuakePredict()">
+                        <i class="fas fa-paper-plane"></i> POST event
+                    </button>
+                </details>
+            </div>
+
+            <!-- Wildfire CNN -->
+            <div id="api-panel-wildfire" class="api-panel">
+                <div style="display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; margin-bottom: 0.35rem;">
+                    <h3 style="font-weight: 700; margin: 0;"><i class="fas fa-fire" style="color: var(--accent-tertiary); margin-right: 0.5rem;"></i>Wildfire CNN</h3>
+                    <span class="status-badge active">CNN · TensorFlow</span>
+                </div>
+                <p id="wildfireInfoLine" style="font-size: 0.82rem; color: var(--text-muted); margin-bottom: 1.1rem;">Loading model info...</p>
+
+                <div class="api-row">
+                    <div>
+                        <label for="apiWildfireCity" style="display: block; font-size: 0.8rem; color: var(--text-secondary); margin-bottom: 0.3rem;">City (satellite photo)</label>
+                        <input id="apiWildfireCity" class="input-field" type="text" value="Lahore" autocomplete="off"
+                            style="width: 100%; padding: 0.65rem 0.8rem; margin-bottom: 0.7rem;">
+                        <div style="display: flex; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 0.85rem;">
+                            <button class="btn btn-secondary" id="apiWildfireSatBtn" type="button" onclick="apiLoadWildfireSatellite()">
+                                <i class="fas fa-satellite"></i> Load photo
+                            </button>
+                            <button class="btn btn-secondary" type="button" onclick="document.getElementById('apiWildfireFile').click()">
+                                <i class="fas fa-upload"></i> Upload
+                            </button>
+                            <input id="apiWildfireFile" type="file" accept="image/png,image/jpeg,image/webp" style="display: none;">
+                        </div>
+                        <button class="btn btn-primary" id="apiWildfirePredictBtn" type="button" onclick="apiSendWildfire()" disabled>
+                            <i class="fas fa-paper-plane"></i> Send photo to CNN
+                        </button>
+                    </div>
+                    <div>
+                        <p style="font-size: 0.8rem; color: var(--text-secondary); margin-bottom: 0.3rem;">Request</p>
+                        <pre id="wildfireRequestPreview" class="api-request">POST /api/wildfire/predict (multipart image + location)</pre>
+                        <div id="apiWildfireImageWrap" style="display: none; margin-top: 0.7rem; text-align: center;">
+                            <img id="apiWildfireImage" alt="Satellite photo for the CNN test"
+                                style="width: 190px; max-width: 100%; aspect-ratio: 1 / 1; object-fit: cover; border-radius: 10px; border: 1px solid rgba(14, 59, 110, 0.14);">
+                            <p id="apiWildfireImageMeta" style="font-size: 0.75rem; color: var(--text-muted); margin-top: 0.4rem;"></p>
+                        </div>
+                    </div>
+                </div>
+
+                <div style="margin-top: 1rem;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 0.4rem;">
+                        <p style="font-size: 0.8rem; color: var(--text-secondary); margin: 0;">Response</p>
+                        <div id="wildfireResponseMeta"></div>
+                    </div>
+                    <pre id="wildfireResponseJson" class="api-json">Load or upload a photo, then send it to the CNN.</pre>
+                </div>
+            </div>
+        </div>
+
+        <!-- How to use -->
+        <div class="card-3d" style="padding: 1.5rem;">
+            <h3 style="font-weight: 700; margin-bottom: 0.75rem;"><i class="fas fa-circle-info" style="color: var(--accent-primary); margin-right: 0.5rem;"></i>How to use this dashboard</h3>
+            <ol style="margin: 0; padding-left: 1.3rem; color: var(--text-secondary); font-size: 0.88rem; line-height: 1.8;">
+                <li>Pick a model tab and enter input (city, or a satellite photo for the wildfire CNN).</li>
+                <li>Press <strong>Send request</strong> - the real API on this server is called, nothing is faked.</li>
+                <li>Check the green status chip and the JSON response to confirm the model answered correctly.</li>
+                <li>Advanced sections let you POST a raw sequence or a custom earthquake event.</li>
+            </ol>
+        </div>
+    </main>
+
+    <!-- User Dropdown -->
+    <div id="userDropdown" class="dropdown-menu" style="right: 2rem;">
+        <div class="dropdown-header">
+            <p id="dropdownName">John Doe</p>
+            <p id="dropdownEmail">john.doe@email.com</p>
+        </div>
+        <ul class="dropdown-list">
+            <li><a href="settings.html" class="dropdown-item"><i class="fas fa-cog"></i> Settings</a></li>
+            <li><a href="profile.html" class="dropdown-item"><i class="fas fa-user"></i> Profile</a></li>
+            <li class="dropdown-divider"></li>
+            <li><a href="#" onclick="logout()" class="dropdown-item logout"><i class="fas fa-sign-out-alt"></i> Logout</a></li>
+        </ul>
+    </div>
+
+    <script src="../js/main.js"></script>
+    <script>
+        // Check authentication first
+        document.addEventListener('DOMContentLoaded', () => {
+            if (!AuthManager.requireAuth()) {
+                return;
+            }
+        });
+        AuthManager.loadUserName();
+
+        // ===== API dashboard state =====
+        let apiRequestCount = 0;
+        let apiLastStatus = null;
+        let apiLastMs = null;
+        let floodCities = [];
+        let quakeCities = [];
+        let apiWildfireInput = null; // { blob, filename, context }
+
+        function apiSetText(id, text) {
+            const el = document.getElementById(id);
+            if (el) el.textContent = text;
+        }
+
+        function apiSetStatus(text, color) {
+            const el = document.getElementById('liveStatus');
+            if (!el) return;
+            el.textContent = text;
+            el.style.color = color || 'var(--text-secondary)';
+        }
+
+        function apiSetUpdated() {
+            const el = document.getElementById('lastUpdated');
+            if (el) el.textContent = 'Updated ' + new Date().toLocaleTimeString();
+        }
+
+        function apiMetaHtml(ok, status, ms) {
+            const cls = ok ? 'active' : 'critical';
+            const label = status ? `${status} ${ok ? 'OK' : 'ERROR'}` : 'NETWORK ERROR';
+            return `<span class="status-badge ${cls}">${label}</span>` +
+                `<span style="color: var(--text-muted); font-size: 0.8rem; margin-left: 0.6rem;">${ms} ms</span>`;
+        }
+
+        function apiUpdateStats() {
+            apiSetText('statRequests', String(apiRequestCount));
+            apiSetText(
+                'statLastStatus',
+                apiLastStatus == null ? '--' : (apiLastStatus >= 200 && apiLastStatus < 300 ? apiLastStatus + ' OK' : (apiLastStatus || 'ERROR'))
+            );
+            apiSetText('statLastLatency', apiLastMs == null ? 'No request yet' : apiLastMs + ' ms round trip');
+        }
+
+        async function apiRun(options) {
+            const method = options.method || 'GET';
+            const preview = document.getElementById(options.previewId);
+            if (preview) {
+                let text = method + ' ' + options.url;
+                if (options.body !== undefined) text += '\n\n' + JSON.stringify(options.body, null, 2);
+                if (options.formData) text += '\n\n(multipart/form-data: image + location fields)';
+                preview.textContent = text;
+            }
+            const meta = document.getElementById(options.metaId);
+            const jsonEl = document.getElementById(options.jsonId);
+            if (meta) meta.innerHTML = '<span style="color: var(--text-muted); font-size: 0.8rem;">Sending request…</span>';
+            if (jsonEl) jsonEl.textContent = '';
+
+            const started = performance.now();
+            let status = 0;
+            let ok = false;
+            let data = null;
+            try {
+                const init = { method: method };
+                if (options.formData) {
+                    init.body = options.formData;
+                } else if (options.body !== undefined) {
+                    init.headers = { 'Content-Type': 'application/json' };
+                    init.body = JSON.stringify(options.body);
+                }
+                const res = await fetch(options.url, init);
+                status = res.status;
+                ok = res.ok;
+                const text = await res.text();
+                try {
+                    data = text ? JSON.parse(text) : {};
+                } catch (e) {
+                    data = { raw: text };
+                }
+            } catch (err) {
+                data = { error: 'Request failed', detail: String(err) };
+            }
+            const ms = Math.round(performance.now() - started);
+            apiRequestCount += 1;
+            apiLastStatus = status;
+            apiLastMs = ms;
+            if (meta) meta.innerHTML = apiMetaHtml(ok, status, ms);
+            if (jsonEl) jsonEl.textContent = JSON.stringify(data, null, 2);
+            apiUpdateStats();
+            apiSetStatus(ok ? 'API connected · last request OK' : 'API error · check the response', ok ? '#72B995' : '#D98282');
+            apiSetUpdated();
+            return { ok, status, ms, data };
+        }
+
+        function showApiTab(name) {
+            document.querySelectorAll('[data-api-tab]').forEach(btn => {
+                btn.classList.toggle('active', btn.getAttribute('data-api-tab') === name);
+            });
+            document.querySelectorAll('.api-panel').forEach(panel => {
+                panel.classList.toggle('active', panel.id === 'api-panel-' + name);
+            });
+        }
+
+        // ===== Load model info + city lists =====
+        async function refreshModelInfo() {
+            const icon = document.getElementById('refreshIcon');
+            if (icon) icon.classList.add('fa-spin');
+            let online = 0;
+
+            try {
+                const flood = await (await fetch('/api/flood-lstm/model-info')).json();
+                if (flood && flood.model) {
+                    online += 1;
+                    const m = flood.model;
+                    const metrics = flood.metrics || {};
+                    apiSetText('floodInfoLine',
+                        `${m.name} v${m.version} · ${m.type} · lookback ${m.lookback} · ${m.feature_count} features · ROC-AUC ${Number(metrics.roc_auc || 0).toFixed(3)} · F1 ${Number(metrics.f1 || 0).toFixed(3)}`);
+                }
+            } catch (e) {
+                apiSetText('floodInfoLine', 'Model info unavailable.');
+            }
+
+            try {
+                const quake = await (await fetch('/api/earthquake/model-info')).json();
+                if (quake && quake.model) {
+                    online += 1;
+                    const m = quake.model;
+                    apiSetText('quakeInfoLine',
+                        `${m.algorithm || m.name} v${m.version} · threshold ${Number(m.threshold || 0.5).toFixed(2)} · features: ${m.feature_set || 'context'}`);
+                }
+            } catch (e) {
+                apiSetText('quakeInfoLine', 'Model info unavailable.');
+            }
+
+            try {
+                const wildfire = await (await fetch('/api/wildfire/model-info')).json();
+                if (wildfire && wildfire.model) {
+                    online += 1;
+                    const m = wildfire.model;
+                    const metrics = wildfire.metrics || {};
+                    const shape = (m.input && m.input.shape) || [];
+                    apiSetText('wildfireInfoLine',
+                        `${m.name} v${m.version} · ${shape[0] || '?'}×${shape[1] || '?'} RGB · threshold ${m.threshold} · ROC-AUC ${Number(metrics.roc_auc || 0).toFixed(3)} · Accuracy ${(Number(metrics.accuracy || 0) * 100).toFixed(2)}%`);
+                }
+            } catch (e) {
+                apiSetText('wildfireInfoLine', 'Model info unavailable.');
+            }
+
+            apiSetText('statModels', `${online} / 3`);
+            apiSetStatus(online === 3 ? 'All 3 models online' : 'Some models offline', online === 3 ? '#72B995' : '#D98282');
+            apiSetUpdated();
+            if (icon) icon.classList.remove('fa-spin');
+        }
+
+        async function loadFloodCities() {
+            const select = document.getElementById('floodCity');
+            if (!select) return;
+            try {
+                const data = await (await fetch('/api/flood-lstm/cities')).json();
+                floodCities = data.cities || [];
+                select.innerHTML = floodCities.map(c =>
+                    `<option value="${c.city}"${c.city === 'Karachi' ? ' selected' : ''}>${c.city}${c.history_available ? '' : ' (short history)'}</option>`
+                ).join('');
+            } catch (e) {
+                select.innerHTML = '<option value="">Cities unavailable</option>';
+            }
+        }
+
+        async function loadQuakeCities() {
+            const select = document.getElementById('quakeCity');
+            if (!select) return;
+            try {
+                const data = await (await fetch('/api/earthquake/cities')).json();
+                quakeCities = data.cities || [];
+                select.innerHTML = quakeCities.map(c =>
+                    `<option value="${c.city}"${c.city === 'Islamabad' ? ' selected' : ''}>${c.city}${c.province ? ' (' + c.province + ')' : ''}</option>`
+                ).join('');
+                quakePrefillFromCity();
+            } catch (e) {
+                select.innerHTML = '<option value="">Cities unavailable</option>';
+            }
+        }
+
+        function quakePrefillFromCity() {
+            const city = document.getElementById('quakeCity')?.value;
+            const hit = quakeCities.find(c => c.city === city);
+            if (!hit) return;
+            apiSetField('quakeLat', Number(hit.latitude).toFixed(4));
+            apiSetField('quakeLon', Number(hit.longitude).toFixed(4));
+            apiSetField('quakeProvince', hit.province || 'Unknown');
+            apiSetField('quakeCityName', hit.city);
+        }
+
+        function apiSetField(id, value) {
+            const el = document.getElementById(id);
+            if (el) el.value = value;
+        }
+
+        // ===== Flood =====
+        function sendFloodRequest() {
+            const city = document.getElementById('floodCity')?.value;
+            const live = document.getElementById('floodLive')?.checked ? 'true' : 'false';
+            if (!city) return;
+            apiRun({
+                method: 'GET',
+                url: `/api/flood-lstm/predict-by-city?city=${encodeURIComponent(city)}&live=${live}`,
+                previewId: 'floodRequestPreview',
+                metaId: 'floodResponseMeta',
+                jsonId: 'floodResponseJson'
+            });
+        }
+
+        async function floodFillSequence() {
+            const city = document.getElementById('floodCity')?.value;
+            const area = document.getElementById('floodSequence');
+            if (!city || !area) return;
+            try {
+                const data = await (await fetch(`/api/flood-lstm/history?city=${encodeURIComponent(city)}&limit=14`)).json();
+                const records = (data.records || []).slice().reverse();
+                if (records.length < 14) {
+                    area.value = `Not enough history for ${city} (${records.length}/14 records). Pick a city without "(short history)".`;
+                    return;
+                }
+                let previous = null;
+                const sequence = records.map(r => {
+                    const d = new Date(r.date);
+                    const gap = previous ? Math.round((d - previous) / 86400000) : 0;
+                    previous = d;
+                    const month = d.getMonth() + 1;
+                    return [
+                        Number(r.rainfall_mm) || 0,
+                        Number(r.river_level_m) || 0,
+                        Number(r.latitude) || 0,
+                        Number(r.longitude) || 0,
+                        gap,
+                        Math.round(Math.sin(2 * Math.PI * month / 12) * 10000) / 10000,
+                        Math.round(Math.cos(2 * Math.PI * month / 12) * 10000) / 10000
+                    ];
+                });
+                area.value = JSON.stringify(sequence, null, 2);
+            } catch (e) {
+                area.value = 'Could not load city history.';
+            }
+        }
+
+        function sendFloodSequence() {
+            const area = document.getElementById('floodSequence');
+            let sequence;
+            try {
+                sequence = JSON.parse(area.value);
+            } catch (e) {
+                area.value = 'Invalid JSON: ' + e.message + '\n\n' + area.value;
+                return;
+            }
+            apiRun({
+                method: 'POST',
+                url: '/api/flood-lstm/predict',
+                body: { sequence: sequence },
+                previewId: 'floodRequestPreview',
+                metaId: 'floodResponseMeta',
+                jsonId: 'floodResponseJson'
+            });
+        }
+
+        // ===== Earthquake =====
+        function sendQuakeRequest() {
+            const city = document.getElementById('quakeCity')?.value;
+            const live = document.getElementById('quakeLive')?.checked ? 'true' : 'false';
+            if (!city) return;
+            apiRun({
+                method: 'GET',
+                url: `/api/earthquake/risk-by-city?city=${encodeURIComponent(city)}&live=${live}`,
+                previewId: 'quakeRequestPreview',
+                metaId: 'quakeResponseMeta',
+                jsonId: 'quakeResponseJson'
+            });
+        }
+
+        function sendQuakePredict() {
+            const body = {
+                magnitude: Number(document.getElementById('quakeMag')?.value),
+                depth_km: Number(document.getElementById('quakeDepth')?.value),
+                latitude: Number(document.getElementById('quakeLat')?.value),
+                longitude: Number(document.getElementById('quakeLon')?.value),
+                province: document.getElementById('quakeProvince')?.value || 'Unknown',
+                city: document.getElementById('quakeCityName')?.value || 'Unknown'
+            };
+            const date = document.getElementById('quakeDate')?.value;
+            if (date) body.date = date;
+            apiRun({
+                method: 'POST',
+                url: '/api/earthquake/predict',
+                body: body,
+                previewId: 'quakeRequestPreview',
+                metaId: 'quakeResponseMeta',
+                jsonId: 'quakeResponseJson'
+            });
+        }
+
+        // ===== Wildfire =====
+        function apiShowWildfireImage(src, metaText) {
+            const wrap = document.getElementById('apiWildfireImageWrap');
+            const img = document.getElementById('apiWildfireImage');
+            if (wrap) wrap.style.display = 'block';
+            if (img) img.src = src;
+            apiSetText('apiWildfireImageMeta', metaText || '');
+            const btn = document.getElementById('apiWildfirePredictBtn');
+            if (btn) btn.disabled = !apiWildfireInput;
+        }
+
+        async function apiLoadWildfireSatellite() {
+            const city = document.getElementById('apiWildfireCity')?.value.trim();
+            if (!city) return;
+            const preview = document.getElementById('wildfireRequestPreview');
+            if (preview) preview.textContent = `GET /api/wildfire/geocode?q=${city}\nGET /api/wildfire/satellite?lat=...&lon=...&patch_km=2.5`;
+            const meta = document.getElementById('wildfireResponseMeta');
+            const jsonEl = document.getElementById('wildfireResponseJson');
+            if (meta) meta.innerHTML = '<span style="color: var(--text-muted); font-size: 0.8rem;">Loading satellite photo…</span>';
+            if (jsonEl) jsonEl.textContent = '';
+            const started = performance.now();
+            try {
+                const geoRes = await fetch('/api/wildfire/geocode?q=' + encodeURIComponent(city));
+                const geo = await geoRes.json();
+                const hit = (geo.results || [])[0];
+                if (!geoRes.ok || !hit) {
+                    throw new Error(typeof geo.detail === 'string' ? geo.detail : `No place found in Pakistan for "${city}".`);
+                }
+                const satRes = await fetch(`/api/wildfire/satellite?lat=${hit.latitude}&lon=${hit.longitude}&patch_km=2.5`);
+                const sat = await satRes.json();
+                if (!satRes.ok) {
+                    throw new Error(typeof sat.detail === 'string' ? sat.detail : `Satellite fetch failed (HTTP ${satRes.status}).`);
+                }
+                const blob = await (await fetch(sat.image.data_url)).blob();
+                apiWildfireInput = {
+                    blob: blob,
+                    filename: sat.image.filename || 'satellite_patch.png',
+                    context: {
+                        latitude: hit.latitude,
+                        longitude: hit.longitude,
+                        patch_km: sat.location.patch_km,
+                        source: sat.imagery.source,
+                        source_label: sat.imagery.source_label,
+                        attribution: sat.imagery.attribution
+                    }
+                };
+                apiShowWildfireImage(sat.image.data_url, `${hit.short_name || city} · ${sat.location.patch_km} km area · ${sat.image.width}×${sat.image.height}`);
+                const ms = Math.round(performance.now() - started);
+                if (meta) meta.innerHTML = apiMetaHtml(true, satRes.status, ms);
+                if (jsonEl) jsonEl.textContent = JSON.stringify({ geocode: hit, satellite: { location: sat.location, imagery: sat.imagery, image: { width: sat.image.width, height: sat.image.height, bytes: sat.image.bytes } } }, null, 2);
+            } catch (err) {
+                const ms = Math.round(performance.now() - started);
+                apiWildfireInput = null;
+                const btn = document.getElementById('apiWildfirePredictBtn');
+                if (btn) btn.disabled = true;
+                if (meta) meta.innerHTML = apiMetaHtml(false, 0, ms);
+                if (jsonEl) jsonEl.textContent = JSON.stringify({ error: 'Satellite photo could not load', detail: String(err.message || err) }, null, 2);
+            }
+        }
+
+        document.getElementById('apiWildfireFile').addEventListener('change', (event) => {
+            const file = event.target.files && event.target.files[0];
+            if (!file) return;
+            apiWildfireInput = { blob: file, filename: file.name, context: null };
+            const url = URL.createObjectURL(file);
+            apiShowWildfireImage(url, `Uploaded photo: ${file.name}`);
+            const preview = document.getElementById('wildfireRequestPreview');
+            if (preview) preview.textContent = 'POST /api/wildfire/predict (multipart uploaded image)';
+        });
+
+        async function apiSendWildfire() {
+            if (!apiWildfireInput) return;
+            const formData = new FormData();
+            formData.append('file', apiWildfireInput.blob, apiWildfireInput.filename || 'satellite_patch.png');
+            const ctx = apiWildfireInput.context;
+            if (ctx) {
+                ['latitude', 'longitude', 'patch_km', 'source', 'source_label', 'attribution'].forEach(key => {
+                    if (ctx[key] !== undefined && ctx[key] !== null && ctx[key] !== '') {
+                        formData.append(key, String(ctx[key]));
+                    }
+                });
+            }
+            await apiRun({
+                method: 'POST',
+                url: '/api/wildfire/predict',
+                formData: formData,
+                previewId: 'wildfireRequestPreview',
+                metaId: 'wildfireResponseMeta',
+                jsonId: 'wildfireResponseJson'
+            });
+        }
+
+        // ===== Wire up =====
+        document.getElementById('quakeCity').addEventListener('change', quakePrefillFromCity);
+        document.getElementById('floodSequence').value = JSON.stringify(
+            Array.from({ length: 14 }, (_, i) => [0, 0.8, 24.8607, 67.0011, i === 0 ? 0 : 30, 0.5, 0.866]),
+            null,
+            2
+        );
+
+        document.addEventListener('DOMContentLoaded', () => {
+            apiSetText('statApiBase', window.location.origin);
+            apiUpdateStats();
+            refreshModelInfo();
+            loadFloodCities();
+            loadQuakeCities();
+            quakePrefillFromCity();
+            const dateInput = document.getElementById('quakeDate');
+            if (dateInput) dateInput.value = new Date().toISOString().slice(0, 10);
+        });
+
+        function toggleUserMenu() {
+            const dropdown = document.getElementById('userDropdown');
+            if (dropdown) dropdown.style.display = dropdown.style.display === 'none' ? 'block' : 'none';
+        }
+
+        document.addEventListener('click', (e) => {
+            if (!e.target.closest('.navbar') && !e.target.closest('#userDropdown')) {
+                const dropdown = document.getElementById('userDropdown');
+                if (dropdown) dropdown.style.display = 'none';
+            }
+        });
+
+        function logout() {
+            if (confirm('Are you sure you want to logout?')) {
+                localStorage.clear();
+                window.location.href = '../login.html';
+            }
+        }
+    </script>
+    <script src="../js/mobile-nav.js"></script>
+    <script src="../js/pwa.js"></script>
+    <script src="../js/ui.js"></script>
+</body>
+
+</html>
