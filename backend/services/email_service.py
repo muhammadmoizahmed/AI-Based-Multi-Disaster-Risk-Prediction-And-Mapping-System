@@ -9,10 +9,11 @@ from dotenv import load_dotenv
 
 load_dotenv(os.path.join(os.path.dirname(__file__), '..', '..', '.env'))
 
-SMTP_EMAIL = os.getenv('SMTP_EMAIL', '')
-SMTP_PASSWORD = os.getenv('SMTP_PASSWORD', '')
-SMTP_HOST = os.getenv('SMTP_HOST', 'smtp.gmail.com')
-SMTP_PORT = int(os.getenv('SMTP_PORT', '587'))
+# Support both documented uppercase keys and the lowercase keys used in .env.
+SMTP_EMAIL = os.getenv('SMTP_EMAIL') or os.getenv('smtp_email', '')
+SMTP_PASSWORD = os.getenv('SMTP_PASSWORD') or os.getenv('smtp_password', '')
+SMTP_HOST = os.getenv('SMTP_HOST') or os.getenv('smtp_host') or 'smtp.gmail.com'
+SMTP_PORT = int(os.getenv('SMTP_PORT') or os.getenv('smtp_port') or '587')
 
 
 def send_email(to_email: str, subject: str, body: str, reply_to: str = "") -> bool:
@@ -30,8 +31,12 @@ def send_email(to_email: str, subject: str, body: str, reply_to: str = "") -> bo
             msg['Reply-To'] = reply_to
         msg.attach(MIMEText(body, 'html'))
         
-        server = smtplib.SMTP(SMTP_HOST, SMTP_PORT)
-        server.starttls()
+        # local_hostname avoids a ~5s reverse-DNS lookup in socket.getfqdn() on macOS.
+        server = smtplib.SMTP(SMTP_HOST, SMTP_PORT, timeout=20, local_hostname='localhost')
+        server.ehlo()
+        if server.has_extn('starttls'):
+            server.starttls()
+            server.ehlo()
         server.login(SMTP_EMAIL, SMTP_PASSWORD)
         server.sendmail(SMTP_EMAIL, to_email, msg.as_string())
         server.quit()
