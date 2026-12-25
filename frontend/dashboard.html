@@ -210,19 +210,19 @@
                 </div>
             </div>
 
-            <!-- Wildfire Risk (module not connected to backend yet) -->
+            <!-- Wildfire Risk (live NASA FIRMS hotspots) -->
             <div class="card-3d risk-card" style="border-left: 4px solid var(--accent-tertiary);">
                 <div class="risk-header">
                     <span class="risk-title"><i class="fas fa-fire"
                             style="margin-right: 0.5rem; color: var(--accent-tertiary);"></i>Wildfire Risk</span>
-                    <span id="fireBadge" class="risk-badge">N/A</span>
+                    <span id="fireBadge" class="risk-badge">--</span>
                 </div>
                 <div id="fireScore" class="risk-score" style="color: var(--accent-tertiary);">--</div>
                 <div class="risk-bar">
                     <div id="fireBar" class="risk-bar-fill" style="width: 0%;"></div>
                 </div>
                 <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 1rem;">
-                    <small style="color: var(--text-secondary);">Wildfire monitoring unavailable</small>
+                    <small id="fireRegion" style="color: var(--text-secondary);">Loading live hotspots...</small>
                     <a href="pages/wildfire.html"
                         style="color: var(--accent-tertiary); font-size: 0.85rem; text-decoration: none;">View Details
                         →</a>
@@ -434,6 +434,7 @@
             startLiveUpdates();
             loadDashboardEarthquakeRisk();
             loadFloodDashboardRisk();
+            loadDashboardWildfireRisk();
             loadRecentActivity();
             loadDashboardAlerts();
             loadDashboardStats();
@@ -445,6 +446,7 @@
         let dashboardMap = null;
         let dashboardLocationMarker = null;
         let dashboardRiskMarkers = [];
+        let dashboardFireMarkers = [];
 
         function initMiniMap() {
             dashboardMap = L.map('miniMap', {
@@ -495,6 +497,29 @@
             } catch (e) {
                 console.warn('Dashboard map markers unavailable', e);
             }
+        }
+
+        function loadDashboardFireMarkers(events) {
+            if (!dashboardMap) return;
+            dashboardFireMarkers.forEach(m => dashboardMap.removeLayer(m));
+            dashboardFireMarkers = [];
+            (events || []).forEach(event => {
+                const lat = Number(event.latitude);
+                const lon = Number(event.longitude);
+                if (!Number.isFinite(lat) || !Number.isFinite(lon)) return;
+                const title = String(event.title || 'Active fire hotspot');
+                const marker = L.circleMarker([lat, lon], {
+                    radius: 7,
+                    fillColor: '#E05A3A',
+                    color: '#ffffff',
+                    weight: 2,
+                    opacity: 1,
+                    fillOpacity: 0.95
+                }).addTo(dashboardMap).bindPopup(
+                    `<b>${title.replace(/</g, '&lt;')}</b><br>${DGData.escapeHtml(event.acq_date || event.date || '')}<br>FIRMS hotspot`
+                );
+                dashboardFireMarkers.push(marker);
+            });
         }
 
         async function updateDashboardMap() {
@@ -588,11 +613,89 @@
             }
         }
 
+        async function loadDashboardWildfireRisk() {
+            const scoreEl = document.getElementById('fireScore');
+            const badgeEl = document.getElementById('fireBadge');
+            const barEl = document.getElementById('fireBar');
+            const regionEl = document.getElementById('fireRegion');
+            try {
+                const location = await DisasterLocation.detect();
+                const response = await fetch(`/api/wildfire/events?limit=50&days=5&_ts=${Date.now()}`);
+                if (!response.ok) throw new Error('Wildfire API returned ' + response.status);
+                const data = await response.json();
+                const events = data.events || [];
+                loadDashboardFireMarkers(events);
+
+                let nearest = null;
+                let nearestKm = Infinity;
+                events.forEach(event => {
+                    const lat = Number(event.latitude);
+                    const lon = Number(event.longitude);
+                    if (!Number.isFinite(lat) || !Number.isFinite(lon)) return;
+                    const km = distanceKm(location.latitude, location.longitude, lat, lon);
+                    if (km < nearestKm) {
+                        nearestKm = km;
+                        nearest = event;
+                    }
+                });
+
+                const colorMap = { low: '#72B995', moderate: '#E9BD69', high: '#E69A70', extreme: '#D98282' };
+                let level = 'low';
+                let percent = 0;
+                if (nearest) {
+                    if (nearestKm <= 50) {
+                        level = 'extreme';
+                        percent = Math.round(Math.max(85, 100 - nearestKm / 5));
+                    } else if (nearestKm <= 150) {
+                        level = 'high';
+                        percent = Math.round(85 - (nearestKm - 50) * 0.35);
+                    } else if (nearestKm <= 300) {
+                        level = 'moderate';
+                        percent = Math.round(50 - (nearestKm - 150) * 0.25);
+                    } else {
+                        level = 'low';
+                        percent = Math.round(Math.max(1, 25 - nearestKm / 300));
+                    }
+                }
+                const color = colorMap[level];
+                if (scoreEl) {
+                    scoreEl.textContent = percent + '%';
+                    scoreEl.style.color = color;
+                }
+                if (badgeEl) {
+                    badgeEl.textContent = level.charAt(0).toUpperCase() + level.slice(1);
+                    badgeEl.className = 'risk-badge ' + (level === 'extreme' ? 'critical' : level);
+                    badgeEl.style.color = color;
+                }
+                if (barEl) {
+                    barEl.style.width = percent + '%';
+                    barEl.className = 'risk-bar-fill ' + (level === 'extreme' ? 'critical' : level);
+                }
+                if (regionEl) {
+                    const source = data.live ? 'NASA FIRMS live' : 'NASA EONET (fallback)';
+                    const countText = `${events.length} hotspot${events.length === 1 ? '' : 's'}`;
+                    regionEl.textContent = nearest
+                        ? `${location.city} · ${countText}, nearest ${Math.round(nearestKm)} km · ${source}`
+                        : `${location.city} · no active fires (${source}, ${data.days || 5}d)`;
+                    regionEl.title = nearest
+                        ? `Nearest: ${nearest.title || 'hotspot'} (${nearest.acq_date || nearest.date || ''})`
+                        : 'Live NASA FIRMS active fire detections for Pakistan';
+                }
+            } catch (e) {
+                console.warn('Dashboard wildfire risk unavailable:', e);
+                if (scoreEl) scoreEl.textContent = '--';
+                if (badgeEl) badgeEl.textContent = '--';
+                if (barEl) barEl.style.width = '0%';
+                if (regionEl) regionEl.textContent = 'Live wildfire data unavailable';
+            }
+        }
+
         // Periodic live refresh of real risk data (no simulated values)
         function startLiveUpdates() {
             setInterval(() => {
                 loadFloodDashboardRisk();
                 loadDashboardEarthquakeRisk();
+                loadDashboardWildfireRisk();
                 loadRecentActivity();
                 loadDashboardAlerts();
                 loadDashboardStats();
@@ -630,6 +733,7 @@
             Promise.allSettled([
                 loadDashboardEarthquakeRisk(),
                 loadFloodDashboardRisk(),
+                loadDashboardWildfireRisk(),
                 loadRecentActivity(),
                 loadDashboardAlerts(),
                 loadDashboardStats(),
@@ -648,6 +752,7 @@
             await Promise.allSettled([
                 loadDashboardEarthquakeRisk(),
                 loadFloodDashboardRisk(),
+                loadDashboardWildfireRisk(),
                 loadRecentActivity(),
                 loadDashboardAlerts(),
                 loadDashboardStats(),
@@ -1008,8 +1113,8 @@
                     } else {
                         feed.innerHTML = alerts.slice(0, 6).map(alert => {
                             const type = String(alert.type || '').toLowerCase();
-                            const icon = type === 'flood' ? 'fa-water' : (type === 'earthquake' ? 'fa-globe-asia' : 'fa-bell');
-                            const title = type === 'flood' ? 'Flood Risk' : (type === 'earthquake' ? 'Earthquake Alert' : 'Alert');
+                            const icon = type === 'flood' ? 'fa-water' : (type === 'earthquake' ? 'fa-globe-asia' : (type === 'wildfire' ? 'fa-fire' : 'fa-bell'));
+                            const title = type === 'flood' ? 'Flood Risk' : (type === 'earthquake' ? 'Earthquake Alert' : (type === 'wildfire' ? 'Wildfire Alert' : 'Alert'));
                             return `
                             <div class="alert-item ${alertSeverityClass(alert.severity)}" data-id="${alert.id}" data-locations="all"
                                 style="cursor: pointer; ${alert.is_read ? 'opacity: 0.72;' : ''}"

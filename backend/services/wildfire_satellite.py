@@ -535,7 +535,8 @@ def _fetch_firms_events(limit: int = 20, days: int = 2, timeout: float = 15.0) -
         return None
 
     area = _firms_area()
-    day_range = max(1, min(int(days), 10))
+    # NASA FIRMS area API accepts day_range in [1..5] only.
+    day_range = max(1, min(int(days), 5))
     errors = []
     rows = []
     used_source = FIRMS_SOURCE
@@ -642,7 +643,8 @@ def fetch_active_fire_events(limit: int = 20, days: int = 2, timeout: float = 12
     Fallback: NASA EONET wildfire events (public, lower coverage).
     """
     limit = max(1, min(int(limit), 50))
-    days = max(1, min(int(days), 10))
+    # FIRMS supports up to 5 days; cap before calling so live data never 400s.
+    days = max(1, min(int(days), 5))
     cache_key = f"firms:{limit}|{days}|{FIRMS_SOURCE}"
     now = time.time()
     with _events_cache_lock:
