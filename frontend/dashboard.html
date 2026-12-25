@@ -1111,7 +1111,7 @@
                     if (!alerts.length) {
                         feed.innerHTML = '<p style="color: var(--text-muted); font-size: 0.9rem; padding: 1rem;">No alerts at the moment.</p>';
                     } else {
-                        feed.innerHTML = alerts.slice(0, 6).map(alert => {
+                        feed.innerHTML = alerts.slice(0, 3).map(alert => {
                             const type = String(alert.type || '').toLowerCase();
                             const icon = type === 'flood' ? 'fa-water' : (type === 'earthquake' ? 'fa-globe-asia' : (type === 'wildfire' ? 'fa-fire' : 'fa-bell'));
                             const title = type === 'flood' ? 'Flood Risk' : (type === 'earthquake' ? 'Earthquake Alert' : (type === 'wildfire' ? 'Wildfire Alert' : 'Alert'));
@@ -1135,7 +1135,7 @@
                     if (!alerts.length) {
                         list.innerHTML = '<p style="color: var(--text-muted); font-size: 0.85rem; padding: 0.5rem;">No notifications yet.</p>';
                     } else {
-                        list.innerHTML = alerts.slice(0, 10).map(alert => `
+                        list.innerHTML = alerts.slice(0, 3).map(alert => `
                             <div class="dropdown-item" data-id="${alert.id}" onclick="markDashboardAlertRead(${Number(alert.id)})"
                                 style="display: flex; gap: 0.65rem; align-items: flex-start; cursor: pointer; ${alert.is_read ? 'opacity: 0.7;' : ''}">
                                 <i class="fas ${alert.is_read ? 'fa-envelope-open' : 'fa-circle'}"
