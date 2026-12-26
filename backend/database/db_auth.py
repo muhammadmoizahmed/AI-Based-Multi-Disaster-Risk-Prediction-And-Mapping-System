@@ -78,7 +78,7 @@ def _issue(email: str, purpose: str, token: str, ttl_minutes: int) -> str:
     return token
 
 
-def issue_verification_pin(email: str, ttl_minutes: int = 24 * 60) -> str:
+def issue_verification_pin(email: str, ttl_minutes: int = 10) -> str:
     """Create and return a 6-digit email verification PIN."""
     pin = generate_numeric_pin()
     # Prefix + email keeps the unique token safe from collisions between users.

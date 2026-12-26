@@ -1,6 +1,7 @@
 """
 Email service for sending verification and password reset emails
 """
+import html
 import os
 import smtplib
 from email.mime.text import MIMEText
@@ -46,18 +47,78 @@ def send_email(to_email: str, subject: str, body: str, reply_to: str = "") -> bo
         return False
 
 
+def _brand_email_html(preheader: str, content_html: str) -> str:
+    """Shared branded HTML shell for account emails."""
+    return f"""\
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DisasterGuard</title>
+</head>
+<body style="margin:0;padding:0;background:#F4F8FD;">
+  <div style="display:none;max-height:0;overflow:hidden;opacity:0;">{preheader}</div>
+  <div style="background:#F4F8FD;padding:28px 12px;font-family:'Segoe UI',Arial,sans-serif;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;margin:0 auto;background:#ffffff;border-radius:14px;overflow:hidden;border:1px solid #E3ECF7;">
+      <tr>
+        <td style="background:#0A4A9C;padding:22px 28px;">
+          <span style="color:#ffffff;font-size:22px;font-weight:800;letter-spacing:0.3px;">Disaster<span style="color:#7ED0A0;">Guard</span></span>
+          <div style="color:#BFD6F2;font-size:12px;margin-top:4px;">AI-Based Multi-Disaster Risk Prediction &amp; Mapping System</div>
+        </td>
+      </tr>
+      <tr>
+        <td style="padding:28px 28px 8px;">
+          {content_html}
+        </td>
+      </tr>
+      <tr>
+        <td style="padding:18px 28px 24px;">
+          <p style="margin:0;color:#7A8CA3;font-size:12px;line-height:1.6;">
+            This is an automated message from DisasterGuard. Please do not reply to this email.
+          </p>
+        </td>
+      </tr>
+      <tr>
+        <td style="padding:16px 28px;background:#F7FAFE;border-top:1px solid #E8EEF7;color:#7A8CA3;font-size:11px;line-height:1.6;">
+          DisasterGuard &middot; AI-based multi-disaster risk prediction and mapping for Pakistan
+        </td>
+      </tr>
+    </table>
+  </div>
+</body>
+</html>"""
+
+
 def send_verification_email(to_email: str, name: str, verification_pin: str) -> bool:
-    """Send email verification pin to new user"""
-    email_body = f"""
-    <h2>Welcome to DisasterGuard!</h2>
-    <p>Hi {name},</p>
-    <p>Thank you for registering. Please verify your email with this PIN:</p>
-    <h1 style="font-size: 36px; color: #00d4ff;">{verification_pin}</h1>
-    <p>This PIN will expire in 24 hours.</p>
-    <p>Best regards,<br>DisasterGuard Team</p>
-    """
-    
-    return send_email(to_email, "Verify your email - DisasterGuard", email_body)
+    """Send a branded email verification PIN to a new user."""
+    safe_name = html.escape(str(name or "there"))
+    safe_pin = html.escape(str(verification_pin))
+    content_html = f"""\
+<p style="margin:0 0 18px;color:#1C2B3A;font-size:15px;">Hi {safe_name},</p>
+<h1 style="margin:0 0 12px;color:#0A4A9C;font-size:22px;font-weight:700;line-height:1.3;">Verify your email address</h1>
+<p style="margin:0;color:#33465F;font-size:14px;line-height:1.65;">
+  Thank you for creating your DisasterGuard account. Enter the verification code below to confirm your email address and activate your account.
+</p>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:24px 0;">
+  <tr>
+    <td align="center" style="background:#F2F7FD;border:1px solid #D6E6F7;border-radius:12px;padding:22px 12px;">
+      <div style="color:#5B7089;font-size:11px;font-weight:700;letter-spacing:1.4px;text-transform:uppercase;margin-bottom:10px;">Your verification code</div>
+      <div style="color:#0A4A9C;font-size:36px;font-weight:800;letter-spacing:10px;padding-left:10px;line-height:1.1;font-family:'Courier New',Courier,monospace;">{safe_pin}</div>
+    </td>
+  </tr>
+</table>
+<p style="margin:0 0 14px;color:#33465F;font-size:14px;line-height:1.65;">
+  This code is valid for <strong style="color:#1C2B3A;">10 minutes</strong>. For your security, never share this code with anyone.
+</p>
+<p style="margin:0;color:#5B7089;font-size:13px;line-height:1.65;">
+  If you did not create a DisasterGuard account, you can safely ignore this email.
+</p>"""
+    email_body = _brand_email_html(
+        "Your DisasterGuard verification code is inside. It expires in 10 minutes.",
+        content_html,
+    )
+    return send_email(to_email, "Your DisasterGuard verification code", email_body)
 
 
 def send_password_reset_email(to_email: str, reset_link: str) -> bool:

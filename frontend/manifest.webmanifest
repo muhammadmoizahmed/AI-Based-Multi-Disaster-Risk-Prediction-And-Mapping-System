@@ -3,7 +3,7 @@
   "name": "DisasterGuard - Pakistan Disaster Prediction",
   "short_name": "DisasterGuard",
   "description": "AI-powered multi-disaster risk prediction, live weather, flood, earthquake, wildfire alerts and mapping for Pakistan.",
-  "start_url": "/dashboard.html",
+  "start_url": "/login.html",
   "scope": "/",
   "display": "standalone",
   "display_override": [
