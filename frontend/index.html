@@ -1386,17 +1386,13 @@
             var intro = document.getElementById('dgIntro');
             if (!intro) return;
             var params = new URLSearchParams(window.location.search);
-            var force = params.has('intro');
             var skip = params.has('skipIntro');
             var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
             var standalone = (window.matchMedia && (window.matchMedia('(display-mode: standalone)').matches || window.matchMedia('(display-mode: minimal-ui)').matches)) || window.navigator.standalone === true;
-            var seen = false;
-            try { seen = window.sessionStorage.getItem('dg_intro_seen') === '1'; } catch (e) {}
-            if (skip || reduced || standalone || (seen && !force)) {
+            if (skip || reduced || standalone) {
                 intro.remove();
                 return;
             }
-            try { window.sessionStorage.setItem('dg_intro_seen', '1'); } catch (e) {}
             document.body.classList.add('dg-intro-lock');
             var finished = false;
             function finish() {
