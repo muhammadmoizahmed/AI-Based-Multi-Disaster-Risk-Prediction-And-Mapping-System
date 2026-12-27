@@ -208,41 +208,34 @@ The threshold is derived from out-of-fold F2 optimization on training data only.
 
 ## 7. Model Evaluation and Results
 
-Holdout results (129 rows, 6 positives):
+Headline results from repeated stratified CV on the training partition (5 folds x 3 repeats):
 
 | Metric | Value |
-| --- | ---: |
-| Accuracy | 1.0000 |
-| Balanced accuracy | 1.0000 |
-| Precision | 1.0000 |
-| Recall | 1.0000 |
-| F1-score | 1.0000 |
-| ROC-AUC | 1.0000 |
-| PR-AUC | 1.0000 |
-| Confusion matrix | TN 123, FP 0, FN 0, TP 6 |
+| --- | --- |
+| PR-AUC | 0.9824 +/- 0.0237 |
+| Precision | 0.9071 |
+| Recall | 0.8767 |
+| F1-score | 0.8756 |
+| Accuracy | 0.9883 |
+| ROC-AUC | 0.9990 |
 
-Repeated CV (training partition):
+Temporal CV (TimeSeriesSplit, 5 folds):
 
-- PR-AUC: 0.9824 ± 0.0237
-- Precision: 0.9071
-- Recall: 0.8767
-- F1: 0.8756
-
-Temporal CV:
-
-- PR-AUC: 0.9394
+- PR-AUC: 0.9394 +/- 0.0782
 - Precision: 0.8667
 - Recall: 0.7833
 - F1: 0.8190
 
+Holdout (129 rows, 6 positives) is tracked as raw counts only:
+- threshold 0.50: TP 4, FP 0, FN 2, TN 123
+- threshold 0.19: TP 6, FP 0, FN 0, TN 123
+The holdout has only six positive events, so its percentage scores are unstable and are not used as headline metrics.
+
 Limitations:
 
 - Only 30 positive cases in the full dataset.
-- Only 6 positive cases in the holdout.
-- Perfect holdout metrics are not sufficient evidence of real-world reliability.
+- Only 6 positive cases in the holdout, so holdout estimates are unstable.
 - The model is a prototype, not a validated early-warning system.
-
----
 
 ## 8. Risk Classification
 
@@ -575,7 +568,7 @@ sequenceDiagram
 
 - Dataset contains only 30 positive cases.
 - Holdout contains only 6 positive cases.
-- Perfect holdout metrics do not prove real-world accuracy.
+- Holdout estimates from only six positives do not prove real-world accuracy.
 - No probability calibration.
 - No spatial cross-validation.
 - No live USGS integration.

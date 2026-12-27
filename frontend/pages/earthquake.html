@@ -688,15 +688,14 @@ var(--risk-moderate); font-weight: 600;">Connecting...</span>
             `).join('') : '<p style="color: var(--text-muted); font-size: 0.85rem;">Feature importance unavailable.</p>';
 
             const metrics = info.metrics_summary || {};
-            const holdout = metrics.holdout || {};
             const cv = metrics.repeated_cv || {};
             const temporal = metrics.temporal_cv || {};
             const cards = [
-                ['Holdout F1', holdout.f1],
-                ['Precision', holdout.precision],
-                ['Recall', holdout.recall],
-                ['PR-AUC', holdout.pr_auc],
-                ['Repeated CV PR-AUC', cv.pr_auc],
+                ['CV PR-AUC', cv.pr_auc],
+                ['CV Precision', cv.precision],
+                ['CV Recall', cv.recall],
+                ['CV F1', cv.f1],
+                ['Temporal CV PR-AUC', temporal.pr_auc],
                 ['Temporal CV F1', temporal.f1],
             ];
             document.getElementById('modelMetrics').innerHTML = cards.map(([label, value]) => `

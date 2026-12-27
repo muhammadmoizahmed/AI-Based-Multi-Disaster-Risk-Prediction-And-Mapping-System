@@ -193,7 +193,7 @@
                             <i class="fas fa-globe-asia" style="font-size: 1.5rem; color: white;"></i>
                         </div>
                         <div>
-                            <h4 style="font-weight: 700;">Quake XGBoost</h4>
+                            <h4 style="font-weight: 700;">Earthquake Risk</h4>
                             <span style="font-size: 0.8rem; color: var(--text-muted);">v1.0.0</span>
                         </div>
                     </div>
@@ -202,22 +202,22 @@
                 <div style="margin-bottom: 1rem;">
                     <div style="display: flex; justify-content: space-between; margin-bottom: 0.5rem;">
                         <span style="font-size: 0.9rem; color: var(--text-muted);">Accuracy</span>
-                        <span style="font-weight: 600;" id="quakeAcc">99.2%</span>
+                        <span style="font-weight: 600;" id="quakeAcc">98.8%</span>
                     </div>
                     <div style="height: 6px; background: rgba(14, 59, 110, 0.10); border-radius: 3px; overflow: hidden;">
                         <div id="quakeAccBar"
-                            style="height: 100%; width: 99.2%; background: var(--accent-secondary); border-radius: 3px; transition: width 0.3s;">
+                            style="height: 100%; width: 98.8%; background: var(--accent-secondary); border-radius: 3px; transition: width 0.3s;">
                         </div>
                     </div>
                 </div>
                 <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; font-size: 0.85rem;">
                     <div style="background: rgba(14, 59, 110, 0.07); padding: 0.5rem; border-radius: var(--radius-sm);">
                         <div style="color: var(--text-muted);">Precision</div>
-                        <div style="font-weight: 600;" id="quakePrec">100.0%</div>
+                        <div style="font-weight: 600;" id="quakePrec">90.7%</div>
                     </div>
                     <div style="background: rgba(14, 59, 110, 0.07); padding: 0.5rem; border-radius: var(--radius-sm);">
                         <div style="color: var(--text-muted);">Recall</div>
-                        <div style="font-weight: 600;" id="quakeRec">83.3%</div>
+                        <div style="font-weight: 600;" id="quakeRec">87.7%</div>
                     </div>
                 </div>
 
@@ -436,8 +436,10 @@
                 const response = await fetch('/api/earthquake/model-info');
                 if (!response.ok) return;
                 const info = await response.json();
-                const metrics = info.metrics?.holdout_deployment_threshold || info.metrics?.holdout_f1_optimal_threshold;
-                if (!metrics) return;
+                const metrics = (info.metrics_summary && info.metrics_summary.repeated_cv && info.metrics_summary.repeated_cv.f1 != null)
+                    ? info.metrics_summary.repeated_cv
+                    : (Array.isArray(info.repeated_cv) ? info.repeated_cv.find(r => r.model === info.model?.name) : null) || {};
+                if (metrics.f1 == null) return;
                 window.quakeMetrics = {
                     accuracy: metrics.accuracy,
                     precision: metrics.precision,

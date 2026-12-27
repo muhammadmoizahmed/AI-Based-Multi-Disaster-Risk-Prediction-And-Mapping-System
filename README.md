@@ -59,8 +59,9 @@ The platform tracks three priority hazards — **earthquakes, floods and wildfir
 - **Dataset:** 643 events (2020–2025), 30 damaging events (4.67% positive rate)
 - **Features:** `context` set — 26 features (location, magnitude, depth, fault distance, temporal, prior-event history)
 - **Deployment threshold:** `0.19` (F2 / safety-optimised); risk boundaries: low < 0.25, moderate < 0.5, high < 0.75
-- **Holdout (final 20 %, untouched):** accuracy **1.000**, precision **1.000**, recall **1.000**, F1 **1.000**, PR-AUC **1.000**
-- **Repeated CV:** PR-AUC **0.984 ± 0.025**, precision **0.892**, recall **0.933**, F1 **0.908**
+- **Repeated stratified CV (5 folds × 3 repeats):** PR-AUC **0.982 ± 0.024**, precision **0.907**, recall **0.877**, F1 **0.876**, accuracy **0.988**
+- **Temporal CV:** PR-AUC **0.939**, precision **0.867**, recall **0.783**, F1 **0.819**
+- **Holdout (final 20 %, 129 events / 6 damaging):** tracked as raw counts only — threshold 0.50: TP 4, FN 2, TN 123; threshold 0.19: TP 6, FN 0, TN 123. With only six positives, holdout percentages are unstable and not used as headline metrics.
 - **Artifacts:** `backend/ml/artifacts/earthquake_model.joblib`, metrics, plots, feature importance
 - **Docs:** [Model](docs/EARTHQUAKE_MODEL_DOCUMENTATION.md) · [Module](docs/EARTHQUAKE_MODULE_DOCUMENTATION.md) · [Deployment Guide](docs/EARTHQUAKE_DEPLOYMENT_GUIDE.md) · [Operations](docs/EARTHQUAKE_OPERATIONS_GUIDE.md)
 

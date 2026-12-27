@@ -24,24 +24,22 @@ historical seismicity. The deployment threshold is **0.19**, derived from out-of
 predictions on the training partition with an F2 score so that recall is favoured over
 precision (missing a damaging event is more costly than a false alarm).
 
-Key results on the chronological holdout (last 20% of events, never used for tuning or
-threshold selection):
+Headline results from repeated stratified cross-validation on the training partition
+(5 folds × 3 repeats = 15 fits, deployment threshold 0.19):
 
 | Metric | Value |
 | --- | ---: |
-| Accuracy | 1.0000 |
-| Balanced accuracy | 1.0000 |
-| Precision | 1.0000 |
-| Recall | 1.0000 |
-| F1-score | 1.0000 |
-| F2-score | 1.0000 |
-| ROC-AUC | 1.0000 |
-| PR-AUC | 1.0000 |
-| Confusion matrix | TN 123, FP 0, FN 0, TP 6 |
+| PR-AUC | 0.9824 ± 0.0237 |
+| Precision | 0.9071 |
+| Recall | 0.8767 |
+| F1-score | 0.8756 |
+| ROC-AUC | 0.9990 |
+| Accuracy | 0.9883 |
 
-Repeated 5-fold × 3 stratified CV on the training partition gives **PR-AUC 0.9824 ±
-0.0237**, **recall 0.8767**, **precision 0.9071** and **F1 0.8756** for RandomForest.
-Temporal `TimeSeriesSplit` validation gives **PR-AUC 0.9394**, **F1 0.8190**.
+Temporal `TimeSeriesSplit` validation gives **PR-AUC 0.9394 ± 0.0782**, **precision
+0.8667**, **recall 0.7833** and **F1 0.8190**. The chronological holdout (last 20%,
+129 events with only 6 damaging events) is reported as raw counts in §8.3 rather than
+headline scores because a handful of positives makes its percentages unstable.
 
 The scores are high because the dataset is small and the labels are close to a rule:
 damaging events are mostly magnitude ≥ 4.7 and relatively shallow. The model is therefore
@@ -347,24 +345,19 @@ deep-learning epochs in this pipeline. Fixed random seeds make the results repro
 
 ### 8.3 Chronological holdout — last 20%
 
-| Evaluation | Threshold | Accuracy | Balanced accuracy | Precision | Recall | F1 | ROC-AUC | PR-AUC | TP | FP | FN | TN |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Default | 0.50 | 0.9845 | 0.8333 | 1.0000 | 0.6667 | 0.8000 | 1.0000 | 1.0000 | 4 | 0 | 2 | 123 |
-| Best F1 | 0.19 | 1.0000 | 1.0000 | 1.0000 | 1.0000 | 1.0000 | 1.0000 | 1.0000 | 6 | 0 | 0 | 123 |
-| **Deployment (F2)** | **0.19** | **1.0000** | **1.0000** | **1.0000** | **1.0000** | **1.0000** | **1.0000** | **1.0000** | **6** | **0** | **0** | **123** |
+The holdout contains 129 events, only 6 of which are damaging. Because every positive
+changes recall by 16.7 percentage points, holdout results are reported as raw counts:
 
-Classification report at the deployment threshold:
+| Evaluation | Threshold | TP | FP | FN | TN |
+| --- | --- | --- | --- | --- | --- |
+| Default | 0.50 | 4 | 0 | 2 | 123 |
+| Best F1 / Deployment (F2) | 0.19 | 6 | 0 | 0 | 123 |
 
-| Class | Precision | Recall | F1 | Support |
-| --- | ---: | ---: | ---: | ---: |
-| No damage | 1.000 | 1.000 | 1.000 | 123 |
-| Damage | 1.000 | 1.000 | 1.000 | 6 |
-| Macro average | 1.000 | 1.000 | 1.000 | 129 |
-| Weighted average | 1.000 | 1.000 | 1.000 | 129 |
-
-The CSV report uses the deployment threshold 0.19; the table above matches that report.
-`earthquake_metrics.json` also stores the default and F1-optimal evaluations for
-comparison.
+At the 0.19 deployment threshold the holdout catches all six damaging events with no
+false positives, but with only six positives this is not a reliable estimate of
+real-world performance. Headline performance is therefore reported from repeated CV
+(Section 8.1) and temporal CV (Section 8.2). `earthquake_metrics.json` and
+`holdout_classification_report.csv` retain the full per-threshold numbers for audit.
 
 ### 8.4 Feature importance
 
@@ -518,7 +511,7 @@ Example response (abridged):
 - moves the Leaflet map markers to the returned events.
 
 `frontend/admin/models.html` calls `/api/earthquake/model-info` and replaces the
-randomised earthquake card values with the real holdout precision, recall and accuracy.
+randomised earthquake card values with the real cross-validation precision, recall and accuracy.
 
 ### 11.3 Model artifacts
 
@@ -661,8 +654,9 @@ python backend/ml/train_earthquake.py
 ```
 
 Result: completed in 114.4s; 221 model fits; selected feature set `context`; deployment
-threshold 0.19; holdout accuracy/precision/recall/F1/ROC-AUC/PR-AUC all 1.0000 (TN 123,
-FP 0, FN 0, TP 6).
+threshold 0.19; holdout counts at 0.19: TN 123, FP 0, FN 0, TP 6 (only six positives;
+headline metrics come from repeated CV: PR-AUC 0.9824, F1 0.8756, precision 0.9071,
+recall 0.8767).
 
 ### Test command
 
