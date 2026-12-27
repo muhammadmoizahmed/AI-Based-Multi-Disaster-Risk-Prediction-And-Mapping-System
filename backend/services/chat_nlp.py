@@ -31,6 +31,8 @@ WEATHER_TERMS = [
     "winds", "rain", "rains", "clouds", "sunny", "rainy", "snow", "storms",
     "thunder", "lightning", "fog", "smog", "heat", "cold", "climate",
     "conditions", "tomorrow", "today", "this week",
+    "wather", "weathr", "wheather", "wether", "whather", "temprature",
+    "tempreature", "forcast", "forecst", "humidty", "humidy",
 ]
 
 FLOOD_TERMS = [

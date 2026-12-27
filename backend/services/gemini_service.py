@@ -248,6 +248,7 @@ def get_ai_response(
     message: str,
     history: Optional[List[Dict]] = None,
     default_city: Optional[str] = None,
+    user_name: Optional[str] = None,
 ) -> Dict:
     """Return a chat response for *message*.
 
@@ -279,12 +280,12 @@ def get_ai_response(
 
     # Fall back to the city selected in the app when neither the message nor
     # its recent history names a city (unless the user asked about all cities).
-    if (
-        not analysis.get("city")
-        and default_city
-        and "all_cities" not in analysis.get("intents", [])
-    ):
-        city_info = find_city(default_city)
+    # A generic weather question with no city uses Islamabad so the answer
+    # always includes live weather data instead of "no real-time data".
+    if not analysis.get("city") and "all_cities" not in analysis.get("intents", []):
+        city_info = find_city(default_city or "")
+        if city_info is None and "weather" in analysis.get("intents", []):
+            city_info = find_city("Islamabad")
         if city_info:
             analysis["city"] = city_info
             if "city" not in analysis["intents"]:
@@ -295,6 +296,8 @@ def get_ai_response(
     history_text = format_history(history or [])
 
     prompt_parts = [SYSTEM_PROMPT]
+    if user_name:
+        prompt_parts.append(f"Signed-in user: {user_name}. Address them by name when natural.")
     context_block = format_context(context)
     if context_block:
         prompt_parts.append(context_block)

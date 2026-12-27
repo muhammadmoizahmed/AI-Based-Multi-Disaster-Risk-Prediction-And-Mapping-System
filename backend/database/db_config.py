@@ -126,6 +126,19 @@ _SCHEMA_SQLITE = [
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
     )
     """,
+    """
+    CREATE TABLE IF NOT EXISTS chat_messages (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        user_id INTEGER,
+        session_id VARCHAR(128),
+        role VARCHAR(16) NOT NULL,
+        content TEXT NOT NULL,
+        city VARCHAR(128),
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    )
+    """,
+    "CREATE INDEX IF NOT EXISTS idx_chat_messages_user_id ON chat_messages (user_id)",
+    "CREATE INDEX IF NOT EXISTS idx_chat_messages_session_id ON chat_messages (session_id)",
 ]
 
 _SCHEMA_POSTGRES = [
@@ -218,6 +231,19 @@ _SCHEMA_POSTGRES = [
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
     )
     """,
+    """
+    CREATE TABLE IF NOT EXISTS chat_messages (
+        id SERIAL PRIMARY KEY,
+        user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+        session_id VARCHAR(128),
+        role VARCHAR(20) NOT NULL,
+        content TEXT NOT NULL,
+        city VARCHAR(128),
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    )
+    """,
+    "CREATE INDEX IF NOT EXISTS idx_chat_messages_user_id ON chat_messages (user_id)",
+    "CREATE INDEX IF NOT EXISTS idx_chat_messages_session_id ON chat_messages (session_id)",
 ]
 
 

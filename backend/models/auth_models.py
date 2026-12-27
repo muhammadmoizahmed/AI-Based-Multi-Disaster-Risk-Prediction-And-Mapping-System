@@ -51,3 +51,4 @@ class ChatRequest(BaseModel):
     message: str
     history: Optional[List[Dict]] = None
     city: Optional[str] = None
+    session_id: Optional[str] = None
