@@ -559,11 +559,6 @@ List of features that are planned or partially implemented:
 | **Earthquake ML Model** | ✅ Implemented | RandomForest pipeline, artifacts, API and frontend integration |
 | **Flood LSTM Model** | ✅ Implemented | Trained Keras LSTM, REST API, persistence and frontend integration |
 | **Other Disaster ML Models** | ⚠️ Partially Implemented | Datasets exist in `datasets/`; wildfire, heatwave, landslide, cyclone and tsunami models are not trained yet |
-| **Redis Caching** | ❌ Not Implemented | In-memory dict cache only; no Redis |
-| **WebSocket Real-Time Updates** | ❌ Not Implemented | No real-time push notifications |
-| **SMS Alerts** | ❌ Not Implemented | No SMS integration (Twilio, etc.) |
-| **NDMA Integration** | ❌ Not Implemented | No official Pakistani disaster management data |
-| **Mobile Application** | ❌ Not Implemented | No React Native/Flutter app |
 | **PostgreSQL Default Setup** | ✅ Ready | PostgreSQL is the default; tables are auto-created on startup and `init_db.py` seeds the admin |
 | **API Monitoring Dashboard** | ⚠️ Static Page | HTML page exists, but no live stats |
 | **Risk Heatmap** | ⚠️ Static Page | HTML page exists, but no interactive Leaflet map |
