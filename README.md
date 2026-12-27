@@ -1,18 +1,18 @@
-<h1 align="center">
-  <img src="frontend/assets/logo.svg" alt="DisasterGuard" width="420">
-</h1>
+<p align="center">
+  <img src="logo.png" alt="DisasterGuard — Predict. Prepare. Protect." width="300">
+</p>
 
 <p align="center">
   <strong>AI-Powered Multi-Disaster Risk Prediction &amp; Mapping System for Pakistan</strong>
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Python-3.8%2B-3776AB?logo=python&logoColor=white" alt="Python 3.8+">
-  <img src="https://img.shields.io/badge/FastAPI-0.109.0-009688?logo=fastapi&logoColor=white" alt="FastAPI 0.109.0">
-  <img src="https://img.shields.io/badge/TensorFlow-2.15.0-FF6F00?logo=tensorflow&logoColor=white" alt="TensorFlow 2.15.0">
-  <img src="https://img.shields.io/badge/scikit--learn-1.4.0-F7931E?logo=scikitlearn&logoColor=white" alt="scikit-learn 1.4.0">
-  <img src="https://img.shields.io/badge/PWA-Installable-5A0FC8?logo=pwa&logoColor=white" alt="PWA Installable">
-  <img src="https://img.shields.io/badge/Status-Final%20Year%20Project-blue" alt="Final Year Project">
+  <img src="assets/badges/python.svg" alt="Python 3.8+">
+  <img src="assets/badges/fastapi.svg" alt="FastAPI 0.109.0">
+  <img src="assets/badges/tensorflow.svg" alt="TensorFlow 2.15.0">
+  <img src="assets/badges/scikit-learn.svg" alt="scikit-learn 1.4.0">
+  <img src="assets/badges/pwa.svg" alt="PWA Installable">
+  <img src="assets/badges/final-year-project.svg" alt="Final Year Project">
 </p>
 
 <p align="center">
@@ -196,6 +196,8 @@ AI-Based-Multi-Disaster-Risk-Prediction-And-Mapping-System/
 │
 ├── datasets/                       # Pakistan hazard datasets 2020–2025 (CSV) + wildfire images
 ├── docs/                           # Module & model documentation
+├── assets/badges/                  # Self-hosted README badges (inline SVG, no external requests)
+├── logo.png                        # DisasterGuard brand logo (README banner)
 ├── api_testing.py                  # External data-source test suite
 ├── test_chatbot.py                 # Chat endpoint test script
 ├── .env.example                    # Environment variable template
