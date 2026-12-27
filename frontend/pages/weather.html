@@ -596,9 +596,52 @@
                 if (weatherData.length > 0) {
                     renderCitiesGrid();
                     renderWeatherTable();
-                    
-                    // Update main card with first city
-                    updateMainCard(weatherData[0]);
+
+                    // Prefer the user's selected/GPS/IP-guessed city for the main card
+                    let mainCity = weatherData[0];
+                    try {
+                        const activeName = window.DisasterLocation && DisasterLocation.resolveCity
+                            ? await DisasterLocation.resolveCity()
+                            : null;
+                        if (activeName) {
+                            const normalized = String(activeName).toLowerCase();
+                            const match = weatherData.find(c =>
+                                c.name.toLowerCase() === normalized || normalized.includes(c.name.toLowerCase())
+                            );
+                            if (match) {
+                                mainCity = match;
+                            } else {
+                                const searchRes = await fetch('/api/weather/search?city=' + encodeURIComponent(activeName));
+                                if (searchRes.ok) {
+                                    const search = await searchRes.json();
+                                    const cur = search.current || {};
+                                    if (cur.main && cur.weather && cur.weather[0]) {
+                                        const weatherInfo = getWeatherInfo(cur.weather[0].id, cur.weather[0].main);
+                                        mainCity = {
+                                            name: (search.city && search.city.name) || activeName,
+                                            province: (search.city && (search.city.province || search.city.province_name)) || 'Pakistan',
+                                            temp: Math.round(cur.main.temp),
+                                            condition: weatherInfo.condition,
+                                            humidity: cur.main.humidity,
+                                            wind: Math.round((cur.wind && cur.wind.speed ? cur.wind.speed : 0) * 3.6),
+                                            visibility: cur.visibility ? Math.round(cur.visibility / 1000) + ' km' : '--',
+                                            pressure: cur.main.pressure ? cur.main.pressure + ' hPa' : '--',
+                                            alert: weatherInfo.alert,
+                                            icon: weatherInfo.icon,
+                                            color: weatherInfo.color
+                                        };
+                                    }
+                                }
+                            }
+                        }
+                    } catch (locationError) {
+                        // Fall back to the first major city.
+                    }
+                    updateMainCard(mainCity);
+                    const searchInput = document.getElementById('citySearch');
+                    if (searchInput && !searchInput.value) {
+                        searchInput.value = mainCity.name;
+                    }
                 }
                 
                 const lastUpdated = document.getElementById('lastUpdated');

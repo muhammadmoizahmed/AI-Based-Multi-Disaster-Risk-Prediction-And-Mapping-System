@@ -581,9 +581,13 @@
             'Bahawalpur', 'Sukkur', 'Larkana', 'Gujranwala', 'Abbottabad'
         ];
         let selectedCity = 'Karachi';
+        let hasRequestedCity = false;
         try {
             const requestedCity = new URLSearchParams(window.location.search).get('city');
-            if (requestedCity && requestedCity.trim()) selectedCity = requestedCity.trim();
+            if (requestedCity && requestedCity.trim()) {
+                selectedCity = requestedCity.trim();
+                hasRequestedCity = true;
+            }
         } catch (e) {}
 
         citySearch.value = selectedCity;
@@ -697,6 +701,23 @@
 
         (async function initFloodPage() {
             await loadSupportedCities();
+            if (!hasRequestedCity) {
+                try {
+                    const activeName = window.DisasterLocation && DisasterLocation.resolveCity
+                        ? await DisasterLocation.resolveCity()
+                        : null;
+                    if (activeName) {
+                        const normalized = String(activeName).toLowerCase();
+                        const match = supportedCities.find(c => c.toLowerCase() === normalized);
+                        if (match) {
+                            selectedCity = match;
+                            citySearch.value = match;
+                        }
+                    }
+                } catch (locationError) {
+                    // Keep the default city.
+                }
+            }
             await loadModelInfo();
             await refreshFloodData();
             loadOverview();

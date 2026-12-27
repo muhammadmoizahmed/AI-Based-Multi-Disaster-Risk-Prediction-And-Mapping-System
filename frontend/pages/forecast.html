@@ -680,8 +680,24 @@
         // Initialize
         setupCitySearch();
 
-        // Load initial forecast
+        // Load initial forecast for the user's selected/GPS/IP-guessed city
         (async () => {
+            try {
+                const activeName = window.DisasterLocation && DisasterLocation.resolveCity
+                    ? await DisasterLocation.resolveCity()
+                    : null;
+                if (activeName) {
+                    const normalized = String(activeName).toLowerCase();
+                    const match = cities.find(c => c.name.toLowerCase() === normalized);
+                    if (match) selectedCity = match;
+                }
+            } catch (locationError) {
+                // Fall back to the default city.
+            }
+            const searchInput = document.getElementById('citySearch');
+            if (searchInput && !searchInput.value) {
+                searchInput.value = selectedCity.name;
+            }
             await loadForecast(selectedCity);
         })();
     </script>
