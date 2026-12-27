@@ -46,7 +46,9 @@ An AI-powered disaster prediction and early warning system specifically designed
 - ❌ **Redis Caching**: In-memory cache only, no Redis integration
 - ❌ **WebSocket Updates**: No real-time WebSocket push notifications
 - ✅ **PostgreSQL by Default**: Production uses PostgreSQL; SQLite is opt-in for local development via `USE_SQLITE=true`
-- ❌ **Mobile App**: No React Native or cross-platform app
+- 🌐 **Cloudflare Pages**: Frontend can be deployed to Cloudflare Pages with CDN
+- 📱 **Progressive Web App**: PWA manifest & service worker registered for install on mobile
+- ❌ **React Native/Flutter Native App**: Not yet built, but web app works on mobile browsers
 - ❌ **SMS Alerts**: No SMS integration for emergency alerts
 - ❌ **NDMA Integration**: No official NDMA data integration
 
@@ -62,6 +64,7 @@ An AI-powered disaster prediction and early warning system specifically designed
 - **Chart.js**: Data visualization (admin panel)
 - **Font Awesome**: Icons
 - **Google Fonts (Inter)**: Typography
+- **PWA Support**: `manifest.webmanifest` & `sw.js` for install on mobile browsers
 
 ### Backend
 - **FastAPI**: Modern, async web framework for APIs
@@ -564,6 +567,25 @@ List of features that are planned or partially implemented:
 | **PostgreSQL Default Setup** | ✅ Ready | PostgreSQL is the default; tables are auto-created on startup and `init_db.py` seeds the admin |
 | **API Monitoring Dashboard** | ⚠️ Static Page | HTML page exists, but no live stats |
 | **Risk Heatmap** | ⚠️ Static Page | HTML page exists, but no interactive Leaflet map |
+
+---
+
+## Cloudflare Deployment
+
+**Yes, you can go live on Cloudflare!** Two options:
+
+### Option 1: Cloudflare Pages (Recommended)
+- Deploy the `frontend/` folder to Cloudflare Pages
+- The frontend gets a `.pages.dev` URL globally via Cloudflare's edge network
+- Keep the Python backend running on Render/Railway/Fly.io, etc.
+- Cloudflare Pages serves HTML/CSS/JS at the edge for fast global access
+
+### Option 2: Cloudflare Workers
+- Limited - Workers use JavaScript (V8 Isolates), not full Python
+- Would need to rewrite backend in JS or use a limited subset
+- Not ideal for this FastAPI app with ML models and database
+
+**Recommended**: Cloudflare Pages for frontend + traditional Python hosting + Cloudflare CDN in front.
 
 ---
 
