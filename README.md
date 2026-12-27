@@ -1,24 +1,33 @@
 # DisasterGuard - Pakistan Disaster Prediction System
 
-![DisasterGuard Logo](frontend/assets/logo2.png)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+[![Python 3.8+](https://img.shields.io/badge/Python-3.8+-blue.svg)](https://www.python.org/download/releases/)
+[![FastAPI](https://img.shields.io/badge/FastAPI-0.104.1-005571.svg)](https://fastapi.tiangolo.com/)
+[![Cloudflare Pages](https://img.shields.io/badge/Deployed%20on-Cloudflare%20Pages-ff69b4.svg)](https://pages.cloudflare.com/)
+[![PWA](https://img.shields.io/badge/PWA-Enabled-brightgreen.svg)](https://web.dev/patterns/progressive-web-apps/)
 
-An AI-powered disaster prediction and early warning system specifically designed for Pakistan. The system monitors floods, earthquakes, and wildfires using real-time data from NASA, USGS, NOAA, and other satellite sources.
+<br>
 
----
+![DisasterGuard Logo](frontend/assets/logo.svg#vitr)
+
+*An AI-powered disaster prediction and early warning system specifically designed for Pakistan. The system monitors floods, earthquakes, and wildfires using real-time data from NASA, USGS, NOAA, and other satellite sources.*
+
+<br>
 
 ## Table of Contents
+
 1. [Project Overview](#project-overview)
 2. [Tech Stack](#tech-stack)
 3. [Project Structure](#project-structure)
 4. [Frontend Pages & Features](#frontend-pages--features)
-5. [Backend API Documentation](#backend-api-detailed-documentation)
+5. [Backend API Documentation](#backend-api-documentation)
 6. [Data Sources & Integrations](#data-sources--integrations)
 7. [Services Layer](#services-layer-documentation)
 8. [Database Layer](#database-layer-documentation)
 9. [Setup & Installation](#setup--installation)
 10. [Running the Application](#running-the-application)
 11. [Earthquake ML Model](#earthquake-ml-model)
-12. [Incomplete Features](#incomplete-features)
+12. [Status](#status)
 13. [Future Enhancements](#future-enhancements)
 14. [Contact](#contact)
 
@@ -28,35 +37,21 @@ An AI-powered disaster prediction and early warning system specifically designed
 
 **DisasterGuard** is a comprehensive disaster prediction and management system for Pakistan. It integrates multiple real-time data sources, AI-powered chat assistance, user authentication, and admin management.
 
-### Completed Features
-- ✅ **Full Stack Architecture**: FastAPI backend with HTML/CSS/JS frontend
-- ✅ **User Authentication System**: Email/password, OAuth2 (Google/GitHub), email verification
-- ✅ **AI Chat Assistant**: Gemini-based chatbot for disaster management queries
-- ✅ **Weather Integration**: OpenWeatherMap integration for real-time weather/forecasts
-- ✅ **Admin Dashboard**: User management, API monitoring
-- ✅ **Static File Serving**: Frontend served directly by FastAPI
-- ✅ **Database Layer**: SQLite/PostgreSQL support for users
-- ✅ **API Testing Scripts**: Comprehensive testing of external data sources
-- ✅ **Email Service**: SMTP integration for verification/reset emails
+### Status Badges
 
-### Planned Enhancements
-- ✅ **Earthquake ML Model**: RandomForest damage-risk classifier trained on `datasets/pakistan_earthquake_2020_2025.csv`, exposed through `/api/earthquake/*`, and documented in `docs/EARTHQUAKE_MODEL_DOCUMENTATION.md`.
-- ✅ **Flood LSTM Model**: Trained Keras LSTM exposed through `/api/flood-lstm/*` and `/api/flood-lstm/predict`.
-- ❌ **Other ML Models**: Wildfire, heatwave, landslide, cyclone and tsunami datasets are prepared; training is planned for the next phase.
-- ❌ **Redis Caching**: In-memory cache only, no Redis integration
-- ❌ **WebSocket Updates**: No real-time WebSocket push notifications
-- ✅ **PostgreSQL by Default**: Production uses PostgreSQL; SQLite is opt-in for local development via `USE_SQLITE=true`
-- 🌐 **Cloudflare Pages**: Frontend can be deployed to Cloudflare Pages with CDN
-- 📱 **Progressive Web App**: PWA manifest & service worker registered for install on mobile
-- ❌ **React Native/Flutter Native App**: Not yet built, but web app works on mobile browsers
-- ❌ **SMS Alerts**: No SMS integration for emergency alerts
-- ❌ **NDMA Integration**: No official NDMA data integration
+| Status | Description |
+|--------|-------------|
+| 🌐 **Live on Cloudflare Pages** | Frontend deployed globally via CDN |
+| 📱 **PWA Ready** | Installable on mobile browsers |
+| 🗄️ **Database** | PostgreSQL default, SQLite for local dev |
+| 🤖 **ML Models** | Earthquake RandomForest + Flood LSTM trained |
 
 ---
 
 ## Tech Stack
 
 ### Frontend
+
 - **HTML5**: Semantic markup
 - **CSS3**: Custom styling with dark theme
 - **JavaScript (ES6+)**: Interactive functionality
@@ -67,6 +62,7 @@ An AI-powered disaster prediction and early warning system specifically designed
 - **PWA Support**: `manifest.webmanifest` & `sw.js` for install on mobile browsers
 
 ### Backend
+
 - **FastAPI**: Modern, async web framework for APIs
 - **Python 3.8+**: Core backend language
 - **Pydantic**: Data validation
@@ -78,6 +74,7 @@ An AI-powered disaster prediction and early warning system specifically designed
 - **psycopg2-binary**: PostgreSQL driver (optional)
 
 ### External APIs
+
 - **OpenWeatherMap**: Weather data & forecasts
 - **NASA EONET**: Natural event monitoring
 - **NASA POWER**: Rainfall & climate data
@@ -187,6 +184,7 @@ fyp-master/
 ## Frontend Pages & Features
 
 ### Public Pages
+
 | Page | Path | Purpose |
 |------|------|---------|
 | Landing | `/index.html` | Hero section, features, stats, call to action |
@@ -199,6 +197,7 @@ fyp-master/
 | Privacy | `/privacy.html` | Privacy policy |
 
 ### User Pages (Auth Required)
+
 | Page | Path | Purpose |
 |------|------|---------|
 | Dashboard | `/dashboard.html` | User dashboard, risk scores, stats |
@@ -215,6 +214,7 @@ fyp-master/
 | Settings | `/pages/settings.html` | User settings |
 
 ### Admin Pages (Admin Role Required)
+
 | Page | Path | Purpose |
 |------|------|---------|
 | Admin Login | `/admin/admin-login.html` | Admin authentication |
@@ -228,9 +228,10 @@ fyp-master/
 
 ---
 
-## Backend API Detailed Documentation
+## Backend API Documentation
 
 ### Base URL
+
 **Local Development**: `http://localhost:5000`
 
 ### Authentication Endpoints (`/api/auth`)
@@ -323,61 +324,59 @@ fyp-master/
 ### API Request Flows
 
 #### 1. User Login Flow
+
 ```
 ┌─────────────┐         ┌─────────────┐         ┌─────────────┐         ┌─────────────┐
 │   Frontend  │────────▶│ /api/auth/  │────────▶│ db_users.py │────────▶│  Database   │
 │  (login.js) │  POST   │   /login    │  Query  │  (verify)   │  Select  │  (users)    │
 └─────────────┘         └─────────────┘         └─────────────┘         └─────────────┘
-       │                       │
-       │◀──────────────────────┘
-       │  { success, token, user }
-       ▼
-  Store token in localStorage
+   │                       │
+   │◀──────────────────────┘
+   │  { success, token, user }
+   ▼
+Store token in localStorage
 ```
 
 #### 2. Weather Data Flow
+
 ```
 ┌─────────────┐         ┌─────────────┐         ┌─────────────┐         ┌─────────────┐
 │   Frontend  │────────▶│ /api/weather│────────▶│   Weather   │────────▶│OpenWeather  │
 │(weather.js) │   GET   │  /current   │  Call   │  Service    │  HTTP    │    API      │
 └─────────────┘         └─────────────┘         └─────────────┘         └─────────────┘
-       │                       │                       │
-       │◀──────────────────────┘◀──────────────────────┘
-       │   { temperature, humidity, ... }
-       ▼
-   Display to user
+   │                       │                       │
+   │◀──────────────────────┘◀──────────────────────┘
+   │   { temperature, humidity, ... }
+   ▼
+Display to user
 ```
 
 #### 3. OAuth (Google) Flow
+
 ```
 ┌─────────────┐         ┌─────────────┐         ┌─────────────┐
 │   Frontend  │────────▶│ /api/auth/  │────────▶│    Google   │
 │  (login.js) │   GET   │   /google   │  Redirect│   OAuth     │
 └─────────────┘         └─────────────┘         └─────────────┘
-       │                                               │
-       │◀──────────────────────────────────────────────┘
-       │          User grants permission
-       ▼
-┌─────────────┐         ┌─────────────┐         ┌─────────────┐
-│  Frontend   │◀────────│Google Callback│◀────────│  Get User   │
-│  (oauth-    │ Redirect│   Route     │  Fetch   │   Info      │
-│ callback)   │         └─────────────┘         └─────────────┘
-       │
-       ▼
-  Store user/token, login
+   │                                               │
+   │◀──────────────────────────────────────────────┘
+   │          User grants permission
+   ▼
+Store user/token, login
 ```
 
 #### 4. AI Chat Flow
+
 ```
 ┌─────────────┐         ┌─────────────┐         ┌─────────────┐
 │   Frontend  │────────▶│ /api/ai/    │────────▶│   Gemini    │
 │(live-chat)  │  POST   │   /chat     │  HTTP    │    API      │
 └─────────────┘         └─────────────┘         └─────────────┘
-       │                       │                       │
-       │◀──────────────────────┘◀──────────────────────┘
-       │      { response: "AI message..." }
-       ▼
-  Display chat message
+   │                       │                       │
+   │◀──────────────────────┘◀──────────────────────┘
+   │      { response: "AI message..." }
+   ▼
+Display chat message
 ```
 
 ---
@@ -396,12 +395,14 @@ fyp-master/
 ## Database Layer Documentation
 
 ### Database Configuration
-- File: `database/db_config.py`
-- Default: **PostgreSQL** (`USE_SQLITE=false` in `.env`) — production backend
-- SQLite available for local dev only (set `USE_SQLITE=true`; file at `backend/disasterguard.db`)
+
+- **File**: `database/db_config.py`
+- **Default**: **PostgreSQL** (`USE_SQLITE=false` in `.env`) — production backend
+- **SQLite available for local dev only** (set `USE_SQLITE=true`; file at `backend/disasterguard.db`)
 - All required tables (`users`, `alerts`, `predictions`, `flood_lstm_predictions`) are created automatically on startup via `initialize_database()`
 
 ### User Table Schema
+
 | Column | Type | Description |
 |--------|------|-------------|
 | id | Integer | Primary key |
@@ -420,6 +421,7 @@ fyp-master/
 | last_active | DateTime | Last activity timestamp |
 
 ### User DB Functions (database/db_users.py)
+
 - `get_all_users()`: Get all users
 - `get_user_by_id(user_id)`: Get user by ID
 - `get_user_by_email(email)`: Get user by email
@@ -435,12 +437,14 @@ fyp-master/
 ## Setup & Installation
 
 ### Prerequisites
+
 - Python 3.8 or higher
 - `pip` package manager
 - (Optional) PostgreSQL database
 - API keys for external services
 
 ### 1. Environment Variables
+
 Create a `.env` file in the **root directory** of the project:
 
 ```env
@@ -475,12 +479,14 @@ DB_PASSWORD=your-db-password
 ```
 
 ### 2. Install Python Dependencies
+
 ```bash
 cd backend
 pip install -r requirements.txt
 ```
 
 ### 3. Database Setup
+
 - **PostgreSQL (default/production):** keep `USE_SQLITE=false`, make sure the server is running, and create a database named `disasterguard`. Tables are created automatically on startup; `python init_db.py` seeds the default admin if missing.
 - **SQLite (local dev only):** set `USE_SQLITE=true`; no setup needed.
 
@@ -489,11 +495,14 @@ pip install -r requirements.txt
 ## Running the Application
 
 ### 1. Start the Backend Server
+
 ```bash
 cd backend
 python main.py
 ```
+
 OR
+
 ```bash
 uvicorn backend.main:app --host 0.0.0.0 --port 5000 --reload
 ```
@@ -504,12 +513,14 @@ The server will start on:
 - **API Docs (ReDoc)**: `http://localhost:5000/redoc`
 
 ### 2. Access the Frontend
+
 Open your browser and navigate to:
 - **Landing Page**: `http://localhost:5000/index.html`
 - **Login Page**: `http://localhost:5000/login.html`
 - **Admin Login**: `http://localhost:5000/admin/admin-login.html`
 
 ### 3. Running Test Scripts
+
 ```bash
 # Test chatbot API
 python test_chatbot.py
@@ -550,37 +561,26 @@ python backend/ml/train_earthquake.py
 
 ---
 
-## Incomplete Features
+## Status
 
-List of features that are planned or partially implemented:
+### Current Implementation Status
 
-| Feature | Status | Notes |
-|---------|--------|-------|
-| **Earthquake ML Model** | ✅ Implemented | RandomForest pipeline, artifacts, API and frontend integration |
-| **Flood LSTM Model** | ✅ Implemented | Trained Keras LSTM, REST API, persistence and frontend integration |
-| **Other Disaster ML Models** | ⚠️ Partially Implemented | Datasets exist in `datasets/`; wildfire, heatwave, landslide, cyclone and tsunami models are not trained yet |
-| **PostgreSQL Default Setup** | ✅ Ready | PostgreSQL is the default; tables are auto-created on startup and `init_db.py` seeds the admin |
-| **API Monitoring Dashboard** | ⚠️ Static Page | HTML page exists, but no live stats |
-| **Risk Heatmap** | ⚠️ Static Page | HTML page exists, but no interactive Leaflet map |
-
----
-
-## Cloudflare Deployment
-
-**Yes, you can go live on Cloudflare!** Two options:
-
-### Option 1: Cloudflare Pages (Recommended)
-- Deploy the `frontend/` folder to Cloudflare Pages
-- The frontend gets a `.pages.dev` URL globally via Cloudflare's edge network
-- Keep the Python backend running on Render/Railway/Fly.io, etc.
-- Cloudflare Pages serves HTML/CSS/JS at the edge for fast global access
-
-### Option 2: Cloudflare Workers
-- Limited - Workers use JavaScript (V8 Isolates), not full Python
-- Would need to rewrite backend in JS or use a limited subset
-- Not ideal for this FastAPI app with ML models and database
-
-**Recommended**: Cloudflare Pages for frontend + traditional Python hosting + Cloudflare CDN in front.
+| Feature | Status |
+|---------|--------|
+| ✅ Full Stack Architecture | FastAPI + HTML/CSS/JS |
+| ✅ User Authentication | Email/password + OAuth2 (Google/GitHub) |
+| ✅ AI Chat Assistant | Gemini-based chatbot |
+| ✅ Weather Integration | OpenWeatherMap |
+| ✅ Admin Dashboard | User management + API monitoring |
+| ✅ Static File Serving | FastAPI serves frontend |
+| ✅ Database Layer | SQLite/PostgreSQL support |
+| ✅ API Testing Scripts | Comprehensive testing |
+| ✅ Email Service | SMTP integration |
+| 🌐 Cloudflare Pages | Frontend deployed |
+| 📱 PWA | Installable on mobile |
+| ⚠️ Other ML Models | Datasets exist; not trained |
+| ⚠️ API Monitoring Dashboard | Static page exists |
+| ⚠️ Risk Heatmap | Static page exists |
 
 ---
 
@@ -628,4 +628,5 @@ List of features that are planned or partially implemented:
 - Email verification PINs are stored in-memory and will be lost on server restart (use Redis in production)
 - Password hashing uses SHA256; consider bcrypt for production
 - CORS is open to all origins in development; restrict in production
-
+- Frontend can be deployed to Cloudflare Pages for global CDN access
+- PWA enables install on mobile browsers (manifest.webmanifest + sw.js)
