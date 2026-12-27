@@ -1,632 +1,608 @@
-# DisasterGuard - Pakistan Disaster Prediction System
+<h1 align="center">
+  <img src="frontend/assets/logo.svg" alt="DisasterGuard" width="420">
+</h1>
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![Python 3.8+](https://img.shields.io/badge/Python-3.8+-blue.svg)](https://www.python.org/download/releases/)
-[![FastAPI](https://img.shields.io/badge/FastAPI-0.104.1-005571.svg)](https://fastapi.tiangolo.com/)
-[![Cloudflare Pages](https://img.shields.io/badge/Deployed%20on-Cloudflare%20Pages-ff69b4.svg)](https://pages.cloudflare.com/)
-[![PWA](https://img.shields.io/badge/PWA-Enabled-brightgreen.svg)](https://web.dev/patterns/progressive-web-apps/)
+<p align="center">
+  <strong>AI-Powered Multi-Disaster Risk Prediction &amp; Mapping System for Pakistan</strong>
+</p>
 
-<br>
+<p align="center">
+  <img src="https://img.shields.io/badge/Python-3.8%2B-3776AB?logo=python&logoColor=white" alt="Python 3.8+">
+  <img src="https://img.shields.io/badge/FastAPI-0.109.0-009688?logo=fastapi&logoColor=white" alt="FastAPI 0.109.0">
+  <img src="https://img.shields.io/badge/TensorFlow-2.15.0-FF6F00?logo=tensorflow&logoColor=white" alt="TensorFlow 2.15.0">
+  <img src="https://img.shields.io/badge/scikit--learn-1.4.0-F7931E?logo=scikitlearn&logoColor=white" alt="scikit-learn 1.4.0">
+  <img src="https://img.shields.io/badge/PWA-Installable-5A0FC8?logo=pwa&logoColor=white" alt="PWA Installable">
+  <img src="https://img.shields.io/badge/Status-Final%20Year%20Project-blue" alt="Final Year Project">
+</p>
 
-![DisasterGuard Logo](frontend/assets/logo.svg#vitr)
-
-*An AI-powered disaster prediction and early warning system specifically designed for Pakistan. The system monitors floods, earthquakes, and wildfires using real-time data from NASA, USGS, NOAA, and other satellite sources.*
-
-<br>
-
-## Table of Contents
-
-1. [Project Overview](#project-overview)
-2. [Tech Stack](#tech-stack)
-3. [Project Structure](#project-structure)
-4. [Frontend Pages & Features](#frontend-pages--features)
-5. [Backend API Documentation](#backend-api-documentation)
-6. [Data Sources & Integrations](#data-sources--integrations)
-7. [Services Layer](#services-layer-documentation)
-8. [Database Layer](#database-layer-documentation)
-9. [Setup & Installation](#setup--installation)
-10. [Running the Application](#running-the-application)
-11. [Earthquake ML Model](#earthquake-ml-model)
-12. [Status](#status)
-13. [Future Enhancements](#future-enhancements)
-14. [Contact](#contact)
+<p align="center">
+  <a href="#overview">Overview</a> &bull;
+  <a href="#disaster-modules">Modules</a> &bull;
+  <a href="#tech-stack">Tech Stack</a> &bull;
+  <a href="#api-reference">API Reference</a> &bull;
+  <a href="#quick-start">Quick Start</a> &bull;
+  <a href="#deployment">Deployment</a>
+</p>
 
 ---
 
-## Project Overview
+## Overview
 
-**DisasterGuard** is a comprehensive disaster prediction and management system for Pakistan. It integrates multiple real-time data sources, AI-powered chat assistance, user authentication, and admin management.
+**DisasterGuard** is an end-to-end disaster monitoring, prediction and early-warning platform built for Pakistan. It combines **three trained machine-learning models**, **live external data feeds**, an **AI chat assistant**, a complete **authentication system**, and an **admin console** behind a single FastAPI server.
 
-### Status Badges
+The platform tracks three priority hazards — **earthquakes, floods and wildfires** — and turns live signals (weather, seismic events, satellite imagery) into risk scores, mapped alerts and actionable guidance for communities and emergency responders.
 
-| Status | Description |
-|--------|-------------|
-| 🌐 **Live on Cloudflare Pages** | Frontend deployed globally via CDN |
-| 📱 **PWA Ready** | Installable on mobile browsers |
-| 🗄️ **Database** | PostgreSQL default, SQLite for local dev |
-| 🤖 **ML Models** | Earthquake RandomForest + Flood LSTM trained |
+### Highlights
+
+- **Three integrated ML models** — RandomForest (earthquake), LSTM (flood) and CNN (wildfire satellite imagery), each with persisted artifacts, metrics and dedicated REST endpoints.
+- **Live data pipelines** — OpenWeatherMap, USGS, NASA EONET/POWER, GDACS, NOAA and satellite tile providers.
+- **AI disaster assistant** — Gemini-powered chat with automatic model fallback on quota exhaustion.
+- **Full authentication** — email verification PINs, password reset, 2FA, JWT sessions, Google & GitHub OAuth2.
+- **Role-based admin console** — user management, ML model registry, API health, logs and alert configuration.
+- **Progressive Web App** — installable on Android/iOS browsers with offline fallback, app icons and splash screens.
+- **Responsive dark UI** — mobile-first layout across 12 user pages and 11 admin pages.
+
+---
+
+## Disaster Modules
+
+| Module | Model | Task | Status |
+|--------|-------|------|--------|
+| **Earthquake Risk** | RandomForestClassifier (`v3.0.0`) | Damage-risk classification from 26 seismic/context features | ✅ Trained & integrated |
+| **Flood Risk** | Keras LSTM (`v1.0.0`) | Next-record flood risk from a 14-step lookback window | ✅ Trained & integrated |
+| **Wildfire Burn-Scar Detection** | Keras CNN `wildfire_cnn_v1` (`v1.0.0`) | Pre-fire vs. post-fire satellite patch classification (96×96 RGB) | ✅ Trained & integrated |
+| **Current Weather & Forecast** | OpenWeatherMap API | Live conditions, 5-day forecast, Pakistan cities | ✅ Integrated |
+| **AI Disaster Chat** | Google Gemini (fallback chain) | Disaster Q&A for Pakistan context | ✅ Integrated |
+
+### Earthquake — RandomForest
+
+- **Dataset:** 643 events (2020–2025), 30 damaging events (4.67% positive rate)
+- **Features:** `context` set — 26 features (location, magnitude, depth, fault distance, temporal, prior-event history)
+- **Deployment threshold:** `0.19` (F2 / safety-optimised); risk boundaries: low < 0.25, moderate < 0.5, high < 0.75
+- **Holdout (final 20 %, untouched):** accuracy **1.000**, precision **1.000**, recall **1.000**, F1 **1.000**, PR-AUC **1.000**
+- **Repeated CV:** PR-AUC **0.984 ± 0.025**, precision **0.892**, recall **0.933**, F1 **0.908**
+- **Artifacts:** `backend/ml/artifacts/earthquake_model.joblib`, metrics, plots, feature importance
+- **Docs:** [Model](docs/EARTHQUAKE_MODEL_DOCUMENTATION.md) · [Module](docs/EARTHQUAKE_MODULE_DOCUMENTATION.md) · [Deployment Guide](docs/EARTHQUAKE_DEPLOYMENT_GUIDE.md) · [Operations](docs/EARTHQUAKE_OPERATIONS_GUIDE.md)
+
+### Flood — Keras LSTM
+
+- **Dataset:** `datasets/pakistan_flood_dataset_2020_2025 (1).csv`
+- **Architecture:** Keras LSTM, lookback **14** records, forecast horizon = next observed record per city
+- **Features:** `rainfall_mm`, `river_level_m`, `latitude`, `longitude`, `days_since_previous`, `month_sin`, `month_cos`
+- **Splits:** 606 train / 130 validation / 131 test sequences (chronological)
+- **Test metrics:** accuracy **82.4 %**, precision **0.732**, recall **0.837**, F1 **0.781**, ROC-AUC **0.865**, PR-AUC **0.765**
+- **Artifacts:** `backend/ml/artifacts/flood_lstm/flood_lstm.keras`, `scaler.joblib`, metadata
+- **Docs:** [Model](docs/FLOOD_LSTM_DOCUMENTATION.md) · [Integration](docs/FLOOD_LSTM_INTEGRATION_REPORT.md) · [Verification](docs/FLOOD_LSTM_VERIFICATION_REPORT.md)
+
+### Wildfire — Satellite-Image CNN
+
+- **Dataset:** 100,240 RGB 256×256 satellite patches (`before/` = pre-fire, `after/` = burn-scar), resized to 96×96
+- **Splits (chronological date blocks, no same-day leakage):** 80,421 train / 10,315 validation / 9,504 test
+- **Architecture:** 4-block Conv+BN+ReLU+MaxPool CNN, GlobalAveragePooling → Dense(64) → sigmoid; augmentation on training only
+- **Test metrics:** accuracy **94.5 %**, precision **0.991**, recall **0.898**, F1 **0.942**, ROC-AUC **0.997**, PR-AUC **0.996**
+- **Artifacts:** `backend/ml/artifacts/wildfire_cnn/cnn_96/best_model.keras`, metrics, training history
+- **Docs:** [Wildfire CNN](docs/WILDFIRE_CNN.md)
+
+---
+
+## Architecture
+
+```
+┌──────────────────────────────────────────────────────────────────────┐
+│                        Frontend (HTML / CSS / JS / PWA)              │
+│  Public pages · User dashboard · Disaster pages · Admin console     │
+└───────────────────────────────┬──────────────────────────────────────┘
+                                │  HTTPS / JSON  (/api/*)
+┌───────────────────────────────▼──────────────────────────────────────┐
+│                      FastAPI Backend  (backend/main.py)              │
+│                                                                      │
+│  Routes:  auth · weather · ai · earthquake · flood-lstm · wildfire   │
+│           user · admin · contact · static frontend serving           │
+│                                                                      │
+│  Services: weather · gemini · chat_nlp · oauth · email ·             │
+│            earthquake · flood_lstm · wildfire · usgs · satellite     │
+│                                                                      │
+│  Startup: database init · model preloading · risk-alert loop (5 min) │
+└───────┬──────────────────┬──────────────────┬────────────────────────┘
+        │                  │                  │
+   PostgreSQL /        ML Artifacts      External APIs
+   SQLite (dev)      (joblib / keras)   OpenWeatherMap · USGS ·
+                                         NASA EONET/POWER · GDACS ·
+                                         NOAA · Gemini · OAuth2
+```
 
 ---
 
 ## Tech Stack
 
-### Frontend
-
-- **HTML5**: Semantic markup
-- **CSS3**: Custom styling with dark theme
-- **JavaScript (ES6+)**: Interactive functionality
-- **Leaflet.js**: Interactive maps (planned)
-- **Chart.js**: Data visualization (admin panel)
-- **Font Awesome**: Icons
-- **Google Fonts (Inter)**: Typography
-- **PWA Support**: `manifest.webmanifest` & `sw.js` for install on mobile browsers
-
-### Backend
-
-- **FastAPI**: Modern, async web framework for APIs
-- **Python 3.8+**: Core backend language
-- **Pydantic**: Data validation
-- **python-dotenv**: Environment management
-- **requests**: HTTP client for external APIs
-- **uvicorn**: ASGI server
-- **smtplib**: Email sending
-- **jose**: JWT token handling
-- **psycopg2-binary**: PostgreSQL driver (optional)
-
-### External APIs
-
-- **OpenWeatherMap**: Weather data & forecasts
-- **NASA EONET**: Natural event monitoring
-- **NASA POWER**: Rainfall & climate data
-- **USGS Earthquake API**: Seismic activity
-- **NOAA NGDC**: Tsunami historical data
-- **GDACS**: Disaster alerts (RSS/JSON)
-- **Google Gemini 2.5 Flash Lite**: AI chat assistant
-- **Google OAuth2**: Social login
-- **GitHub OAuth2**: Social login
-- **ipapi.co**: IP-based geolocation
+| Layer | Technologies |
+|-------|--------------|
+| **Frontend** | HTML5, CSS3 (custom dark theme + responsive), vanilla JavaScript (ES6+), PWA (`manifest.webmanifest`, Service Worker, offline page), Chart.js / Leaflet-style map tooling (`risk-map.js`) |
+| **Backend** | Python 3.8+, FastAPI 0.109.0, Uvicorn 0.27.0, Pydantic 2.5.0, python-jose 3.5.0 |
+| **Machine Learning** | scikit-learn 1.4.0, XGBoost 2.0.3, TensorFlow 2.15.0, pandas 2.2.0, NumPy 1.26.3, joblib 1.3.2, Pillow |
+| **Database** | PostgreSQL (default, via `psycopg2-binary`), SQLite (local development only) |
+| **Email** | SMTP (Gmail-compatible) — verification PINs, password reset, 2FA, risk alerts |
+| **Testing** | pytest 8.3.5, httpx 0.27.2 |
+| **External Services** | OpenWeatherMap, USGS Earthquake API, NASA EONET, NASA POWER, GDACS, NOAA NGDC, Google Gemini, Google OAuth2, GitHub OAuth2, ipapi.co |
 
 ---
 
 ## Project Structure
 
 ```
-fyp-master/
-├── backend/                          # Backend application
-│   ├── database/                     # Database layer
-│   │   ├── __init__.py
-│   │   ├── db_config.py              # Database configuration
-│   │   └── db_users.py               # User database operations
-│   ├── models/                       # Pydantic models
-│   │   ├── __init__.py
-│   │   ├── auth_models.py            # Auth request models
-│   │   └── user_models.py            # User models
-│   ├── routes/                       # API endpoints
-│   │   ├── __init__.py
-│   │   ├── auth.py                   # Authentication endpoints
-│   │   ├── weather.py                # Weather endpoints
-│   │   ├── ai.py                     # AI chat endpoints
-│   │   └── admin.py                  # Admin endpoints
-│   ├── services/                     # Business logic layer
-│   │   ├── __init__.py
-│   │   ├── email_service.py          # Email sending
-│   │   ├── gemini_service.py         # AI chat service
-│   │   ├── oauth_service.py          # OAuth2 integration
-│   │   └── weather_service.py        # Weather data service
-│   ├── utils/                        # Utility functions
-│   │   ├── __init__.py
-│   │   ├── dependencies.py           # Auth dependencies (admin_only)
-│   │   ├── helpers.py                # Helper functions
-│   │   └── security.py               # Security/hashing/JWT
-│   ├── add_test_users.py             # Add test users script
-│   ├── db_setup.sql                  # Database setup script
-│   ├── flood.py                      # Deprecated placeholder (see services/flood_lstm_service.py)
-│   ├── init_db.py                    # Database initialization
-│   ├── main.py                       # FastAPI application entry point
-│   ├── requirements.txt              # Python dependencies
-│   └── test_get_users.py             # User API test script
-├── frontend/                         # Frontend application
-│   ├── admin/                        # Admin pages
-│   │   ├── admin-login.html          # Admin login
-│   │   ├── admin-settings.html       # Admin settings
-│   │   ├── api-monitor.html          # API monitoring
-│   │   ├── config.html               # Alert config
-│   │   ├── dashboard.html            # Admin dashboard
-│   │   ├── index.html                # Admin index redirect
-│   │   ├── logs.html                 # System logs
-│   │   ├── models.html               # ML model management
-│   │   └── users.html                # User management
-│   ├── assets/                       # Static assets
-│   │   └── logo.svg
-│   ├── css/                          # Stylesheets
-│   │   └── styles.css                # Main styles
-│   ├── js/                           # JavaScript
-│   │   └── main.js                   # Main JS (APIManager, AuthManager)
-│   ├── pages/                        # User pages
-│   │   ├── alerts.html               # Alerts
-│   │   ├── earthquake.html           # Earthquake monitoring
-│   │   ├── flood.html                # Flood monitoring
-│   │   ├── forecast.html             # Weather forecast
-│   │   ├── heatmap.html              # Risk heatmap
-│   │   ├── history.html              # Activity history
-│   │   ├── live-chat.html            # AI live chat
-│   │   ├── profile.html              # User profile
-│   │   ├── settings.html             # Settings
-│   │   ├── weather.html              # Weather page
-│   │   └── wildfire.html             # Wildfire monitoring
-│   ├── dashboard.html                # User dashboard
-│   ├── forgot-password.html          # Forgot password
-│   ├── index.html                    # Landing page
-│   ├── login.html                    # Login page
-│   ├── oauth-callback.html           # OAuth callback
-│   ├── privacy.html                  # Privacy policy
-│   ├── register.html                 # Register page
-│   ├── terms.html                    # Terms of service
-│   └── verify-email.html             # Email verification
-├── datasets/                         # Datasets for ML
-│   ├── pakistan_cyclone_2020_2025.csv
-│   ├── pakistan_earthquake_2020_2025.csv
-│   ├── pakistan_flood_dataset_2020_2025 (1).csv
-│   ├── pakistan_heatwave_2020_2025.csv
-│   ├── pakistan_landslide_2020_2025.csv
-│   ├── pakistan_tsunami_2020_2025.csv
-│   └── pakistan_wildfire_2020_2025.csv
-├── api_testing.py                    # Comprehensive API testing script
-├── test_chatbot.py                   # Chatbot API test script
-├── frontend_screenshort.pdf          # UI screenshots
-├── output api.pdf                    # API test output
-├── .gitignore
-└── README.md                         # This file!
+AI-Based-Multi-Disaster-Risk-Prediction-And-Mapping-System/
+│
+├── backend/
+│   ├── main.py                     # FastAPI entry point, model preload, alert loop
+│   ├── requirements.txt            # Python dependencies (pinned versions)
+│   ├── init_db.py                  # Database initialization + admin seed
+│   ├── db_setup.sql                # SQL schema for PostgreSQL
+│   ├── add_test_users.py           # Seed test accounts
+│   ├── database/
+│   │   ├── db_config.py            # PostgreSQL / SQLite configuration
+│   │   ├── db_auth.py              # Sessions, PINs, 2FA
+│   │   ├── db_users.py             # User CRUD
+│   │   └── db_app_data.py          # Alerts, predictions, risk refresh
+│   ├── models/                     # Pydantic request/response schemas
+│   ├── routes/
+│   │   ├── auth.py                 # /api/auth/*        (login, register, PIN, OAuth, 2FA)
+│   │   ├── weather.py              # /api/weather/*
+│   │   ├── ai.py                   # /api/ai/chat
+│   │   ├── earthquake.py           # /api/earthquake/*
+│   │   ├── flood_lstm.py           # /api/flood-lstm/*
+│   │   ├── wildfire.py             # /api/wildfire/*
+│   │   ├── user.py                 # /api/user/*, /api/alerts/*
+│   │   ├── admin.py                # /api/admin/*
+│   │   └── contact.py              # /api/contact
+│   ├── services/
+│   │   ├── weather_service.py      # OpenWeatherMap (5-min cache)
+│   │   ├── gemini_service.py       # AI chat with model fallback chain
+│   │   ├── chat_nlp.py             # Intent routing for chat
+│   │   ├── oauth_service.py        # Google / GitHub OAuth2
+│   │   ├── email_service.py        # SMTP emails
+│   │   ├── earthquake_service.py   # RandomForest inference
+│   │   ├── flood_lstm_service.py   # LSTM inference
+│   │   ├── wildfire_service.py     # CNN inference
+│   │   ├── wildfire_satellite.py   # Satellite tile fetching
+│   │   └── usgs_earthquake_service.py
+│   ├── utils/                      # security.py, dependencies.py, helpers.py
+│   ├── ml/
+│   │   ├── train_earthquake.py     # Earthquake training pipeline
+│   │   ├── train_flood_lstm.py     # Flood LSTM training pipeline
+│   │   ├── train_wildfire_cnn_images.py  # Wildfire CNN training
+│   │   ├── earthquake_features.py  # Feature engineering
+│   │   ├── wildfire_images.py      # Dataset scanning + resumable image cache
+│   │   ├── notebooks/              # Training notebooks
+│   │   └── artifacts/              # Trained models, metrics, plots
+│   └── tests/                      # pytest suite (earthquake, flood, wildfire, contact, email)
+│
+├── frontend/
+│   ├── index.html                  # Landing page
+│   ├── login.html / register.html / verify-email.html / forgot-password.html
+│   ├── oauth-callback.html
+│   ├── dashboard.html              # User dashboard
+│   ├── terms.html / privacy.html / offline.html
+│   ├── manifest.webmanifest        # PWA manifest
+│   ├── sw.js                       # Service worker
+│   ├── pages/                      # alerts, api-dashboard, earthquake, flood, forecast,
+│   │                               # heatmap, history, live-chat, profile, settings, weather, wildfire
+│   ├── admin/                      # admin-login, dashboard, users, edit-user, models,
+│   │                               # api-monitor, api-dashboard, config, logs, admin-settings
+│   ├── css/                        # styles.css, theme.css, responsive.css
+│   ├── js/                         # main.js, api-config.js, pwa.js, mobile-nav.js,
+│   │                               # live-data.js, risk-map.js, chat-widget.js, location.js, ui.js
+│   └── assets/                     # logo.svg, logo-mark.png, app-preview.png,
+│                                   # icons/ (PWA icons), splash/ (iOS splash screens)
+│
+├── datasets/                       # Pakistan hazard datasets 2020–2025 (CSV) + wildfire images
+├── docs/                           # Module & model documentation
+├── api_testing.py                  # External data-source test suite
+├── test_chatbot.py                 # Chat endpoint test script
+├── .env.example                    # Environment variable template
+└── README.md
 ```
 
 ---
 
-## Frontend Pages & Features
+## Frontend Pages
 
 ### Public Pages
 
 | Page | Path | Purpose |
 |------|------|---------|
-| Landing | `/index.html` | Hero section, features, stats, call to action |
-| Login | `/login.html` | Email/password login + social login (Google/GitHub) |
-| Register | `/register.html` | User registration with email verification PIN |
-| Verify Email | `/verify-email.html` | Enter PIN to verify email |
+| Landing | `/index.html` | Product overview, live stats, feature highlights |
+| Login | `/login.html` | Email/password + Google/GitHub OAuth |
+| Register | `/register.html` | Account creation with email verification PIN |
+| Verify Email | `/verify-email.html` | PIN verification |
 | Forgot Password | `/forgot-password.html` | Password reset via PIN |
-| OAuth Callback | `/oauth-callback.html` | Handle OAuth2 redirects |
+| OAuth Callback | `/oauth-callback.html` | Handles OAuth2 redirect + token exchange |
 | Terms | `/terms.html` | Terms of service |
 | Privacy | `/privacy.html` | Privacy policy |
+| Offline | `/offline.html` | PWA offline fallback page |
 
-### User Pages (Auth Required)
+### User Pages (Authentication Required)
 
 | Page | Path | Purpose |
 |------|------|---------|
-| Dashboard | `/dashboard.html` | User dashboard, risk scores, stats |
-| Weather | `/pages/weather.html` | Real-time weather & forecasts |
-| Flood | `/pages/flood.html` | Flood monitoring |
-| Earthquake | `/pages/earthquake.html` | Earthquake monitoring |
-| Wildfire | `/pages/wildfire.html` | Wildfire monitoring |
-| Alerts | `/pages/alerts.html` | Emergency alerts |
-| Forecast | `/pages/forecast.html` | Weather forecasts |
+| Dashboard | `/dashboard.html` | Personal risk overview, alerts and stats |
+| Weather | `/pages/weather.html` | Current conditions + 5-day forecast |
+| Forecast | `/pages/forecast.html` | Extended forecast view |
+| Flood | `/pages/flood.html` | LSTM flood risk, city prediction & what-if |
+| Earthquake | `/pages/earthquake.html` | City risk, USGS events, model info |
+| Wildfire | `/pages/wildfire.html` | Satellite patch + CNN burn-scar check |
+| Alerts | `/pages/alerts.html` | Emergency alerts inbox |
 | Heatmap | `/pages/heatmap.html` | Risk heatmap |
 | History | `/pages/history.html` | Activity history |
-| Live Chat | `/pages/live-chat.html` | AI disaster chat assistant |
-| Profile | `/pages/profile.html` | User profile management |
-| Settings | `/pages/settings.html` | User settings |
+| Live Chat | `/pages/live-chat.html` | AI disaster assistant |
+| API Dashboard | `/pages/api-dashboard.html` | Data-source status |
+| Profile | `/pages/profile.html` | Profile management |
+| Settings | `/pages/settings.html` | Account & preferences |
 
 ### Admin Pages (Admin Role Required)
 
 | Page | Path | Purpose |
 |------|------|---------|
 | Admin Login | `/admin/admin-login.html` | Admin authentication |
-| Admin Dashboard | `/admin/dashboard.html` | System stats & overview |
-| User Management | `/admin/users.html` | Manage users (list, update, delete) |
-| Model Management | `/admin/models.html` | ML model management |
-| API Monitor | `/admin/api-monitor.html` | API health & usage |
-| Alert Config | `/admin/config.html` | Configure alerts |
+| Admin Dashboard | `/admin/dashboard.html` | System metrics & overview |
+| Users | `/admin/users.html` | List / search / update / delete users |
+| Edit User | `/admin/edit-user.html` | Edit a single user |
+| Models | `/admin/models.html` | ML model registry & health |
+| API Monitor | `/admin/api-monitor.html` | API health checks |
+| API Dashboard | `/admin/api-dashboard.html` | Live data-source dashboard |
+| Alert Config | `/admin/config.html` | Alert configuration |
 | Logs | `/admin/logs.html` | System logs |
-| Admin Settings | `/admin/admin-settings.html` | Admin settings |
+| Admin Settings | `/admin/admin-settings.html` | Admin preferences |
 
 ---
 
-## Backend API Documentation
+## API Reference
 
-### Base URL
+**Base URL (local):** `http://localhost:5000` — Interactive docs at `/docs` (Swagger UI) and `/redoc`.
 
-**Local Development**: `http://localhost:5000`
-
-### Authentication Endpoints (`/api/auth`)
-
-| Method | Endpoint | Request Body/Params | Description | Response |
-|--------|----------|---------------------|-------------|----------|
-| `POST` | `/login` | `{ email, password }` | Login with email/password | `{ success, message, user, token }` |
-| `POST` | `/register` | `{ name, email, password }` | Register new user, send PIN | `{ success, message }` |
-| `POST` | `/verify-pin` | `{ email, pin }` | Verify email PIN | `{ success, message }` |
-| `POST` | `/forgot-password` | `{ email }` | Send password reset PIN | `{ success, message }` |
-| `GET` | `/google` | - | Get Google OAuth URL | `{ auth_url }` |
-| `GET` | `/google/callback` | `code` (query) | Google OAuth callback | Redirect to `/oauth-callback.html` |
-| `GET` | `/github` | - | Get GitHub OAuth URL | `{ auth_url }` |
-| `GET` | `/github/callback` | `code` (query) | GitHub OAuth callback | Redirect to `/oauth-callback.html` |
-
-### Weather Endpoints (`/api/weather`)
-
-| Method | Endpoint | Params | Description | Response |
-|--------|----------|--------|-------------|----------|
-| `GET` | `/api-key` | - | Get OpenWeather API key | `{ api_key }` |
-| `GET` | `/current` | `lat`, `lon` | Current weather for coordinates | OpenWeather current weather JSON |
-| `GET` | `/forecast` | `lat`, `lon` | 5-day forecast | OpenWeather forecast JSON |
-| `GET` | `/my-location` | - | Weather for user's IP location | `{ location, current, forecast }` |
-| `GET` | `/pakistan-cities` | - | Weather for major Pakistani cities | `{ cities: [...] }` |
-| `GET` | `/search` | `city` | Search weather for Pakistan city | `{ city, current, forecast }` |
-| `GET` | `/autocomplete` | `query` | City name autocomplete | `{ suggestions: [...] }` |
-
-### AI Endpoints (`/api/ai`)
-
-| Method | Endpoint | Request Body | Description | Response |
-|--------|----------|--------------|-------------|----------|
-| `POST` | `/chat` | `{ message }` | Chat with DisasterGuard AI | `{ response }` |
-
-### Admin Endpoints (`/api/admin`)
-
-| Method | Endpoint | Params/Body | Auth? | Description | Response |
-|--------|----------|-------------|-------|-------------|----------|
-| `GET` | `/users` | `page`, `search` | Yes (Admin) | Get paginated users | `{ success, users, total_users, current_page, total_pages }` |
-| `GET` | `/users/{user_id}` | - | Yes (Admin) | Get single user by ID | `{ success, user }` |
-| `PUT` | `/users/{user_id}` | `{ name, email, role, phone, location, status }` | Yes (Admin) | Update user | `{ success }` |
-| `DELETE` | `/users/{user_id}` | - | Yes (Admin) | Delete user | `{ success }` |
-
-### General Endpoints
+### Authentication — `/api/auth`
 
 | Method | Endpoint | Description |
 |--------|----------|-------------|
+| `GET` | `/session` | Validate current JWT session |
+| `POST` | `/login` | Email/password login (returns JWT) |
+| `POST` | `/verify-2fa` | Complete 2FA challenge |
+| `POST` | `/register` | Register and send verification PIN |
+| `POST` | `/verify-pin` | Verify email PIN |
+| `POST` | `/resend-pin` | Resend verification PIN |
+| `POST` | `/forgot-password` | Send password reset PIN |
+| `POST` | `/reset-password` | Reset password with PIN |
+| `POST` | `/update-location` | Update user location |
+| `GET` | `/google` · `/google/callback` | Google OAuth2 flow |
+| `GET` | `/github` · `/github/callback` | GitHub OAuth2 flow |
+
+### Earthquake — `/api/earthquake`
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| `GET` | `/model-info` | Model metadata, metrics, threshold |
+| `POST` | `/predict` | Predict damage risk from event features |
+| `GET` | `/risk-by-city?city=` | Risk score for a Pakistani city |
+| `GET` | `/events?city=&limit=` | Historical events for a city |
+| `GET` | `/cities` | Supported cities |
+| `GET` | `/overview` | Earthquake overview for UI |
+| `GET` | `/risk-overview` | Risk summary across cities |
+| `GET` | `/usgs-events` | Live USGS seismic events |
+
+### Flood (LSTM) — `/api/flood-lstm`
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| `GET` | `/model-info` | Model metadata, lookback, metrics |
+| `GET` | `/cities` | Cities covered by the model |
+| `GET` | `/history?city=` | Historical records |
+| `GET` | `/overview` | Flood overview for UI |
+| `POST` | `/predict` | Predict next-record flood risk |
+| `GET` | `/predict-by-city?city=` | City-level prediction |
+| `POST` | `/what-if` | Scenario simulation with custom inputs |
+
+### Wildfire — `/api/wildfire`
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| `GET` | `/model-info` | Model metadata, input shape, metrics |
+| `GET` | `/satellite?lat=&lon=` | Fetch live satellite patch |
+| `GET` | `/geocode?q=` | Place search → coordinates |
+| `GET` | `/events` | Active fire reports (NASA EONET) |
+| `POST` | `/predict` | Classify patch / upload → burn-scar probability |
+| `GET` | `/predictions` | Stored prediction history |
+
+### Weather — `/api/weather`
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| `GET` | `/config` | Public config (API key presence) |
+| `GET` | `/current?lat=&lon=` | Current weather |
+| `GET` | `/forecast?lat=&lon=` | 5-day forecast |
+| `GET` | `/my-location` | Weather for IP-derived location |
+| `GET` | `/pakistan-cities` | Major Pakistani cities |
+| `GET` | `/search?city=` | City search |
+| `GET` | `/autocomplete?query=` | City name suggestions |
+
+### AI Chat — `/api/ai`
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| `POST` | `/chat` | `{ "message": "..." }` → `{ "response": "..." }` |
+
+### User — `/api/user` & `/api/alerts`
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| `GET` / `PUT` | `/api/user/profile` | Get / update profile |
+| `GET` | `/api/user/settings` | User settings |
+| `POST` | `/api/user/password` | Change password |
+| `POST` | `/api/user/2fa` | Toggle 2FA |
+| `POST` | `/api/user/test-email` | Send test email |
+| `GET` | `/api/user/history` | User activity history |
+| `GET` | `/api/user/activity` | Recent activity |
+| `GET` | `/api/alerts` | List alert notifications |
+| `POST` | `/api/alerts/read-all` | Mark all alerts read |
+| `POST` | `/api/alerts/{alert_id}/read` | Mark one alert read |
+
+### Admin — `/api/admin`
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| `GET` | `/users?page=&search=` | Paginated user list |
+| `GET` / `PUT` / `DELETE` | `/users/{user_id}` | Get / update / delete user |
+| `GET` | `/metrics` | System metrics |
+| `GET` | `/dashboard` | Admin dashboard aggregate |
+| `GET` | `/models` | Registered ML models |
+| `GET` | `/health` | Backend health summary |
+| `GET` | `/logs` | System logs |
+| `GET` / `PUT` | `/config` | Read / update alert config |
+| `POST` | `/change-password` | Admin password change |
+
+### General
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| `GET` | `/health` | Liveness probe |
+| `GET` | `/ready` | Readiness probe (DB + all 3 models) |
 | `GET` | `/` | Redirect to `/index.html` |
 | `GET` | `/admin` | Redirect to `/admin/admin-login.html` |
-| `GET` | `/api/landing/info` | Get landing page info/stats |
-| `GET` | `/api/db/test` | Test database connection |
+| `GET` | `/api/landing/info` | Landing page content |
+| `GET` | `/api/db/test` | Database connectivity check |
+| `POST` | `/api/contact` | Contact form |
 | `GET` | `/{path}` | Serve static frontend files |
 
 ---
 
-## Data Sources & Integrations
+## Data Sources
 
-### What data comes from where?
-
-1. **User Authentication & Profiles**
-   - Stored locally in SQLite/PostgreSQL database
-   - OAuth user data from Google/GitHub APIs
-   - Emails sent via SMTP (configurable)
-
-2. **Weather & Forecast Data**
-   - **Source**: OpenWeatherMap API
-   - **Endpoints used**: Current Weather, 5-Day Forecast
-   - **Caching**: 5-minute in-memory cache
-   - **Request flow**:
-     ```
-     Frontend → /api/weather/current → weather_service.py → OpenWeatherMap API → Frontend
-     ```
-
-3. **AI Chat Responses**
-   - **Source**: Google Gemini 2.5 Flash Lite API
-   - **System prompt**: Specialized for Pakistan disaster management
-   - **Request flow**:
-     ```
-     Frontend → /api/ai/chat → gemini_service.py → Gemini API → Frontend
-     ```
-
-4. **Disaster Data (NASA, USGS, NOAA, GDACS)**
-   - **Used in**: `api_testing.py` script (not integrated into live API yet)
-   - **Sources**:
-     - NASA EONET (Natural events)
-     - NASA POWER (Rainfall)
-     - USGS Earthquake API
-     - NOAA NGDC (Tsunamis)
-     - GDACS (Disaster alerts)
-
-### API Request Flows
-
-#### 1. User Login Flow
-
-```
-┌─────────────┐         ┌─────────────┐         ┌─────────────┐         ┌─────────────┐
-│   Frontend  │────────▶│ /api/auth/  │────────▶│ db_users.py │────────▶│  Database   │
-│  (login.js) │  POST   │   /login    │  Query  │  (verify)   │  Select  │  (users)    │
-└─────────────┘         └─────────────┘         └─────────────┘         └─────────────┘
-   │                       │
-   │◀──────────────────────┘
-   │  { success, token, user }
-   ▼
-Store token in localStorage
-```
-
-#### 2. Weather Data Flow
-
-```
-┌─────────────┐         ┌─────────────┐         ┌─────────────┐         ┌─────────────┐
-│   Frontend  │────────▶│ /api/weather│────────▶│   Weather   │────────▶│OpenWeather  │
-│(weather.js) │   GET   │  /current   │  Call   │  Service    │  HTTP    │    API      │
-└─────────────┘         └─────────────┘         └─────────────┘         └─────────────┘
-   │                       │                       │
-   │◀──────────────────────┘◀──────────────────────┘
-   │   { temperature, humidity, ... }
-   ▼
-Display to user
-```
-
-#### 3. OAuth (Google) Flow
-
-```
-┌─────────────┐         ┌─────────────┐         ┌─────────────┐
-│   Frontend  │────────▶│ /api/auth/  │────────▶│    Google   │
-│  (login.js) │   GET   │   /google   │  Redirect│   OAuth     │
-└─────────────┘         └─────────────┘         └─────────────┘
-   │                                               │
-   │◀──────────────────────────────────────────────┘
-   │          User grants permission
-   ▼
-Store user/token, login
-```
-
-#### 4. AI Chat Flow
-
-```
-┌─────────────┐         ┌─────────────┐         ┌─────────────┐
-│   Frontend  │────────▶│ /api/ai/    │────────▶│   Gemini    │
-│(live-chat)  │  POST   │   /chat     │  HTTP    │    API      │
-└─────────────┘         └─────────────┘         └─────────────┘
-   │                       │                       │
-   │◀──────────────────────┘◀──────────────────────┘
-   │      { response: "AI message..." }
-   ▼
-Display chat message
-```
+| Source | Used For |
+|--------|----------|
+| **OpenWeatherMap** | Live weather, 5-day forecasts, flood-model live inputs |
+| **USGS Earthquake API** | Live seismic events (`/api/earthquake/usgs-events`) |
+| **NASA EONET** | Active natural events / wildfire reports |
+| **NASA POWER** | Rainfall and climate data |
+| **GDACS** | Global disaster alerts |
+| **NOAA NGDC** | Historical tsunami data |
+| **Google Gemini** | AI chat assistant (model fallback chain) |
+| **Google / GitHub OAuth2** | Social login |
+| **ipapi.co** | IP-based geolocation |
+| **Local datasets** | Pakistan hazards 2020–2025 (CSV) + wildfire satellite images |
 
 ---
 
-## Services Layer Documentation
+## Database
 
-| Service | File | Purpose | Key Functions |
-|---------|------|---------|---------------|
-| **Weather Service** | `services/weather_service.py` | Weather data from OpenWeatherMap | `get_current_weather()`, `get_weather_forecast()`, `get_pakistan_cities_weather()`, `search_city_weather()` |
-| **OAuth Service** | `services/oauth_service.py` | Google/GitHub OAuth2 | `get_google_auth_url()`, `get_google_user_info()`, `get_github_auth_url()`, `get_github_user_info()` |
-| **Gemini Service** | `services/gemini_service.py` | AI chat responses | `get_ai_response()` |
-| **Email Service** | `services/email_service.py` | Email sending | `send_email()`, `send_verification_email()`, `send_password_reset_email()` |
+- **Default (production):** PostgreSQL — `USE_SQLITE=false`, configured via `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`.
+- **Local development:** SQLite — set `USE_SQLITE=true`; DB file at `backend/disasterguard.db`.
+- **Auto-migration:** tables are created on startup via `initialize_database()`.
 
----
+### Core Tables
 
-## Database Layer Documentation
-
-### Database Configuration
-
-- **File**: `database/db_config.py`
-- **Default**: **PostgreSQL** (`USE_SQLITE=false` in `.env`) — production backend
-- **SQLite available for local dev only** (set `USE_SQLITE=true`; file at `backend/disasterguard.db`)
-- All required tables (`users`, `alerts`, `predictions`, `flood_lstm_predictions`) are created automatically on startup via `initialize_database()`
-
-### User Table Schema
-
-| Column | Type | Description |
-|--------|------|-------------|
-| id | Integer | Primary key |
-| name | String | User's full name |
-| email | String | Unique email |
-| password | String | Hashed password (SHA256) |
-| role | String | 'user' or 'admin' |
-| phone | String | Phone number |
-| location | String | User location |
-| ip_address | String | Last login IP |
-| provider | String | 'local', 'google', 'github' |
-| provider_id | String | OAuth provider ID |
-| profile_picture | String | Profile picture URL |
-| status | String | Account status |
-| created_at | DateTime | Account creation date |
-| last_active | DateTime | Last activity timestamp |
-
-### User DB Functions (database/db_users.py)
-
-- `get_all_users()`: Get all users
-- `get_user_by_id(user_id)`: Get user by ID
-- `get_user_by_email(email)`: Get user by email
-- `verify_user(email, password)`: Verify user credentials
-- `create_user(...)`: Create new user
-- `update_user(...)`: Update user info
-- `delete_user(user_id)`: Delete user
-- `search_users(query)`: Search users by name/email
-- `get_user_count()`: Get total user count
+| Table | Purpose |
+|-------|---------|
+| `users` | Accounts: name, email, hashed password, role (`user`/`admin`), phone, location, OAuth provider, status, timestamps |
+| `alerts` | Risk and emergency alerts per user with read state |
+| `predictions` | Stored disaster predictions |
+| `flood_lstm_predictions` | Stored flood LSTM outputs |
 
 ---
 
-## Setup & Installation
+## Quick Start
 
 ### Prerequisites
 
-- Python 3.8 or higher
-- `pip` package manager
-- (Optional) PostgreSQL database
-- API keys for external services
+- Python **3.8+**
+- PostgreSQL server (production) **or** SQLite for local development
+- API keys: OpenWeatherMap, Gemini (optional: OAuth, SMTP)
 
-### 1. Environment Variables
+### 1. Clone & Install
 
-Create a `.env` file in the **root directory** of the project:
+```bash
+git clone https://github.com/muhammadmoizahmed/AI-Based-Multi-Disaster-Risk-Prediction-And-Mapping-System.git
+cd AI-Based-Multi-Disaster-Risk-Prediction-And-Mapping-System
+pip install -r backend/requirements.txt
+```
+
+### 2. Configure Environment
+
+Copy `.env.example` to `.env` in the project root and fill in values:
 
 ```env
-# OpenWeatherMap API (required for weather features)
-openweathermap_api_key=YOUR_OPENWEATHER_API_KEY
-
-# Gemini AI API (required for chat)
-gemini_key=YOUR_GEMINI_API_KEY
-
-# SMTP Email Configuration (required for email verification)
-SMTP_EMAIL=your-email@gmail.com
-SMTP_PASSWORD=your-app-password
-SMTP_HOST=smtp.gmail.com
-SMTP_PORT=587
-
-# OAuth2 Configuration
-google_client_id=YOUR_GOOGLE_CLIENT_ID
-google_client_secret=YOUR_GOOGLE_CLIENT_SECRET
-github_client_id=YOUR_GITHUB_CLIENT_ID
-github_client_secret=YOUR_GITHUB_CLIENT_SECRET
-
-# Security
-SECRET_KEY=your-strong-secret-key-here-change-in-production
-
-# Database (PostgreSQL by default; set USE_SQLITE=true for local SQLite)
+# Database — PostgreSQL by default; set USE_SQLITE=true for local SQLite
 USE_SQLITE=false
 DB_HOST=localhost
 DB_PORT=5432
 DB_NAME=disasterguard
 DB_USER=postgres
-DB_PASSWORD=your-db-password
+DB_PASSWORD=change-me
+
+# Server
+HOST=0.0.0.0
+PORT=5000
+FRONTEND_BASE_URL=http://localhost:5000
+ALLOWED_ORIGINS=http://localhost:5000
+SECRET_KEY=your-strong-secret-key
+
+# Admin bootstrap (required to seed the admin account)
+ADMIN_EMAIL=admin@disasterguard.com
+ADMIN_PASSWORD=your-strong-admin-password
+
+# Weather (open_weather_api preferred; legacy key as fallback)
+open_weather_api=YOUR_OPENWEATHER_API_KEY
+
+# AI chat (comma-separated fallback chain)
+gemini_key=YOUR_GEMINI_API_KEY
+gemini_model=gemini-3.1-flash-lite,gemini-flash-lite-latest,gemini-2.5-flash-lite
+
+# Email (verification PINs, reset, 2FA, risk alerts)
+SMTP_EMAIL=your-email@gmail.com
+SMTP_PASSWORD=your-app-password
+SMTP_HOST=smtp.gmail.com
+SMTP_PORT=587
+ALERT_EMAILS_ENABLED=true
+
+# OAuth (optional)
+google_client_id=
+google_client_secret=
+github_client_id=
+github_client_secret=
 ```
 
-### 2. Install Python Dependencies
+### 3. Initialize Database
 
 ```bash
 cd backend
-pip install -r requirements.txt
+python init_db.py
 ```
 
-### 3. Database Setup
-
-- **PostgreSQL (default/production):** keep `USE_SQLITE=false`, make sure the server is running, and create a database named `disasterguard`. Tables are created automatically on startup; `python init_db.py` seeds the default admin if missing.
-- **SQLite (local dev only):** set `USE_SQLITE=true`; no setup needed.
-
----
-
-## Running the Application
-
-### 1. Start the Backend Server
+### 4. Run
 
 ```bash
 cd backend
 python main.py
 ```
 
-OR
+Or with auto-reload:
 
 ```bash
 uvicorn backend.main:app --host 0.0.0.0 --port 5000 --reload
 ```
 
-The server will start on:
-- **API Base URL**: `http://localhost:5000`
-- **API Docs (Swagger UI)**: `http://localhost:5000/docs`
-- **API Docs (ReDoc)**: `http://localhost:5000/redoc`
+Open **http://localhost:5000** — landing page, login at `/login.html`, admin at `/admin/admin-login.html`, Swagger at `/docs`.
 
-### 2. Access the Frontend
+---
 
-Open your browser and navigate to:
-- **Landing Page**: `http://localhost:5000/index.html`
-- **Login Page**: `http://localhost:5000/login.html`
-- **Admin Login**: `http://localhost:5000/admin/admin-login.html`
-
-### 3. Running Test Scripts
+## Testing
 
 ```bash
-# Test chatbot API
-python test_chatbot.py
+# Backend unit/integration tests
+pytest backend/tests
 
-# Test all external data sources
+# External data-source checks
 python api_testing.py
+
+# Chat assistant check
+python test_chatbot.py
 ```
 
 ---
 
-## Earthquake ML Model
+## Model Training
 
-The earthquake branch is trained and integrated.
-
-- **Dataset**: 643 events (2020–2025), 30 damaging events (4.67%)
-- **Model**: RandomForest, `context` feature set (26 features)
-- **Training**: 221 model fits (feature-set comparison, tuning, repeated CV, temporal CV, holdout; no all-data refit)
-- **Holdout metrics**: precision 1.000, recall 1.000, F1 1.000, PR-AUC 1.000
-- **Repeated CV**: PR-AUC 0.984 ± 0.025, precision 0.892, recall 0.933, F1 0.908
-- **Deployment threshold**: 0.19 (F2/safety), F1-optimal threshold 0.19
-- **Notebook**: `backend/ml/notebooks/earthquake_risk_training.ipynb`
-- **Full documentation**: [`docs/EARTHQUAKE_MODEL_DOCUMENTATION.md`](docs/EARTHQUAKE_MODEL_DOCUMENTATION.md)
-
-Endpoints:
-
-| Method | Endpoint |
-| --- | --- |
-| POST | `/api/earthquake/predict` |
-| GET | `/api/earthquake/risk-by-city?city=Harnai, Balochistan` |
-| GET | `/api/earthquake/events?city=Islamabad&limit=10` |
-| GET | `/api/earthquake/model-info` |
-
-Train the model:
+Trained artifacts are already included in `backend/ml/artifacts/`. To retrain:
 
 ```bash
+# Earthquake — RandomForest
 python backend/ml/train_earthquake.py
+
+# Flood — Keras LSTM
+python backend/ml/train_flood_lstm.py
+
+# Wildfire — CNN (requires TensorFlow 2.15 + image dataset)
+pip install -r backend/ml/requirements_wildfire.txt
+python backend/ml/train_wildfire_cnn_images.py
 ```
 
 ---
 
-## Status
+## Deployment
 
-### Current Implementation Status
+### Frontend — Cloudflare Pages (recommended)
 
-| Feature | Status |
-|---------|--------|
-| ✅ Full Stack Architecture | FastAPI + HTML/CSS/JS |
-| ✅ User Authentication | Email/password + OAuth2 (Google/GitHub) |
-| ✅ AI Chat Assistant | Gemini-based chatbot |
-| ✅ Weather Integration | OpenWeatherMap |
-| ✅ Admin Dashboard | User management + API monitoring |
-| ✅ Static File Serving | FastAPI serves frontend |
-| ✅ Database Layer | SQLite/PostgreSQL support |
-| ✅ API Testing Scripts | Comprehensive testing |
-| ✅ Email Service | SMTP integration |
-| 🌐 Cloudflare Pages | Frontend deployed |
-| 📱 PWA | Installable on mobile |
-| ⚠️ Other ML Models | Datasets exist; not trained |
-| ⚠️ API Monitoring Dashboard | Static page exists |
-| ⚠️ Risk Heatmap | Static page exists |
+The frontend is fully static (`frontend/`), so it can be served from Cloudflare's global edge network:
 
----
+1. Create a **Cloudflare Pages** project connected to this repository.
+2. Build command: *(none)* — output directory: `frontend`.
+3. Point API calls to your deployed backend by setting one of:
+   - `window.DISASTERGUARD_API_ORIGIN = "https://your-backend.example.com"` before `api-config.js`, **or**
+   - `localStorage.setItem("api_origin", "https://your-backend.example.com")`.
+4. Add the Pages domain to the backend's `ALLOWED_ORIGINS`.
 
-## Future Enhancements
+### Backend — Python hosting
 
-1. **Train & Deploy ML Models**
-   - ✅ Earthquake risk assessment using RandomForest (implemented)
-   - Flood prediction using LSTM on rainfall data
-   - Wildfire hotspot detection using satellite imagery
-   - Heatwave, landslide, cyclone and tsunami risk models
+FastAPI runs on any Python host with WebSocket/HTTP support (Render, Railway, Fly.io, VPS + Docker). Requirements:
 
-2. **Real-Time Features**
-   - WebSocket for live updates
-   - Push notifications (browser/mobile)
+- Set all `.env` values (use PostgreSQL, not SQLite).
+- Mount or ship `backend/ml/artifacts/` (model files are required at startup).
+- Run with `uvicorn backend.main:app --host 0.0.0.0 --port $PORT` (or `python backend/main.py`).
+- Health checks: `/health` (liveness) and `/ready` (DB + earthquake, flood, wildfire models).
 
-3. **Data Persistence**
-   - Redis for caching
-   - Complete PostgreSQL integration with auto-migrations
+### Mobile (PWA)
 
-4. **Mobile App**
-   - React Native cross-platform app
-   - Offline functionality
+DisasterGuard is installable directly from the browser — no native build required:
 
-5. **Additional Integrations**
-   - NDMA official data
-   - SMS alerts (Twilio)
-   - Pakistan-specific weather services (PMD)
-
-6. **Enhanced UI**
-   - Complete Leaflet map integration
-   - Chart.js data visualization
-   - Responsive design improvements
+- `manifest.webmanifest` defines app name, theme, display mode and icons (192/512 + maskable).
+- `sw.js` caches the app shell and serves `offline.html` when the network is unavailable.
+- `pages/splash/` provides iOS launch screens; `apple-touch-icon` is included.
+- On Android (Chrome): **Menu → Install app**; on iOS (Safari): **Share → Add to Home Screen**.
 
 ---
 
-## Contact
+## Documentation
 
-**Developed by Muhammad Moiz Ahmed** - Final Year Project
+| Document | Description |
+|----------|-------------|
+| [Earthquake Model](docs/EARTHQUAKE_MODEL_DOCUMENTATION.md) | Dataset, features, training, metrics, thresholds |
+| [Earthquake Module](docs/EARTHQUAKE_MODULE_DOCUMENTATION.md) | API and frontend integration |
+| [Earthquake Deployment Guide](docs/EARTHQUAKE_DEPLOYMENT_GUIDE.md) | Production deployment steps |
+| [Earthquake Operations Guide](docs/EARTHQUAKE_OPERATIONS_GUIDE.md) | Running & maintaining the module |
+| [Earthquake Production Audit](docs/EARTHQUAKE_PRODUCTION_AUDIT.md) | Production readiness audit |
+| [Flood LSTM](docs/FLOOD_LSTM_DOCUMENTATION.md) | Flood model design and metrics |
+| [Flood Integration](docs/FLOOD_LSTM_INTEGRATION_REPORT.md) | Backend/frontend integration |
+| [Flood Verification](docs/FLOOD_LSTM_VERIFICATION_REPORT.md) | Verification results |
+| [Wildfire CNN](docs/WILDFIRE_CNN.md) | Satellite CNN pipeline and API |
+| [Module Flows](docs/MODULE_FLOWS.md) | End-to-end data flows per module |
 
 ---
 
-## Additional Notes
+## Roadmap
 
-- The frontend `main.js` has a base URL mismatch: it points to `http://localhost:5001` but the server runs on port `5000` by default
-- Email verification PINs are stored in-memory and will be lost on server restart (use Redis in production)
-- Password hashing uses SHA256; consider bcrypt for production
-- CORS is open to all origins in development; restrict in production
-- Frontend can be deployed to Cloudflare Pages for global CDN access
-- PWA enables install on mobile browsers (manifest.webmanifest + sw.js)
+- **Hazard models:** train heatwave, landslide, cyclone and tsunami models from the prepared datasets.
+- **Real-time delivery:** WebSocket live updates and push notifications.
+- **Infrastructure:** Redis caching, full PostgreSQL migrations.
+- **Mobile:** native wrapper (Capacitor) and deeper offline data support.
+- **Integrations:** NDMA official feeds, SMS alerts (Twilio), PMD weather services.
+
+---
+
+## Author
+
+<table>
+  <tr>
+    <td>
+      <strong>Muhammad Moiz Ahmed</strong><br>
+      Final Year Project — AI-Based Multi-Disaster Risk Prediction &amp; Mapping System
+    </td>
+  </tr>
+</table>
+
+Repository: **https://github.com/muhammadmoizahmed/AI-Based-Multi-Disaster-Risk-Prediction-And-Mapping-System**
+
+---
+
+## Notes
+
+- Set a strong `SECRET_KEY` and `ADMIN_PASSWORD` in production; never commit `.env`.
+- Restrict `ALLOWED_ORIGINS` to your deployed domains.
+- Verification PINs and sessions are persisted in the database, so they survive restarts.
+- Model artifacts under `backend/ml/artifacts/` are required at runtime; keep them aligned with the pinned library versions in `requirements.txt`.
