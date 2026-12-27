@@ -10,7 +10,9 @@ from services.weather_service import (
     get_pakistan_cities_weather,
     search_city_weather,
     autocomplete_cities,
-    get_my_location_weather
+    get_my_location_weather,
+    get_client_ip,
+    get_location_from_ip
 )
 
 
@@ -36,8 +38,24 @@ async def weather_forecast(lat: float, lon: float):
 @router.get("/my-location")
 async def my_location_weather(request: Request):
     """Get weather for user's detected location based on IP"""
-    ip_address = request.client.host if request.client else None
+    ip_address = get_client_ip(request)
     return get_my_location_weather(ip_address)
+
+
+@router.get("/ip-location")
+async def ip_location(request: Request):
+    """Lightweight IP-based location guess (used when geolocation is denied)."""
+    location = get_location_from_ip(get_client_ip(request))
+    if "error" in location:
+        location = {
+            "city": "Islamabad",
+            "country": "Pakistan",
+            "country_code": "PK",
+            "lat": 33.6844,
+            "lon": 73.0479,
+            "source": "fallback"
+        }
+    return {"location": location}
 
 
 @router.get("/pakistan-cities")

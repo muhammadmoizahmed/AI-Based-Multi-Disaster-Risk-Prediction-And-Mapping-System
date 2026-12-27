@@ -1,6 +1,7 @@
 """
 Weather service for fetching real-time and forecast data from OpenWeatherMap
 """
+import ipaddress
 import os
 import requests
 import time
@@ -41,29 +42,155 @@ def _set_to_cache(key: str, data: Any):
     """Store value in cache"""
     _cache[_get_cache_key(key)] = (data, time.time())
 
-def get_location_from_ip(ip_address: Optional[str] = None) -> Dict[str, Any]:
-    """
-    Get location (city, country, coordinates) from IP address using ipapi.co
-    """
+_IP_CACHE = {}
+IP_CACHE_TTL = 30 * 60  # 30 minutes
+_IP_REQUEST_TIMEOUT = 4
+_IP_HEADERS = {"User-Agent": "DisasterGuard/1.0 (location lookup)"}
+
+
+def get_client_ip(request) -> Optional[str]:
+    """Best-effort client IP, honouring common reverse-proxy headers."""
+    if request is None:
+        return None
+    headers = getattr(request, "headers", None) or {}
+    for header in ("x-forwarded-for", "x-real-ip", "cf-connecting-ip"):
+        try:
+            value = headers.get(header)
+        except Exception:
+            value = None
+        if value:
+            candidate = str(value).split(",")[0].strip()
+            if candidate:
+                return candidate
+    client = getattr(request, "client", None)
+    return getattr(client, "host", None) if client else None
+
+
+def _is_public_ip(ip_address) -> bool:
+    if not ip_address:
+        return False
+    candidate = str(ip_address).strip()
+    if candidate.lower() in {"localhost", "unknown"}:
+        return False
     try:
-        url = "https://ipapi.co/json/"
-        if ip_address and ip_address not in ["127.0.0.1", "localhost", "::1"]:
-            url = f"https://ipapi.co/{ip_address}/json/"
-        
-        response = requests.get(url, timeout=10)
-        if response.status_code == 200:
-            data = response.json()
-            return {
-                "city": data.get("city", "Unknown"),
-                "country": data.get("country_name", "Unknown"),
-                "country_code": data.get("country_code", ""),
-                "lat": data.get("latitude", 0.0),
-                "lon": data.get("longitude", 0.0),
-                "ip": data.get("ip", ip_address or "Unknown")
-            }
-        return {"error": "Failed to get location"}
-    except Exception as e:
-        return {"error": str(e)}
+        ip = ipaddress.ip_address(candidate)
+    except ValueError:
+        return False
+    return not (
+        ip.is_private
+        or ip.is_loopback
+        or ip.is_link_local
+        or ip.is_reserved
+        or ip.is_multicast
+        or ip.is_unspecified
+    )
+
+
+def _normalize_ip_location(city, country, country_code, lat, lon, ip, source) -> Optional[Dict[str, Any]]:
+    try:
+        lat = float(lat)
+        lon = float(lon)
+    except (TypeError, ValueError):
+        return None
+    if not (-90 <= lat <= 90 and -180 <= lon <= 180) or (lat == 0 and lon == 0):
+        return None
+    return {
+        "city": (str(city or "").strip() or "Unknown"),
+        "country": (str(country or "").strip() or "Unknown"),
+        "country_code": str(country_code or "").strip(),
+        "lat": lat,
+        "lon": lon,
+        "ip": str(ip or "Unknown"),
+        "source": "ip",
+    }
+
+
+def _lookup_ipwho(is_public: bool, ip: Optional[str]) -> Optional[Dict[str, Any]]:
+    try:
+        url = f"https://ipwho.is/{ip}" if (is_public and ip) else "https://ipwho.is/"
+        data = requests.get(url, timeout=_IP_REQUEST_TIMEOUT, headers=_IP_HEADERS).json()
+        if not isinstance(data, dict) or data.get("success") is False:
+            return None
+        return _normalize_ip_location(
+            data.get("city"),
+            data.get("country"),
+            data.get("country_code"),
+            data.get("latitude"),
+            data.get("longitude"),
+            data.get("ip") or ip,
+            "ipwho.is",
+        )
+    except Exception:
+        return None
+
+
+def _lookup_geojs(is_public: bool, ip: Optional[str]) -> Optional[Dict[str, Any]]:
+    try:
+        url = (
+            f"https://get.geojs.io/v1/ip/geo/{ip}.json"
+            if (is_public and ip)
+            else "https://get.geojs.io/v1/ip/geo.json"
+        )
+        data = requests.get(url, timeout=_IP_REQUEST_TIMEOUT, headers=_IP_HEADERS).json()
+        if not isinstance(data, dict):
+            return None
+        return _normalize_ip_location(
+            data.get("city") or data.get("region"),
+            data.get("country"),
+            data.get("country_code"),
+            data.get("latitude"),
+            data.get("longitude"),
+            data.get("ip") or ip,
+            "get.geojs.io",
+        )
+    except Exception:
+        return None
+
+
+def _lookup_ipapi(is_public: bool, ip: Optional[str]) -> Optional[Dict[str, Any]]:
+    try:
+        url = (
+            f"https://ipapi.co/{ip}/json/"
+            if (is_public and ip)
+            else "https://ipapi.co/json/"
+        )
+        data = requests.get(url, timeout=_IP_REQUEST_TIMEOUT, headers=_IP_HEADERS).json()
+        if not isinstance(data, dict) or data.get("error"):
+            return None
+        return _normalize_ip_location(
+            data.get("city") or data.get("region"),
+            data.get("country_name") or data.get("country"),
+            data.get("country_code"),
+            data.get("latitude"),
+            data.get("longitude"),
+            data.get("ip") or ip,
+            "ipapi.co",
+        )
+    except Exception:
+        return None
+
+
+def get_location_from_ip(ip_address: Optional[str] = None) -> Dict[str, Any]:
+    """Guess a user's location from their IP using several free providers.
+
+    Private/loopback addresses (local development) fall back to the requesting
+    public IP as seen by the provider. Results are cached briefly so repeated
+    page loads and chat turns do not hammer the providers.
+    """
+    ip_text = str(ip_address).strip() if ip_address else ""
+    is_public = _is_public_ip(ip_text)
+    cache_key = ip_text if is_public else "self"
+    cached = _IP_CACHE.get(cache_key)
+    if cached and time.time() - cached[1] < IP_CACHE_TTL:
+        return dict(cached[0])
+
+    target_ip = ip_text if is_public else None
+    for lookup in (_lookup_ipwho, _lookup_geojs, _lookup_ipapi):
+        location = lookup(is_public, target_ip)
+        if location:
+            _IP_CACHE[cache_key] = (location, time.time())
+            return dict(location)
+    return {"error": "Failed to get location"}
 
 
 def get_current_weather(lat: float, lon: float):
@@ -237,12 +364,14 @@ def get_my_location_weather(ip_address: Optional[str] = None):
     """Get weather for user's detected location"""
     location = get_location_from_ip(ip_address)
     if "error" in location:
-        # Fallback to Karachi if location detection fails
+        # Last-resort fallback when every IP lookup provider is unreachable.
         location = {
-            "city": "Karachi",
+            "city": "Islamabad",
             "country": "Pakistan",
-            "lat": 24.8607,
-            "lon": 67.0011
+            "country_code": "PK",
+            "lat": 33.6844,
+            "lon": 73.0479,
+            "source": "fallback"
         }
     
     current = get_current_weather(location["lat"], location["lon"])
