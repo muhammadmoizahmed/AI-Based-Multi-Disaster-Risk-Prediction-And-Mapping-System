@@ -17,7 +17,8 @@
         : new URL(window.__dgChatWidgetSrc || '/js/chat-widget.js', window.location.href);
     var fullChatUrl = new URL('../pages/live-chat.html', scriptUrl).href;
 
-    var STORAGE_KEY = 'disasterguard_chat_v2';
+    var STORAGE_PREFIX = 'disasterguard_chat_v2';
+    var GUEST_SESSION_KEY = 'disasterguard_chat_session';
     var MAX_STORED_MESSAGES = 100;
 
     var ICONS = {
@@ -474,9 +475,120 @@
         els.full.href = fullChatUrl;
     }
 
+    function getAuthToken() {
+        try {
+            return localStorage.getItem('auth_token') || '';
+        } catch (error) {
+            return '';
+        }
+    }
+
+    function getCurrentUser() {
+        try {
+            var raw = localStorage.getItem('user_data') || localStorage.getItem('user');
+            if (!raw) return null;
+            var user = JSON.parse(raw);
+            return user && typeof user === 'object' ? user : null;
+        } catch (error) {
+            return null;
+        }
+    }
+
+    function generateGuestId() {
+        try {
+            if (window.crypto && typeof window.crypto.randomUUID === 'function') {
+                return 'guest-' + window.crypto.randomUUID();
+            }
+        } catch (error) {
+            // fall through to timestamp-based id
+        }
+        return 'guest-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 12);
+    }
+
+    function getGuestSessionId() {
+        try {
+            var existing = localStorage.getItem(GUEST_SESSION_KEY);
+            if (existing) return existing;
+            var generated = generateGuestId();
+            localStorage.setItem(GUEST_SESSION_KEY, generated);
+            return generated;
+        } catch (error) {
+            return generateGuestId();
+        }
+    }
+
+    function getSessionId() {
+        return getGuestSessionId();
+    }
+
+    function getStorageKey() {
+        var user = getCurrentUser();
+        if (user && (user.id || user.email)) {
+            return STORAGE_PREFIX + ':user:' + String(user.id || user.email).toLowerCase();
+        }
+        return STORAGE_PREFIX + ':guest:' + getGuestSessionId();
+    }
+
+    function authHeaders(extra) {
+        var headers = extra || {};
+        var token = getAuthToken();
+        if (token) {
+            headers['Authorization'] = 'Bearer ' + token;
+        }
+        return headers;
+    }
+
+    function mapServerMessages(messages) {
+        if (!Array.isArray(messages)) return [];
+        return messages
+            .filter(function (msg) {
+                return msg && typeof msg.content === 'string' &&
+                    (msg.role === 'user' || msg.role === 'bot' || msg.role === 'assistant');
+            })
+            .map(function (msg) {
+                return {
+                    type: msg.role === 'user' ? 'user' : 'bot',
+                    content: msg.content,
+                    timestamp: msg.created_at || new Date().toISOString()
+                };
+            });
+    }
+
+    function syncHistoryFromServer() {
+        return fetch('/api/ai/chat/history?limit=100&session_id=' + encodeURIComponent(getSessionId()), {
+            headers: authHeaders()
+        }).then(function (response) {
+            if (!response.ok) return null;
+            return response.json();
+        }).then(function (data) {
+            if (!data || !Array.isArray(data.messages)) return;
+            var serverMessages = mapServerMessages(data.messages).filter(function (msg) {
+                return msg.content;
+            });
+            if (!serverMessages.length) return;
+            if (!history.length || serverMessages.length >= history.length) {
+                history = serverMessages;
+                saveHistory();
+                renderConversation();
+            }
+        }).catch(function () {
+            // Server sync is best-effort; local history still works offline.
+        });
+    }
+
     function loadHistory() {
         try {
-            var raw = localStorage.getItem(STORAGE_KEY);
+            var storageKey = getStorageKey();
+            var raw = localStorage.getItem(storageKey);
+            if (!raw) {
+                // One-time migration from the old shared (per-browser) key.
+                var legacy = localStorage.getItem(STORAGE_PREFIX);
+                if (legacy) {
+                    raw = legacy;
+                    localStorage.setItem(storageKey, legacy);
+                    localStorage.removeItem(STORAGE_PREFIX);
+                }
+            }
             if (!raw) {
                 return [];
             }
@@ -496,7 +608,7 @@
             history = history.slice(-MAX_STORED_MESSAGES);
         }
         try {
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(history));
+            localStorage.setItem(getStorageKey(), JSON.stringify(history));
         } catch (error) {
             // Storage can be unavailable in private mode; chat still works in memory.
         }
@@ -707,38 +819,65 @@
     }
 
     function currentCity() {
+        function usableCity(name) {
+            if (!name || typeof name !== 'string') return null;
+            var value = name.trim();
+            if (!value) return null;
+            var generic = ['pakistan', 'unknown', 'current location', 'none', 'null'];
+            return generic.indexOf(value.toLowerCase()) === -1 ? value : null;
+        }
         try {
             if (window.DisasterLocation) {
                 if (DisasterLocation.getChatCity) {
-                    var chatCity = DisasterLocation.getChatCity();
+                    var chatCity = usableCity(DisasterLocation.getChatCity());
                     if (chatCity) return chatCity;
                 }
                 if (DisasterLocation.getSelected) {
                     var selected = DisasterLocation.getSelected();
-                    if (selected && selected.city) return selected.city;
+                    if (selected && usableCity(selected.city)) return usableCity(selected.city);
                 }
             }
             var cached = JSON.parse(localStorage.getItem('disasterguard_user_location') || 'null');
-            if (cached && cached.value && cached.value.city) return cached.value.city;
+            if (cached && cached.value && usableCity(cached.value.city)) return usableCity(cached.value.city);
         } catch (error) {
             // Ignore storage errors.
         }
         return null;
     }
 
+    function resolveChatCity() {
+        var city = currentCity();
+        if (city) return Promise.resolve(city);
+        if (window.DisasterLocation && DisasterLocation.resolveCity) {
+            var timeout = new Promise(function (resolve) {
+                window.setTimeout(function () { resolve(null); }, 6000);
+            });
+            return Promise.race([
+                DisasterLocation.resolveCity().catch(function () { return null; }),
+                timeout
+            ]).then(function (resolved) {
+                return resolved || currentCity();
+            });
+        }
+        return Promise.resolve(null);
+    }
+
     function requestReply(message, history) {
-        return fetch('/api/ai/chat', {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json'
-            },
-            body: JSON.stringify({
-                message: message,
-                city: currentCity(),
-                history: (history || []).slice(-10).map(function (msg) {
-                    return { role: msg.type === 'user' ? 'user' : 'bot', content: msg.content };
+        return resolveChatCity().then(function (city) {
+            return fetch('/api/ai/chat', {
+                method: 'POST',
+                headers: authHeaders({
+                    'Content-Type': 'application/json'
+                }),
+                body: JSON.stringify({
+                    message: message,
+                    city: city,
+                    session_id: getSessionId(),
+                    history: (history || []).slice(-10).map(function (msg) {
+                        return { role: msg.type === 'user' ? 'user' : 'bot', content: msg.content };
+                    })
                 })
-            })
+            });
         }).then(function (response) {
             return response.json().catch(function () { return {}; }).then(function (data) {
                 if (!response.ok) {
@@ -855,6 +994,7 @@
         history = loadHistory();
         bindEvents();
         renderConversation();
+        syncHistoryFromServer();
     }
 
     if (document.readyState === 'loading') {

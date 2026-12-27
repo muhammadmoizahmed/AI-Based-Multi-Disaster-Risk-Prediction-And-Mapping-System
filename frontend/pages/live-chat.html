@@ -912,8 +912,10 @@
     <script src="../js/api-config.js?v=20261221a"></script>
     <script src="../js/main.js?v=20261221a"></script>
     <script>
-        const CHAT_STORAGE_KEY = 'disasterguard_chat_v2';
+        const CHAT_STORAGE_PREFIX = 'disasterguard_chat_v2';
+        const GUEST_SESSION_KEY = 'disasterguard_chat_session';
         const MAX_STORED_MESSAGES = 100;
+        const chatSessionId = getGuestSessionId();
         let chatHistory = loadChatHistory();
         let isSending = false;
 
@@ -922,6 +924,7 @@
                 return;
             }
             restoreChatHistory();
+            syncChatHistoryFromServer();
             const input = document.getElementById('messageInput');
             if (input) {
                 input.addEventListener('input', autoResizeComposer);
@@ -941,9 +944,109 @@
         // Load user name
         AuthManager.loadUserName();
 
+        function getAuthToken() {
+            try {
+                return localStorage.getItem('auth_token') || '';
+            } catch (error) {
+                return '';
+            }
+        }
+
+        function getCurrentUser() {
+            try {
+                const raw = localStorage.getItem('user_data') || localStorage.getItem('user');
+                if (!raw) return null;
+                const user = JSON.parse(raw);
+                return user && typeof user === 'object' ? user : null;
+            } catch (error) {
+                return null;
+            }
+        }
+
+        function generateGuestId() {
+            try {
+                if (window.crypto && typeof window.crypto.randomUUID === 'function') {
+                    return 'guest-' + window.crypto.randomUUID();
+                }
+            } catch (error) {
+                // fall through to timestamp-based id
+            }
+            return 'guest-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 12);
+        }
+
+        function getGuestSessionId() {
+            try {
+                const existing = localStorage.getItem(GUEST_SESSION_KEY);
+                if (existing) return existing;
+                const generated = generateGuestId();
+                localStorage.setItem(GUEST_SESSION_KEY, generated);
+                return generated;
+            } catch (error) {
+                return generateGuestId();
+            }
+        }
+
+        function getChatStorageKey() {
+            const user = getCurrentUser();
+            if (user && (user.id || user.email)) {
+                return CHAT_STORAGE_PREFIX + ':user:' + String(user.id || user.email).toLowerCase();
+            }
+            return CHAT_STORAGE_PREFIX + ':guest:' + getGuestSessionId();
+        }
+
+        function getAuthHeaders(extra) {
+            const headers = extra || {};
+            const token = getAuthToken();
+            if (token) {
+                headers['Authorization'] = 'Bearer ' + token;
+            }
+            return headers;
+        }
+
+        function mapServerHistory(messages) {
+            if (!Array.isArray(messages)) return [];
+            return messages
+                .filter((msg) => msg && typeof msg.content === 'string' &&
+                    (msg.role === 'user' || msg.role === 'bot' || msg.role === 'assistant'))
+                .map((msg) => ({
+                    type: msg.role === 'user' ? 'user' : 'bot',
+                    content: msg.content,
+                    timestamp: msg.created_at || new Date().toISOString()
+                }));
+        }
+
+        async function syncChatHistoryFromServer() {
+            try {
+                const response = await fetch('/api/ai/chat/history?limit=100&session_id=' + encodeURIComponent(chatSessionId), {
+                    headers: getAuthHeaders()
+                });
+                if (!response.ok) return;
+                const data = await response.json().catch(() => ({}));
+                const serverMessages = mapServerHistory(data.messages).filter((msg) => msg.content);
+                if (!serverMessages.length) return;
+                if (!chatHistory.length || serverMessages.length >= chatHistory.length) {
+                    chatHistory = serverMessages;
+                    saveChatHistory();
+                    restoreChatHistory();
+                }
+            } catch (error) {
+                // Server sync is best-effort; local history still works offline.
+            }
+        }
+
         function loadChatHistory() {
             try {
-                const raw = localStorage.getItem(CHAT_STORAGE_KEY);
+                const storageKey = getChatStorageKey();
+                let raw = localStorage.getItem(storageKey);
+                if (!raw) {
+                    // One-time migration from the old shared (per-browser) key.
+                    const legacy = localStorage.getItem(CHAT_STORAGE_PREFIX);
+                    if (legacy) {
+                        raw = legacy;
+                        localStorage.setItem(storageKey, legacy);
+                        localStorage.removeItem(CHAT_STORAGE_PREFIX);
+                    }
+                }
                 if (!raw) {
                     return [];
                 }
@@ -961,7 +1064,7 @@
                 chatHistory = chatHistory.slice(-MAX_STORED_MESSAGES);
             }
             try {
-                localStorage.setItem(CHAT_STORAGE_KEY, JSON.stringify(chatHistory));
+                localStorage.setItem(getChatStorageKey(), JSON.stringify(chatHistory));
             } catch (error) {
                 // Storage can be unavailable in private mode; chat still works in memory.
             }
@@ -1178,35 +1281,64 @@
         }
 
         function currentCity() {
+            function usableCity(name) {
+                if (!name || typeof name !== 'string') return null;
+                const value = name.trim();
+                if (!value) return null;
+                const generic = ['pakistan', 'unknown', 'current location', 'none', 'null'];
+                return generic.indexOf(value.toLowerCase()) === -1 ? value : null;
+            }
             try {
                 if (window.DisasterLocation) {
                     if (DisasterLocation.getChatCity) {
-                        const chatCity = DisasterLocation.getChatCity();
+                        const chatCity = usableCity(DisasterLocation.getChatCity());
                         if (chatCity) return chatCity;
                     }
                     if (DisasterLocation.getSelected) {
                         const selected = DisasterLocation.getSelected();
-                        if (selected && selected.city) return selected.city;
+                        const selectedCity = selected && usableCity(selected.city);
+                        if (selectedCity) return selectedCity;
                     }
                 }
                 const cached = JSON.parse(localStorage.getItem('disasterguard_user_location') || 'null');
-                if (cached && cached.value && cached.value.city) return cached.value.city;
+                const cachedCity = cached && cached.value && usableCity(cached.value.city);
+                if (cachedCity) return cachedCity;
             } catch (error) {
                 // Ignore storage errors.
             }
             return null;
         }
 
+        async function resolveChatCity() {
+            const city = currentCity();
+            if (city) return city;
+            if (window.DisasterLocation && DisasterLocation.resolveCity) {
+                try {
+                    const timeout = new Promise((resolve) => setTimeout(() => resolve(null), 6000));
+                    const resolved = await Promise.race([
+                        DisasterLocation.resolveCity().catch(() => null),
+                        timeout
+                    ]);
+                    return resolved || currentCity();
+                } catch (error) {
+                    return null;
+                }
+            }
+            return null;
+        }
+
         async function getAIResponse(message, history) {
             try {
+                const city = await resolveChatCity();
                 const response = await fetch('/api/ai/chat', {
                     method: 'POST',
-                    headers: {
+                    headers: getAuthHeaders({
                         'Content-Type': 'application/json'
-                    },
+                    }),
                     body: JSON.stringify({
                         message: message,
-                        city: currentCity(),
+                        city: city,
+                        session_id: chatSessionId,
                         history: (history || []).slice(-10).map(function (msg) {
                             return { role: msg.type === 'user' ? 'user' : 'bot', content: msg.content };
                         })
@@ -1310,7 +1442,11 @@
                 return;
             }
             chatHistory = [];
-            localStorage.removeItem(CHAT_STORAGE_KEY);
+            localStorage.removeItem(getChatStorageKey());
+            fetch('/api/ai/chat/history?session_id=' + encodeURIComponent(chatSessionId), {
+                method: 'DELETE',
+                headers: getAuthHeaders()
+            }).catch(() => {});
             renderWelcome();
         }
 
