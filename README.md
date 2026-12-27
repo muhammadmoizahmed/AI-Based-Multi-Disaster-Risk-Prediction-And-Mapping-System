@@ -36,7 +36,8 @@ The platform tracks three priority hazards — **earthquakes, floods and wildfir
 
 - **Three integrated ML models** — RandomForest (earthquake), LSTM (flood) and CNN (wildfire satellite imagery), each with persisted artifacts, metrics and dedicated REST endpoints.
 - **Live data pipelines** — OpenWeatherMap, USGS, NASA EONET/POWER, GDACS, NOAA and satellite tile providers.
-- **AI disaster assistant** — Gemini-powered chat with automatic model fallback on quota exhaustion.
+- **AI disaster assistant** — Gemini-powered chat with automatic model fallback on quota exhaustion, persistent per-user history (database sync + guest sessions) and name personalization.
+- **Location-aware by default** — browser GPS with automatic multi-provider IP fallback (`ipwho.is` → `get.geojs.io` → `freeipapi.com` → backend `ipapi.co`); weather, forecast, flood, dashboard, alerts, earthquake and wildfire pages use the selected/GPS/IP-guessed city when geolocation is denied, with Islamabad as the final fallback.
 - **Full authentication** — email verification PINs, password reset, 2FA, JWT sessions, Google & GitHub OAuth2.
 - **Role-based admin console** — user management, ML model registry, API health, logs and alert configuration.
 - **Progressive Web App** — installable on Android/iOS browsers with offline fallback, app icons and splash screens.
@@ -124,7 +125,7 @@ The platform tracks three priority hazards — **earthquakes, floods and wildfir
 | **Database** | PostgreSQL (default, via `psycopg2-binary`), SQLite (local development only) |
 | **Email** | SMTP (Gmail-compatible) — verification PINs, password reset, 2FA, risk alerts |
 | **Testing** | pytest 8.3.5, httpx 0.27.2 |
-| **External Services** | OpenWeatherMap, USGS Earthquake API, NASA EONET, NASA POWER, GDACS, NOAA NGDC, Google Gemini, Google OAuth2, GitHub OAuth2, ipapi.co |
+| **External Services** | OpenWeatherMap, USGS Earthquake API, NASA EONET, NASA POWER, GDACS, NOAA NGDC, Google Gemini, Google OAuth2, GitHub OAuth2, ipwho.is, get.geojs.io, freeipapi.com, ipapi.co |
 
 ---
 
@@ -143,12 +144,13 @@ AI-Based-Multi-Disaster-Risk-Prediction-And-Mapping-System/
 │   │   ├── db_config.py            # PostgreSQL / SQLite configuration
 │   │   ├── db_auth.py              # Sessions, PINs, 2FA
 │   │   ├── db_users.py             # User CRUD
+│   │   ├── db_chat.py              # Per-user / per-session chat history
 │   │   └── db_app_data.py          # Alerts, predictions, risk refresh
 │   ├── models/                     # Pydantic request/response schemas
 │   ├── routes/
 │   │   ├── auth.py                 # /api/auth/*        (login, register, PIN, OAuth, 2FA)
 │   │   ├── weather.py              # /api/weather/*
-│   │   ├── ai.py                   # /api/ai/chat
+│   │   ├── ai.py                   # /api/ai/chat, /api/ai/chat/history
 │   │   ├── earthquake.py           # /api/earthquake/*
 │   │   ├── flood_lstm.py           # /api/flood-lstm/*
 │   │   ├── wildfire.py             # /api/wildfire/*
@@ -156,7 +158,7 @@ AI-Based-Multi-Disaster-Risk-Prediction-And-Mapping-System/
 │   │   ├── admin.py                # /api/admin/*
 │   │   └── contact.py              # /api/contact
 │   ├── services/
-│   │   ├── weather_service.py      # OpenWeatherMap (5-min cache)
+│   │   ├── weather_service.py      # OpenWeatherMap (5-min cache) + IP location fallback
 │   │   ├── gemini_service.py       # AI chat with model fallback chain
 │   │   ├── chat_nlp.py             # Intent routing for chat
 │   │   ├── oauth_service.py        # Google / GitHub OAuth2
@@ -228,15 +230,15 @@ AI-Based-Multi-Disaster-Risk-Prediction-And-Mapping-System/
 | Page | Path | Purpose |
 |------|------|---------|
 | Dashboard | `/dashboard.html` | Personal risk overview, alerts and stats |
-| Weather | `/pages/weather.html` | Current conditions + 5-day forecast |
-| Forecast | `/pages/forecast.html` | Extended forecast view |
-| Flood | `/pages/flood.html` | LSTM flood risk, city prediction & what-if |
+| Weather | `/pages/weather.html` | Current conditions + 5-day forecast (selected/GPS/IP-guessed city) |
+| Forecast | `/pages/forecast.html` | Extended forecast view (selected/GPS/IP-guessed city) |
+| Flood | `/pages/flood.html` | LSTM flood risk, city prediction & what-if (selected/GPS/IP-guessed city) |
 | Earthquake | `/pages/earthquake.html` | City risk, USGS events, model info |
 | Wildfire | `/pages/wildfire.html` | Satellite patch + CNN burn-scar check |
 | Alerts | `/pages/alerts.html` | Emergency alerts inbox |
 | Heatmap | `/pages/heatmap.html` | Risk heatmap |
 | History | `/pages/history.html` | Activity history |
-| Live Chat | `/pages/live-chat.html` | AI disaster assistant |
+| Live Chat | `/pages/live-chat.html` | AI disaster assistant with persistent per-user chat history |
 | API Dashboard | `/pages/api-dashboard.html` | Data-source status |
 | Profile | `/pages/profile.html` | Profile management |
 | Settings | `/pages/settings.html` | Account & preferences |
@@ -321,7 +323,8 @@ AI-Based-Multi-Disaster-Risk-Prediction-And-Mapping-System/
 | `GET` | `/config` | Public config (API key presence) |
 | `GET` | `/current?lat=&lon=` | Current weather |
 | `GET` | `/forecast?lat=&lon=` | 5-day forecast |
-| `GET` | `/my-location` | Weather for IP-derived location |
+| `GET` | `/my-location` | Weather for caller IP location (`X-Forwarded-For` aware) |
+| `GET` | `/ip-location` | Client IP location guess (ipwho.is → get.geojs.io → ipapi.co, Islamabad fallback) |
 | `GET` | `/pakistan-cities` | Major Pakistani cities |
 | `GET` | `/search?city=` | City search |
 | `GET` | `/autocomplete?query=` | City name suggestions |
@@ -330,7 +333,9 @@ AI-Based-Multi-Disaster-Risk-Prediction-And-Mapping-System/
 
 | Method | Endpoint | Description |
 |--------|----------|-------------|
-| `POST` | `/chat` | `{ "message": "..." }` → `{ "response": "..." }` |
+| `POST` | `/chat` | `{ "message": "...", "city": "...", "session_id": "...", "history": [...] }` → `{ "response": "...", "city": "..." }`; optional auth (Bearer/cookie) persists history per user, guests per `session_id` |
+| `GET` | `/chat/history?session_id=&limit=` | Load stored chat history (authenticated user or guest session) |
+| `DELETE` | `/chat/history?session_id=` | Clear stored chat history |
 
 ### User — `/api/user` & `/api/alerts`
 
@@ -388,7 +393,7 @@ AI-Based-Multi-Disaster-Risk-Prediction-And-Mapping-System/
 | **NOAA NGDC** | Historical tsunami data |
 | **Google Gemini** | AI chat assistant (model fallback chain) |
 | **Google / GitHub OAuth2** | Social login |
-| **ipapi.co** | IP-based geolocation |
+| **ipwho.is, get.geojs.io, freeipapi.com, ipapi.co** | Multi-provider IP geolocation fallback (browser + backend) |
 | **Local datasets** | Pakistan hazards 2020–2025 (CSV) + wildfire satellite images |
 
 ---
@@ -407,6 +412,7 @@ AI-Based-Multi-Disaster-Risk-Prediction-And-Mapping-System/
 | `alerts` | Risk and emergency alerts per user with read state |
 | `predictions` | Stored disaster predictions |
 | `flood_lstm_predictions` | Stored flood LSTM outputs |
+| `chat_messages` | Persistent chat history: `user_id` (nullable), `session_id`, `role` (`user`/`bot`), `content`, `city`, timestamp |
 
 ---
 
